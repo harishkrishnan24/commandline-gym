@@ -72,7 +72,7 @@ export class Ctx {
   /** A mistake in how the command was typed. */
   usage(msg: string): never { throw new Fail(`${this.name}: ${msg}\nTry '${this.name} --help' for more information.`, this.trouble) }
   badValue(v: string, opt: string, valid: string[] = []): never {
-    throw new Fail(`${this.name}: invalid argument ‘${v}’ for ‘${opt}’\n${valid.length ? 'Valid arguments are:\n' + valid.map(x => `  - ‘${x}’\n`).join('') : ''}Try '${this.name} --help' for more information.`, this.trouble)
+    throw new Fail(`${this.name}: invalid argument ‘${v}’ for ‘${opt}’\n${valid.length ? 'Valid arguments are:\n' + valid.map(x => `  - ‘${x}’\n`).join('') : ''}Try '${this.name} --help' for more information.`, 1)
   }
   notYet(what: string): never { throw new Fail(notPart(`${this.name}: ${what}`), this.trouble) }
   /** Runs f; a filesystem error becomes a warning built from its text. */

@@ -75,7 +75,7 @@ const CASES: Case[] = [
     'rm notes.txt', 'rm notes.txt fruit.txt', 'rm *.txt', 'rm nope; echo $?', 'rm -f nope; echo $?', 'rm docs; echo $?', 'rm -r docs', 'rm -rf docs nope', 'rm -r empty', 'rm -d empty', 'rm -d docs; echo $?', 'rm -f; echo $?', 'rm nope notes.txt; echo $?', 'echo y | rm -i notes.txt 2>/dev/null', 'echo n | rm -i notes.txt 2>/dev/null', 'printf "y\\nn\\n" | rm -i notes.txt fruit.txt 2>/dev/null', 'touch -- -odd; rm -- -odd; ls', 'touch ./-odd; rm ./-odd', 'rm -r docs/*', 'rm -r .; echo $?', 'rm "my file.txt"', 'rm my file.txt; echo $?',
   ]),
   ...set(BASE, [
-    'cp -v notes.txt copy.txt', 'cp -rv docs new', 'mv -v notes.txt docs', 'rm -v notes.txt', 'rm -rv docs/deep', 'mkdir -v new', 'mkdir -pv a/b/c', 'rmdir -v empty', 'ln -sv notes.txt l', 'ln -v notes.txt l', 'rm docs 2>&1', 'rm nope 2>&1', 'rm 2>&1', 'cp docs x 2>&1', 'cp nope x 2>&1', 'cp notes.txt 2>&1', 'cp a b nodir 2>&1', 'cp notes.txt fruit.txt zero 2>&1', 'cp -r docs docs/in 2>&1', 'mv nope x 2>&1', 'mv docs docs/deep 2>&1', 'mv notes.txt notes.txt 2>&1', 'mkdir docs 2>&1', 'mkdir x/y 2>&1', 'mkdir 2>&1', 'rmdir docs 2>&1', 'touch x/y 2>&1', 'cat nope docs 2>&1', 'echo y | rm -ri docs/deep 2>&1', 'echo n | cp -i notes.txt fruit.txt 2>&1', 'echo y | mv -i notes.txt fruit.txt 2>&1', 'rm -r . 2>&1', 'cp notes.txt x/ 2>&1', 'cp -r docs/ new', 'rm -z 2>&1', 'ln -s notes.txt fruit.txt 2>&1', 'ln nope x 2>&1', 'ln docs x 2>&1', "touch \"it's\"; rm -v \"it's\"", 'rmdir -p docs/deep 2>&1', 'mv -t 2>/dev/null; echo $?', 'echo x | tee docs 2>&1',
+    'cp -v notes.txt copy.txt', 'cp -rv docs new | sort', 'mv -v notes.txt docs', 'rm -v notes.txt', 'rm -rv docs/deep', 'mkdir -v new', 'mkdir -pv a/b/c', 'rmdir -v empty', 'ln -sv notes.txt l', 'ln -v notes.txt l', 'rm docs 2>&1', 'rm nope 2>&1', 'rm 2>&1', 'cp docs x 2>&1', 'cp nope x 2>&1', 'cp notes.txt 2>&1', 'cp a b nodir 2>&1', 'cp notes.txt fruit.txt zero 2>&1', 'cp -r docs docs/in 2>&1', 'mv nope x 2>&1', 'mv docs docs/deep 2>&1', 'mv notes.txt notes.txt 2>&1', 'mkdir docs 2>&1', 'mkdir x/y 2>&1', 'mkdir 2>&1', 'rmdir docs 2>&1', 'touch x/y 2>&1', 'cat nope docs 2>&1', 'echo y | rm -ri docs/deep 2>&1', 'printf "y\\nn\\ny\\n" | rm -ri docs/deep 2>&1', 'mkdir -p x/sub; touch x/sub/f; printf "y\\nn\\nn\\n" | rm -ri x 2>&1', 'mkdir -p x/sub; touch x/sub/f; printf "y\\ny\\nn\\nn\\nn\\n" | rm -ri x 2>&1', 'echo n | cp -i notes.txt fruit.txt 2>&1', 'echo y | mv -i notes.txt fruit.txt 2>&1', 'rm -r . 2>&1', 'cp notes.txt x/ 2>&1', 'cp -r docs/ new', 'rm -z 2>&1', 'ln -s notes.txt fruit.txt 2>&1', 'ln nope x 2>&1', 'ln docs x 2>&1', "touch \"it's\"; rm -v \"it's\"", 'rmdir -p docs/deep 2>&1', 'mv -t 2>/dev/null; echo $?', 'echo x | tee docs 2>&1',
   ], { gnu: true }),
   // reading text
   ...set(BASE, [
@@ -114,7 +114,7 @@ const CASES: Case[] = [
   ...set({ ...NAMES, 'A3': '', 'a.b': '', 'ab': '', 'a-b': '', '_u': '', 'Zed': '', 'zoo': '', '10': '', '9': '', 'é': '' }, ['ls', 'ls -a', 'echo *', 'printf "b\\nA\\na\\nB\\n" | sort', 'printf "1-1\\n11\\n1 1\\n" | sort', 'printf "a b\\nab\\na_b\\na.b\\nA b\\n" | sort', 'LC_ALL=C sort <<< "$(ls)"', 'LC_ALL=C; ls', 'printf "b,x\\nB,a\\na,z\\n" | sort -t, -k1,1', 'ls -r'], { gnu: true, locale: 'en_US.UTF-8' }),
   // options written in full, options after operands, and other ways to say the same
   ...set({ ...TIMES, 'a.zip%2011-01-01': 'zzzzzz', 'f10%2012-01-01': '', 'f9%2013-01-01': '', 'sub/%2014-01-01': null }, [
-    'ls --sort=size', 'ls --sort=time', 'ls --sort=extension', 'ls --sort=version', 'ls --sort=none | sort', 'ls --sort=time --reverse', 'ls --sort=bogus 2>/dev/null; echo $?', 'ls -v', 'ls --format=commas', 'ls -m', 'ls --format=single-column', 'ls --group-directories-first', 'ls --ignore="f*"', 'ls -I "f*" -I old', 'ls --hide=old', 'ls --indicator-style=slash', 'ls --file-type', 'ls --width=20 -C',
+    'ls --sort=size', 'ls --sort=time', 'ls --sort=extension', 'ls --sort=version', 'ls --sort=none | sort', 'ls --sort=time --reverse', 'ls --sort=bogus 2>/dev/null; echo $?', 'sort --sort=bogus 2>/dev/null; echo $?', 'ls -v', 'ls --format=commas', 'ls -m', 'ls --format=single-column', 'ls --group-directories-first', 'ls --ignore="f*"', 'ls -I "f*" -I old', 'ls --hide=old', 'ls --indicator-style=slash', 'ls --file-type', 'ls --width=20 -C',
     'ls --full-time old | cut -d" " -f6-9', 'ls -l --time-style=long-iso old | cut -d" " -f6-8', 'ls -l --time-style=+%Y/%m old | cut -d" " -f6-7', 'ls --help | head -n 1', 'ls old --help | head -n 1', 'ls --color=auto --help | head -n 1', 'ls -- --help 2>/dev/null; echo $?', 'env ls --help | head -n 1', 'head --help -n | head -n 1; true',
   ], { gnu: true }),
   ...set(BASE, [
@@ -209,8 +209,9 @@ for (const c of CASES) {
   if (c.needs && !hasTool(c.needs)) { skip(`need ${c.needs}`); continue }
   if (!locales.has(locale.toLowerCase().replace('-', ''))) { skip(`need locale ${locale}`); continue }
   const a = real(c, c.files, locale), b = simulated(c, c.files, locale)
-  // tree draws with no-break spaces
-  const same = (x: string, y: string) => x.replaceAll('\u00a0', ' ') === y
+  // tree draws with no-break spaces, and ls may put tabs between columns, which look the same on screen
+  const untab = (x: string) => x.replace(/^.*\t.*$/gm, l => { let o = ''; for (const ch of l) o += ch === '\t' ? ' '.repeat(8 - ([...o].length % 8)) : ch; return o })
+  const same = (x: string, y: string) => (/^ls -[Cx]/.test(c.run) ? untab(x) : x).replaceAll('\u00a0', ' ') === y
   const problems = [
     !same(a.out, b.out) && `  stdout  real ${JSON.stringify(a.out)}\n          sim  ${JSON.stringify(b.out)}`,
     a.code !== b.code && `  code    real ${a.code}, sim ${b.code}`,

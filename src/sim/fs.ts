@@ -128,10 +128,10 @@ export function seedSpec(p: string): { path: string; mode?: number; owner?: stri
   }
   return out
 }
-const collator = new Intl.Collator('en-US')
-/** Same order as `ls` in en_US.UTF-8 with glibc 2.28 or later: punctuation, digits, then letters; "a" before "A". */
+const collator = new Intl.Collator('en-US'), plain = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '')
+/** Same order as `ls` in en_US.UTF-8 on Ubuntu 24.04 (glibc 2.39): letters and digits decide, "a" before "A", and punctuation only breaks ties. */
 export function cmpName(a: string, b: string): number {
-  return collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0)
+  return collator.compare(plain(a), plain(b)) || (a < b ? -1 : a > b ? 1 : 0)
 }
 export const dirname = (p: string) => p.replace(/\/+$/, '').replace(/\/?[^/]*$/, '') || (p.startsWith('/') ? '/' : '.')
 export const basename = (p: string) => p.replace(/\/+$/, '').replace(/^.*\//, '') || '/'
