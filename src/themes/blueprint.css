@@ -1,0 +1,16 @@
+@import '@fontsource/saira-semi-condensed/latin-400.css';
+@import '@fontsource/saira-semi-condensed/latin-600.css';
+@import '@fontsource/saira-semi-condensed/latin-700.css';
+@import '@fontsource/azeret-mono/latin-400.css';
+@import '@fontsource/azeret-mono/latin-500.css';
+
+:root[data-theme="blueprint"] {
+  color-scheme: dark;
+  --bg: #1c4fa0; --ink: #ffffff; --ink-soft: #dbe9ff; --panel: #184690; --panel-2: #123a7c; --line: #7fa6e0;
+  --accent: #ffd23f; --on-accent: #0d2a5c; --hot: #ff6a4d; --on-hot: #0d2a5c; --ok: #a5f0d8; --bad: #ffc9bc;
+  --term-bg: #ffffff; --term-ink: #0d2a5c; --term-dim: #5a6f9a; --term-cursor: #0d2a5c; --term-sel: #ffd9cf; --term-match: #ffd23f; --term-status: #0d2a5c; --term-status-ink: #ffffff;
+  --syn-comment: #4a6a9f; --syn-string: #14694f; --syn-kw: #a8321b; --syn-num: #8a4b00; --syn-fn: #1c4fa0; --syn-key: #6b2f8f; --syn-dir: #1c4fa0; --syn-exe: #14694f; --syn-link: #8f2a6b;
+  --k-motion: #b5d4ff; --k-operator: #ffc2b3; --k-object: #ffd23f; --k-action: #a5f0d8; --k-mode: #f0ccff; --k-count: #ffdb9e; --k-char: #ffffff; --k-ex: #d6d2ff; --k-search: #d3f09a; --k-shell: #b8ecf5;
+  --font-head: 'Saira Semi Condensed', 'Arial Narrow', sans-serif; --font-ui: 'Saira Semi Condensed', 'Arial Narrow', sans-serif; --font-mono: 'Azeret Mono', Menlo, Consolas, monospace;
+  --head-weight: 700; --radius: 0px; --radius-sm: 0px; --shadow: 0 0 0 transparent; --border: 2px solid #dbe9ff;
+}
