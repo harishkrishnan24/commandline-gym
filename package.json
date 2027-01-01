@@ -1,0 +1,47 @@
+{
+  "name": "commandline-gym",
+  "version": "0.1.0",
+  "description": "Climb from zero to advanced on the command line: shell, Neovim and tmux, in the browser.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run licenses && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "licenses": "node scripts/licenses.ts",
+    "conformance": "node scripts/conformance-shell.ts && node scripts/conformance-vim.ts",
+    "check": "npm run typecheck && npm test && npm run conformance && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/azeret-mono": "^6.0.3",
+    "@fontsource/fragment-mono": "^6.0.2",
+    "@fontsource/pixelify-sans": "^6.0.1",
+    "@fontsource/saira-semi-condensed": "^6.0.1",
+    "@fontsource/vt323": "^6.0.2",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harishkrishnan24/commandline-gym.git"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

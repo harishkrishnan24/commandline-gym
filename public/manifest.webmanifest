@@ -1,0 +1,1 @@
+{ "name": "Commandline gym", "short_name": "Cmd gym", "description": "Learn the Linux command line and Neovim by playing.", "start_url": "./", "display": "standalone", "background_color": "#123238", "theme_color": "#123238", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
