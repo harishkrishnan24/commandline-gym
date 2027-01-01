@@ -255,7 +255,7 @@ export const rm: Cmd = function* (c) {
   if (!o.rest.length) { if (force) return; c.usage('missing operand') }
 
   /** Returns false when something was left behind. */
-  function* remove(p: string): Run<boolean | null> { // null: the learner said no
+  function* remove(p: string): Run<boolean | null> { // null: the learner said no to this one
     let h: Hit & { node: FNode }
     try { h = c.vfs.need(c.cwd, p, false) } catch (e) {
       if (!(e instanceof SysError)) throw e
@@ -270,13 +270,14 @@ export const rm: Cmd = function* (c) {
       if (!deep && !(o.has('d') && !n.kids.size)) { c.warn(`cannot remove ${q(p)}: ${o.has('d') ? 'Directory not empty' : 'Is a directory'}`); return false }
       let ok = true // false after an error; saying no to a file still leads to the question about its folder, as in GNU rm
       if (n.kids.size) {
-        if ((ask || locked) && !(yield* c.ask(`rm: descend into ${guard}directory ${q(p)}? `))) return null
+        if ((ask || locked) && !(yield* c.ask(`rm: descend into ${guard}directory ${q(p)}? `))) return false
         if (!c.vfs.can(n, h.path, 4)) { c.warn(`cannot remove ${q(p)}: Permission denied`); return false }
         for (const k of c.vfs.fs.list(h.path)) if ((yield* remove(join(p, k))) === false) ok = false
       }
       if (!ok) return false
     }
     if ((ask || (locked && !(n.type === 'd'))) && !(yield* c.ask(`rm: remove ${guard}${kind(n)} ${q(p)}? `))) return null
+    if (n.kids.size) { c.warn(`cannot remove ${q(p)}: Directory not empty`); return false }
     try { c.vfs.remove(h) } catch (e) { if (!(e instanceof SysError)) throw e; c.warn(`cannot remove ${q(p)}: ${e.message}`); return false }
     if (o.has('v')) c.out(`removed ${n.type === 'd' ? 'directory ' : ''}${q(p)}\n`)
     return true

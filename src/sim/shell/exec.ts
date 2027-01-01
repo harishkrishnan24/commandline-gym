@@ -5,7 +5,7 @@ import type { Emit } from '../screen.ts'
 import type { Program, VimApi, VimOptions } from '../api.ts'
 import { expandValue, expandWords } from './expand.ts'
 import type { ExpandHost } from './expand.ts'
-import { Incomplete, notPart, NotYet, parse, SyntaxErr } from './parse.ts'
+import { gym, Incomplete, notPart, NotYet, parse, SyntaxErr } from './parse.ts'
 import type { Command, List, Pipeline, Redir } from './parse.ts'
 import { SysError, Vfs } from './vfs.ts'
 import { Ctx, Fail, Source } from './commands/types.ts'
@@ -15,12 +15,15 @@ import { runProgram } from './commands/programs.ts'
 
 /** Commands whose own options end at the first other word: `env ls --help` is about ls. */
 const FIRST_ONLY = new Set(['env', 'bash', 'sh'])
-/** GNU tools accept --help anywhere before a `--`, which matters because aliases put options in front. */
-function wantsHelp(args: string[], name: string, builtin: boolean): boolean {
+/** What Ubuntu 24.04 ships, which is what this shell behaves like. */
+const COREUTILS = 'basename cat chmod chown cp cut date df dirname du env head id ln ls mkdir mktemp mv nl paste printenv readlink realpath rm rmdir seq sleep sort stat tac tail tee touch tr uname uniq wc whoami'.split(' ')
+const versionOf = (name: string) => COREUTILS.includes(name) ? `${name} (GNU coreutils) 9.4` : name === 'grep' ? 'grep (GNU grep) 3.11' : name === 'find' ? 'find (GNU findutils) 4.9.0' : null
+/** GNU tools accept --help and --version anywhere before a `--`, which matters because aliases put options in front. */
+function wants(flag: string, args: string[], name: string, builtin: boolean): boolean {
   if (['echo', 'true', 'false'].includes(name)) return false
-  if (builtin) return args[0] === '--help'
+  if (builtin) return args[0] === flag && flag === '--help'
   for (const a of args) {
-    if (a === '--help') return true
+    if (a === flag) return true
     if (a === '--' || (FIRST_ONLY.has(name) && !a.startsWith('-'))) return false
   }
   return false
@@ -315,7 +318,9 @@ export class Interp implements ExpandHost {
   private *call(f: Cmd, c: Ctx): Run<number> {
     try {
       const short = c.name.replace(/^.*\//, '')
-      if (wantsHelp(c.args, short, BUILTINS[short] === f)) { c.out(helpText(short, BUILTINS[short] === f)); return 0 }
+      const builtin = BUILTINS[short] === f, v = versionOf(short)
+      if (wants('--help', c.args, short, builtin)) { c.out(helpText(short, builtin)); return 0 }
+      if (v && wants('--version', c.args, short, builtin)) { c.out(v + '\n' + gym('simulated from the documented behaviour of this version') + '\n'); return 0 }
       const r = f(c)
       const code = typeof r === 'object' ? yield* r : r
       return code ?? c.code

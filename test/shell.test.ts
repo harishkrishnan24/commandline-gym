@@ -323,3 +323,16 @@ describe('Ubuntu details', () => {
     expect(run('tree d')).toBe('d\n└── f\n\n1 directory, 1 file\n')
   })
 })
+describe('deleting with -i', () => {
+  it('never removes a folder that still holds a file the learner kept', () => {
+    const { type, fs } = setup({ 'd/keep.txt': 'precious' })
+    type('rm -ri d<CR>y<CR>n<CR>y<CR>')
+    expect(fs.read('/home/ana/d/keep.txt')).toBe('precious')
+  })
+})
+describe('--version', () => {
+  it('names the real tool, works behind the ls alias, and says it is simulated', () => {
+    const { run } = setup()
+    expect(run('ls --version')).toMatch(/^ls \(GNU coreutils\) 9\.4\ngym: simulated/); expect(run('grep --version')).toMatch(/^grep \(GNU grep\) 3\.11\n/)
+  })
+})
