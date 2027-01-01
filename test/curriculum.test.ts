@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 import { checkCurriculum } from '../src/game/curriculum.ts'
 
 const root = join(import.meta.dirname, '..'), read = (t: string) => parse(readFileSync(join(root, `tracks/${t}/curriculum.yaml`), 'utf8'))
-const small = () => ({
+const small = (): any => ({
   references: [{ id: 'm', title: 'Manual', url: 'https://example.org', sections: { '1.1': 'Start', '1.10': 'End' }, terms: ['ls'] }],
   stages: [{ id: 'x/01', level: 'zero', title: 'A', quest: 'Q', topics: [{ name: 'one', refs: ['m:1.1'], terms: ['ls'], skills: ['a'] }] }, { id: 'x/02', level: 'hero', title: 'B', quest: 'Q', topics: [{ name: 'two', refs: ['m:1.10'] }] }],
   left_out: [] as any[],
