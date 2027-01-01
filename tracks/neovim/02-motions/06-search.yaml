@@ -1,0 +1,140 @@
+kind: lesson
+title: Search to move
+summary: Use search as your fastest motion, step through the matches, and follow a name through a program.
+skills: [search-forward, search-next, search-backward, search-word, search-previous, search-word-back]
+start: { app: nvim, open: watch.py, cursor: [1, 1] }
+files:
+  watch.py: |
+    #!/usr/bin/env python3
+    """Watch the nightly backup. Tell a human when it goes quiet."""
+    import time
+    from pathlib import Path
+
+    LOG = Path("/var/log/backup.log")
+    MAX_AGE = 26 * 60 * 60
+
+
+    def last_line(path):
+        lines = path.read_text().splitlines()
+        return lines[-1] if lines else ""
+
+
+    def age(path):
+        return time.time() - path.stat().st_mtime
+
+
+    def is_quiet(path):
+        # quiet is worse than broken: broken at least complains
+        return age(path) > MAX_AGE
+
+
+    def tell(message):
+        # LATER: mail is down, so this only prints
+        print("ALERT:", message)
+
+
+    if __name__ == "__main__":
+        if is_quiet(LOG):
+            tell("the backup log is too old")
+        else:
+            print("last entry:", last_line(LOG))
+teach: |
+  You know what the text **says**, but not where it is. Then ask for it:
+
+  - `/text` and Enter jumps forward to the next match
+  - `?text` and Enter jumps backward
+  - `n` goes on to the next match, `N` goes the other way
+
+  Use search as a **motion**, not only to find lost things. If you can see a word at the far end of the screen, three or four letters after a `/` take you there faster than any counting.
+
+  In code you often stand on a name and want its other uses:
+
+  - `*` searches forward for the word under the cursor
+  - `#` searches backward for it
+
+  A search that reaches the end of the file goes on from the top, so it does not matter where you start.
+steps:
+  - say: Wren began a program that should shout when the backup goes quiet. Find what they left undone with `/LATER` and Enter.
+    keys: /LATER<CR>
+    hint: A slash, the five capitals, then Enter.
+    why: >-
+      While you typed, the match was already shown. Enter takes you there. You crossed twenty-four lines without knowing the line number.
+    goal: { cursor: "|LATER" }
+  - say: "Find `is_quiet` with a search. The first match is where it is **used**. Press `n` to go on to where it is **defined**."
+    keys: /is_quiet<CR>n
+    hint: After Enter you are on line 30. One more key continues the search.
+    why: >-
+      There was no further match below, so the search continued from the top and reached line 19. The bottom line counts the matches for you, and a `W` beside the count means that the search **wrapped** round the end.
+    goal: { cursor: "def |is_quiet(path)" }
+  - say: "This function calls `age`. Its definition is a little further up. Search backward for it with `?age` and Enter."
+    keys: ?age<CR>
+    hint: The question mark is the slash with Shift on many keyboards, and it searches the other way.
+    why: >-
+      Look at which way you need to go and choose the sign for it. From here on `n` continues **upward**, because it follows the direction of the last search.
+    goal: { cursor: "def |age(path)" }
+  - say: You are on the name `age`. Press `*` to jump to the next place that uses it.
+    keys: "*"
+    hint: One key. You do not type the word at all.
+    why: >-
+      `*` looks for `age` as a **whole word**. If you went on with `/age` and `n`, you would also stop inside `message`. In code that difference saves you from many false steps.
+    goal: { cursor: "return |age(path)" }
+  - say: Good. Now go back to the previous match.
+    keys: N
+    hint: The same letter as for the next match, but the other way.
+    why: >-
+      From a name to its definition and back again: that is how you read a program you did not write.
+    goal: { cursor: "def |age(path)" }
+  - say: Near the end, `last_line` is called. Jump to that call. Then, from the name itself, search backward for the same word to reach its definition.
+    keys: /last_l<CR>#
+    hint: You only need as many letters as it takes to be unique, and "last" alone is not. For the second part, use the partner of the star.
+    why: >-
+      `#` is `*` in the other direction. Definitions often stand above their uses, so the two keys make a round trip.
+    goal: { cursor: "def |last_line(path)" }
+  - say: "`MAX_AGE` allows 26 hours of silence. Make it 25."
+    recall: [replace-char, move-right]
+    keys: /26<CR>lr5
+    hint: Search for the number, not for the name. Then only its second digit needs another character in its place.
+    why: >-
+      Search to arrive, one small command to repair. The number was above you, and the search found it by running round the end of the file.
+    goal: { buffer: '^MAX_AGE = 25 \* 60 \* 60$' }
+more:
+  - kind: theory
+    title: Three ways to say where
+    body: |
+      You can now name a place in three ways:
+
+      - by **address**: `42G`, when something gives you a number
+      - by **distance**: `4j`, `3w`, when it is near and you can see it
+      - by **content**: `/back`, `f"`, `*`, when you know what is there
+
+      Content is the strongest. It does not depend on where you are, it needs no counting, and it still works when lines have been added above. If you are unsure which to use, search.
+  - kind: pitfall
+    title: Some characters mean something else
+    body: |
+      What you type after `/` is a **pattern**. Most characters stand for themselves, but a few do not: `.` matches any character, `*` means "any number of the one before", and `[`, `~`, `^`, `$` and `\` are special as well.
+
+      So `/10.0.0.5` also matches `10x0x0x5`. That is rarely a problem. But if a search finds nothing though you can see the text, put a `\` in front of the special character, or begin the pattern with `\V`, which makes nearly everything after it plain text.
+
+      Case counts as well, unless you change a setting.
+    sources:
+      - { title: "Neovim manual: magic and \\V", url: "https://neovim.io/doc/user/pattern/#%2Fmagic" }
+  - kind: history
+    title: Older than the screen
+    photo: teletype
+    body: |
+      `/` and `?` come from a time before `vi`. In `ed`, the standard Unix editor, `/text/` takes you to the next line that matches, and `?text?` to the previous one. There it was the natural way to move, because you could not see the file.
+
+      `ed` has another command that you may recognise. `g` applies something to every line that matches a **r**egular **e**xpression, and `p` prints a line. Written together that is `g/re/p`: print all lines that match.
+    sources:
+      - { title: "POSIX: the ed editor", url: "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ed.html" }
+  - kind: expert
+    title: Small habits that add up
+    body: |
+      - `/` and Enter with nothing typed repeats the last pattern.
+      - After `/`, the up arrow brings back earlier searches.
+      - The matches stay lit until the next search. `Ctrl-l` clears them in Neovim.
+      - `:set ignorecase smartcase` ignores case, unless you type a capital yourself. Many people put this in their settings.
+      - The same `/`, `n` and `N` work in `less`, and so in the manual pages.
+    sources:
+      - { title: "Neovim manual: search commands", url: "https://neovim.io/doc/user/pattern/" }
+      - { title: "Neovim manual: default mappings", url: "https://neovim.io/doc/user/vim_diff/#default-mappings" }

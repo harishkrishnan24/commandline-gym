@@ -1,0 +1,6 @@
+region: motions
+title: Motions
+summary: Stop walking and start arriving. Move by word, line, match and bracket, and make every trip short.
+story: >-
+  You can change a file now, but you cross it one step at a time. Wren did not. Their notes from March name lines, words and brackets, never pages. They were comparing long files quickly, as if looking for one thing that should not be there. To follow them, learn to move the way they did.
+needs: [neovim/01-modes]

@@ -1,0 +1,110 @@
+kind: lesson
+title: Follow the structure
+summary: Jump between matching brackets, from block to block, and around the lines you can see.
+skills: [match-pair, paragraph-forward, paragraph-back, screen-middle, screen-bottom, screen-top]
+start: { app: nvim, open: sites.conf, cursor: [2, 1] }
+files:
+  sites.conf: |
+    # the public side of gym
+    server {
+      listen 80;
+      location / {
+        root /srv/www;
+      }
+    }
+
+    server {
+      listen 8443
+      # who uses this one? nobody I asked
+    }
+
+    # checked by hand, every week. - W.
+teach: |
+  Text has a shape. Code has brackets that belong together, and blocks with empty lines between them. You can travel along that shape.
+
+  - `%` jumps from a bracket to its **partner**, and back. It knows `()`, `[]` and `{}`
+  - `}` goes down to the next **empty line**, `{` goes up to the one before
+
+  And when the target is simply somewhere on the screen:
+
+  - `H` goes to the top line you can see (high)
+  - `M` to the middle
+  - `L` to the bottom (low)
+
+  `%` is more than a motion. It answers a question: where does this block end? If you stand on a bracket and `%` takes you somewhere unexpected, or nowhere, one is missing. That makes it a quick check for broken code.
+steps:
+  - say: You are on a line that opens a block. Press `%` to see where the block ends.
+    keys: "%"
+    hint: The percent sign. You do not have to be on the bracket, only on its line.
+    why: >-
+      You were on the `s` of `server`. `%` took the next bracket on the line and went to its partner. It was not fooled by the inner pair.
+    goal: { cursor: [7, 1] }
+  - say: Go down past the second block to the empty line after it, with `}` twice.
+    keys: "}}"
+    hint: A closing curly bracket, two times.
+    why: >-
+      Each press took you to an empty line. People who leave an empty line between blocks are also building stops for this key.
+    goal: { cursor: [13, 1] }
+  - say: Go back up to the empty line between the two blocks.
+    keys: "{"
+    hint: The other curly bracket points the other way.
+    why: >-
+      `{` and `}` cross one block at a time. In prose the blocks are paragraphs, and the keys work just the same.
+    goal: { cursor: [8, 1] }
+  - say: Go to the end of the second `server` block, without counting its lines.
+    keys: j%
+    hint: Step onto the line that opens it. Then ask for the partner of its bracket.
+    why: >-
+      In a block of two hundred lines this would have been the same two keys.
+    goal: { cursor: [12, 1] }
+  - say: Press `M` to go to the middle of the lines you can see.
+    keys: M
+    hint: A capital M.
+    why: >-
+      From the middle nothing on the screen is more than half a screen away. It is a good place to start when your target has no name.
+    goal: { cursor: [7, 1] }
+  - say: Look at both ends. Press `L`, then `H`.
+    keys: LH
+    hint: Low, then high.
+    why: >-
+      These three depend on what is **on the screen**, not on the file. Here the whole file fits, so `L` and `H` reach its last and first line. In a longer file, `gg` and `G` go further.
+    goal: { cursor: [1, 1] }
+  - say: The web server refuses to start. It reports a missing `;` at the end of line 10.
+    recall: [goto-line, append-line-end]
+    keys: 10GA;<Esc>
+    hint: You were given an address. Use it. Then type at the end of the line.
+    why: >-
+      Look at what you did without thinking: you chose the motion that fitted the information you had. That choice is the real skill of this stage.
+    goal: { buffer: '^  listen 8443;$' }
+more:
+  - kind: theory
+    title: Choosing a motion
+    body: |
+      Ask what you know about the target:
+
+      - A line number? `42G`
+      - A word that is written there? `/word`
+      - It is on this line? `f` and a rare character, or `w` and `b`
+      - It is the end of something? `%`, `}`, `$`
+      - It is close by? A count with `j` or `k`
+
+      Nobody finds the perfect one every time. Two good motions in a row beat one perfect motion that took you three seconds to think of.
+  - kind: pitfall
+    title: The empty line that is not empty
+    body: |
+      `}` stops at lines that are really empty. A line that contains a few spaces looks the same but does not count, and the cursor runs straight past it.
+
+      If `}` skips a gap you can see, go there and press `$`. If you land on something, there are stray blanks, and `x` removes them.
+    sources:
+      - { title: "Neovim manual: paragraphs", url: "https://neovim.io/doc/user/motion/#paragraph" }
+  - kind: expert
+    title: More than brackets
+    body: |
+      With the plugin **matchit**, which Neovim loads by default, `%` also follows other pairs in many languages: `if`, `else` and `end` in Lua, or opening and closing tags in HTML.
+
+      `H` and `L` take a count: `3H` is the third line from the top of the window, `2L` the second from the bottom.
+
+      There is a small family of structure motions beyond these. `[{` goes to the start of the block **around** you, however deep you are in it. Try it when you are lost in a long function.
+    sources:
+      - { title: "Neovim manual: matchit", url: "https://neovim.io/doc/user/plugins/#matchit" }
+      - { title: "Neovim manual: various motions", url: "https://neovim.io/doc/user/motion/#various-motions" }

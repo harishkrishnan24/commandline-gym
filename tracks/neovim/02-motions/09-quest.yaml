@@ -1,0 +1,163 @@
+kind: quest
+title: The audit
+summary: Small faults are scattered over a long file. Reach each one with the motion that fits what you know about it.
+skills: [nvim, goto-line, find-char, paragraph-forward, search-forward, count, file-bottom, line-end, delete-char, replace-char, append-line-end, open-above, exit-save, esc]
+start: { app: shell, cwd: "~" }
+files:
+  gym.conf: |
+    # gym.conf: everything this server runs
+    # checked by Wren, line by line, up to 11 March
+
+    site "garden" {
+      listen  = 8080
+      root    = /srv/garden
+      contact = wren@gym
+    }
+
+    site "library" {
+      listen  = 8081
+      root    = /srv/library
+      contact = wren@gym
+    }
+
+    site "kitchen" {
+      listen  = 80082
+      root    = /srv/kitchen
+      contact = wren@gym
+
+    # jobs, started by the scheduler, all times in UTC
+
+    job "logs" {
+      at      = 00:30
+      run     = logrotate /etc/logrotate.conf
+      contact = wren@gym
+    }
+
+    job "report" {
+      at      = monday monday 06:00
+      run     = report --sites garden,library,kitchen
+      contact = wren@gym
+    }
+
+    job "mirror" {
+      at      = 05:00
+      run     = rsync -a --delete /srv/ egret:/mnt/mirror/
+      contact = wren@gym
+    }
+
+    job "watch" {
+      at      = 07:00
+      run     = python3 watch.py
+      contact = wren@gym
+      notes   = tells stork and egrwt when the backup is silent
+    }
+
+    # anything not listed here should not be runn
+programs:
+  check-gym:
+    about: |
+      Usage: check-gym
+      Reads gym.conf in your home folder and prints what is wrong with it.
+    cases:
+      - file: gym.conf
+        matches: 'rest by {user}\n[\s\S]*listen  = 8082\n.*\n.*\n\}\n[\s\S]*= monday 06:00\n[\s\S]*rsync -a /srv/ [\s\S]*stork and egret when[\s\S]*not be run\n'
+        out: "gym.conf: no complaints"
+      - file: gym.conf
+        matches: '= 80082\n[\s\S]*monday monday[\s\S]*runn\n'
+        out: |
+          line 17: port out of range, should be 8082
+          block "kitchen" is never closed
+          "monday" is given twice for one job
+          last line: typing mistake, should end in "run"
+        code: 1
+      - { file: gym.conf, matches: 'kitchen" \{\n  listen  = (?!8082\n)', out: 'block "kitchen": port should be 8082', code: 1 }
+      - { file: gym.conf, matches: 'kitchen" \{\n.*\n.*\n.*\n(?!\}\n)', out: 'block "kitchen" is never closed', code: 1 }
+      - { file: gym.conf, matches: 'monday monday', out: '"monday" is given twice for one job', code: 1 }
+      - { file: gym.conf, matches: '--delete', out: "mirror: your colleague wants --delete taken out", code: 1 }
+      - { file: gym.conf, matches: 'egrwt', out: "unknown host: egrwt", code: 1 }
+      - { file: gym.conf, matches: 'runn\n', out: 'last line: typing mistake, should end in "run"', code: 1 }
+      - { file: gym.conf, matches: '11 March\n', out: "line 2 does not say who checked the rest", code: 1 }
+      - { out: "gym.conf: something else has changed. Compare it with the tasks", code: 1 }
+teach: |
+  The server refuses to load this file. Wren had been through it line by line, up to a certain day. You have to finish the job.
+
+  The program `check-gym` lists what it objects to, and a colleague has added two requests. They know different things. One complaint gives you a line number. One quotes a word. One only says "last line".
+
+  Let what you **know** choose the motion:
+
+  - a number: go to the line
+  - some text: search for it
+  - a character on this line: find it
+  - the end of a block, a line or the file: each has its own key
+
+  The repairs themselves are tiny. The travelling is the task.
+steps:
+  - say: Start with the complaints. Run `check-gym` in the shell and read them.
+    keys: check-gym<CR>
+    hint: Type its name at the prompt and press Enter.
+    why: >-
+      Look at the **form** of each complaint. A line number, a name, a word, "last line": each one is a hint about which motion to use.
+    goal: { ran: '^check-gym', code: 1 }
+  - say: Open `gym.conf`, which is in your home folder.
+    keys: nvim gym.conf<CR>
+    hint: You are in your home folder already.
+    goal: { app: nvim, open: gym.conf }
+  - say: "Checker: line 17, port out of range. It should be 8082."
+    keys: 17Gf0x
+    hint: You have an address. On the line, one of the zeros is too many. Find the first one and cross it out.
+    why: >-
+      An address for the line, a character for the place on it, one key for the repair.
+    goal: { buffer: '^  listen  = 8082$' }
+  - say: "Checker: the block `kitchen` is never closed. Put a `}` on a line of its own, directly after its `contact` line. It must not be indented."
+    keys: "}O}<Esc>"
+    hint: The next empty line is right behind the block, and there is a motion for that. Then open a line above it.
+    why: >-
+      If you opened a line below `contact` instead, Neovim copied the indent, and you had to remove it with Backspace. Coming from the empty line avoids that.
+    goal: { buffer: '^site "kitchen" \{\n.*\n.*\n  contact = wren@gym\n\}$' }
+  - say: "Checker: `monday` is given twice for the same job. Once is enough."
+    keys: /monday<CR>7x
+    hint: The message quotes a word, so look for the word. Then delete six letters and a space in one go.
+    goal: { buffer: '^  at      = monday 06:00$' }
+  - say: "Your colleague: the mirror job uses `--delete`, which removes files on the other side when they vanish here. Until we know why files go missing, take that option out."
+    keys: /--d<CR>9x
+    hint: Search for the option itself. Count its characters, both dashes and the space after it included.
+    why: >-
+      A careful decision, and not your first one today. If files here disappear for a reason nobody understands, the mirror should not copy the loss.
+    goal: { buffer: '^  run     = rsync -a /srv/ egret:/mnt/mirror/$' }
+  - say: "Your colleague: the host `egret` is misspelt somewhere near the end, as `egrwt`."
+    keys: /wt<CR>re
+    hint: You can search for the faulty part of the word alone and land exactly on the wrong letter.
+    why: >-
+      Searching for the two letters that are wrong puts the cursor on the repair itself. You do not always have to search for the whole word.
+    goal: { buffer: '^  notes   = tells stork and egret when' }
+  - say: "Checker: the last line of the file has a typing mistake at its end. It should say `run`."
+    keys: G$x
+    hint: There is a key for the last line and a key for the end of a line.
+    goal: { buffer: '^# anything not listed here should not be run$' }
+  - say: "You have now checked the whole file. Complete the comment on line 2, so that it ends in `up to 11 March, rest by {user}`."
+    keys: 2GA, rest by {user}<Esc>
+    hint: Another address. Then type at the end of the line.
+    why: >-
+      Leaving a trace of who checked what is a kindness to the next person. It is also why you know how far Wren got.
+    goal: { buffer: '^# checked by Wren, line by line, up to 11 March, rest by {user}$' }
+  - say: Save, return to the shell and run `check-gym` again. It must have no complaints left.
+    keys: ":x<CR>check-gym<CR>"
+    hint: Any of the ways to save and leave together is fine. If something is still wrong, the checker says what.
+    why: >-
+      Seven repairs in a file of nearly fifty lines, and you never held down a key. In the next stage you stop deleting letter by letter. You will say what to do **and** how far, in one breath.
+    goal: { app: shell, ran: '^check-gym', out: 'no complaints' }
+more:
+  - kind: theory
+    title: The cost of a trip
+    body: |
+      A trip costs three things: **deciding** where to go, **pressing** the keys, and **checking** that you arrived.
+
+      Beginners look only at the keys. But holding `j` needs one key and a lot of checking, because you have to watch and stop in time. A search needs five keys, and you arrive without watching.
+
+      So do not aim for the fewest keys. Aim for the least attention.
+  - kind: expert
+    title: Look again at your solutions
+    body: |
+      Compare your way with the short one. Where you needed many more keys, ask what you knew about the target and did not use.
+
+      Then play the quest once more. The second time your fingers know the files, and you can listen to the motions. That is how the choice becomes automatic.

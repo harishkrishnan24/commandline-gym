@@ -1,0 +1,162 @@
+kind: lesson
+title: Big jumps
+summary: Cross a long file in one move, by line number, by half a screen, or straight to either end.
+skills: [file-bottom, file-top, goto-line, goto-line-ex, half-page-up, half-page-down]
+start: { app: nvim, open: night.log, cursor: [1, 1] }
+files:
+  night.log: |
+    Mar 11 23:10:04 gym sshd[802]: session opened for wren
+    Mar 11 23:12:40 gym sudo[815]: wren ran /usr/bin/less cron.log
+    Mar 11 23:30:00 gym cron[412]: logs started
+    Mar 11 23:30:02 gym cron[412]: logs finished, exit 0
+    Mar 11 23:41:19 gym sshd[802]: session closed for wren
+    Mar 12 00:00:01 gym cron[412]: certs started
+    Mar 12 00:00:09 gym cron[412]: certs finished, exit 0
+    Mar 12 00:14:55 gym web[377]: GET /garden 200
+    Mar 12 00:15:02 gym web[377]: GET /garden/map 200
+    Mar 12 00:21:40 gym web[377]: GET /library 200
+    Mar 12 00:30:00 gym cron[412]: logs started
+    Mar 12 00:30:01 gym cron[412]: logs finished, exit 0
+    Mar 12 00:44:12 gym web[377]: GET /kitchen 404
+    Mar 12 00:58:30 gym mail[530]: queue checked, 0 waiting
+    Mar 12 01:00:00 gym cron[412]: report started
+    Mar 12 01:00:07 gym cron[412]: report finished, exit 0
+    Mar 12 01:02:51 gym sshd[911]: session opened for wren
+    Mar 12 01:03:10 gym sudo[918]: wren ran /usr/bin/ls /mnt/nightly
+    Mar 12 01:05:32 gym sudo[921]: wren ran /usr/bin/ls /mnt/nightly
+    Mar 12 01:09:47 gym sudo[926]: wren ran /usr/bin/ls /mnt/nightly
+    Mar 12 01:15:00 gym web[377]: GET /garden 200
+    Mar 12 01:18:26 gym web[377]: GET /library 200
+    Mar 12 01:22:03 gym web[377]: GET /library/new 200
+    Mar 12 01:28:30 gym mail[530]: queue checked, 0 waiting
+    Mar 12 01:30:00 gym cron[412]: logs started
+    Mar 12 01:30:02 gym cron[412]: logs finished, exit 0
+    Mar 12 01:41:08 gym web[377]: GET /garden 200
+    Mar 12 01:55:12 gym sshd[911]: session closed for wren
+    Mar 12 01:58:30 gym mail[530]: queue checked, 0 waiting
+    Mar 12 01:59:12 gym sshd[940]: session opened for root
+    Mar 12 01:59:48 gym sshd[940]: session closed for root
+    Mar 12 01:59:59 gym cron[412]: settings changed, reading again
+    Mar 12 02:00:00 gym cron[412]: nightly skipped
+    Mar 12 02:14:20 gym web[377]: GET /garden 200
+    Mar 12 02:28:30 gym mail[530]: queue checked, 0 waiting
+    Mar 12 02:30:00 gym cron[412]: logs started
+    Mar 12 02:30:01 gym cron[412]: logs finished, exit 0
+    Mar 12 02:47:33 gym web[377]: GET /library 200
+    Mar 12 02:58:30 gym mail[530]: queue checked, 1 waiting
+    Mar 12 03:00:00 gym cron[412]: certs started
+    Mar 12 03:00:08 gym cron[412]: certs finished, exit 0
+    Mar 12 03:28:30 gym mail[530]: cannot send: no such user wrenn
+    Mar 12 03:30:00 gym cron[412]: logs started
+    Mar 12 03:30:02 gym cron[412]: logs finished, exit 0
+    Mar 12 03:52:10 gym web[377]: GET /garden 200
+    Mar 12 04:00:00 gym cron[412]: prune started
+    Mar 12 04:00:01 gym cron[412]: prune finished, exit 0
+    Mar 12 04:28:30 gym mail[530]: queue checked, 1 waiting
+    Mar 12 04:30:00 gym cron[412]: logs started
+    Mar 12 04:30:02 gym cron[412]: logs finished, exit 0
+    Mar 12 05:11:45 gym web[377]: GET /library 200
+    Mar 12 05:28:30 gym mail[530]: queue checked, 1 waiting
+    Mar 12 06:02:17 gym web[377]: GET /garden 200
+    Mar 12 06:30:00 gym cron[412]: logs started
+    Mar 12 06:30:01 gym cron[412]: logs finished, exit 0
+    Mar 12 07:15:03 gym web[377]: GET /kitchen 200
+    Mar 12 07:44:29 gym sshd[1012]: session opened for wren
+    Mar 12 07:45:02 gym sudo[1015]: wren ran /usr/bin/nvim night.log
+    Mar 12 07:58:30 gym mail[530]: queue checked, 1 waiting
+    Mar 12 08:03:51 gym sshd[1012]: session closed for wren
+teach: |
+  This is the log of a single night, sixty lines of it. Real logs have thousands. Walking is over.
+
+  If you know **where** you want to be, name the place:
+
+  - `gg` goes to the first line
+  - `G` goes to the last line
+  - `42G` goes to line 42
+  - `:42` and Enter takes you there too
+
+  If you want to **read** your way through, scroll:
+
+  - `Ctrl-d` moves half a screen **down**
+  - `Ctrl-u` moves half a screen **up**
+
+  Why only half? Because half of what you were reading stays in view, so your eyes never lose the thread.
+
+  Line numbers are everywhere once you look: in error messages, in reviews, in the notes Wren left. Each of them is an address you can jump to.
+steps:
+  - say: In a log, the newest line is the last. Go there with `G`.
+    keys: G
+    hint: A capital G, for go.
+    why: >-
+      One key, whether the file has sixty lines or six million. Wren's last session that day ends here.
+    goal: { cursor: [60, 1] }
+  - say: Go back to the first line with `gg`.
+    keys: gg
+    hint: The small letter, twice.
+    why: >-
+      Top and bottom are the two places you can always reach without knowing anything about the file.
+    goal: { cursor: [1, 1] }
+  - say: The mail system reported a problem, and the message names line 42. Go there with `42G`.
+    keys: 42G
+    hint: Type the number first. Nothing seems to happen until you press the capital G.
+    why: >-
+      A letter to "wrenn", with one n too many. Someone mistyped a name at night. Error messages that name a line are an invitation to do exactly this.
+    goal: { cursor: [42, 1] }
+  - say: Now go to line 17 with the other form, `:17` and Enter.
+    keys: ":17<CR>"
+    hint: A colon, the number, Enter.
+    why: >-
+      Both take you to the same place. Many people like `:17` because they can see and correct the number before they press Enter.
+    goal: { cursor: [17, 1] }
+  - say: Read backwards from here to the first line, half a screen at a time, with `Ctrl-u`.
+    keys: <C-u><C-u><C-u>
+    hint: Hold Ctrl and press u until you are at line 1.
+    why: >-
+      You jump when you know the place, and you scroll when you are looking around. If you look around just below line 17, you will see Wren list the same folder three times in a few minutes.
+    goal: { cursor: [1, 1] }
+  - say: Jump to line 50, then read on in half screens until you reach the last line.
+    keys: 50G<C-d><C-d>
+    hint: The partner of the key you just used goes down.
+    why: >-
+      At the end the last jump was shorter, because there was nothing left to scroll. The cursor still goes to the last line.
+    goal: { cursor: [60, 1] }
+  - say: Wren's notes only say "33, ask why". Go to line 33 and add ` ?` at its end, so you find it again.
+    recall: [append-line-end]
+    keys: 33GA ?<Esc>
+    hint: Use the line number to get there. Then the door that opens at the end of the line.
+    why: >-
+      At 02:00 the nightly job was skipped. It did not fail, and so nobody was told. You found the line in three keys because someone wrote down its number.
+    goal: { buffer: '^Mar 12 02:00:00 gym cron\[412\]: nightly skipped \?$' }
+more:
+  - kind: history
+    title: Written for a slow line
+    body: |
+      Bill Joy wrote `vi` at night, on a terminal at home that was connected through a modem at 300 baud. That is roughly thirty characters a second, so filling a screen of 24 long lines takes about a minute.
+
+      He later gave this as the reason for "all these funny commands". The editor was tuned so that you could feel productive while the screen was being painted more slowly than you could think. A command that names a place draws one new screen. Travelling there line by line draws everything in between. Screens are fast now, but your attention still pays for every line that rushes past.
+    sources:
+      - { title: "The Register: Bill Joy's greatest gift to man, the vi editor (2003)", url: "https://www.theregister.com/2003/09/11/bill_joys_greatest_gift/" }
+  - kind: theory
+    title: Address or distance
+    body: |
+      In `42G` the number is an **address**: line 42, wherever you are now. In the next lesson you will write numbers that are a **distance**: five lines down from here.
+
+      An address is right when something gave you a line number. A distance is right when you can see the target. And when you know neither, but you know what the text **says**, you search. That comes soon.
+  - kind: pitfall
+    title: Two things that differ
+    body: |
+      `Ctrl-d` with a number in front does not repeat. `10 Ctrl-d` scrolls ten lines, and from then on **every** `Ctrl-d` and `Ctrl-u` in that window scrolls ten lines, until the window changes size.
+
+      Classic Vim moves the cursor to the first character of the text when you use `G` or `gg`. Neovim keeps the column you were in. The option `startofline` decides it. So after a big jump, `^` may be needed in one and not in the other.
+    sources:
+      - { title: "Neovim manual: scrolling down", url: "https://neovim.io/doc/user/scroll/#CTRL-D" }
+      - { title: "Neovim manual: startofline", url: "https://neovim.io/doc/user/options/#'startofline'" }
+  - kind: expert
+    title: Jump and come back
+    body: |
+      Neovim remembers where you were before a big jump. `Ctrl-o` takes you back to the older place, and `Ctrl-i` forward again. So you can look something up at the top of the file with `gg` and return to your work with one key. `G` and searches are remembered in this way. `:42` is not, which is a good reason to prefer `42G`.
+
+      `zz` does not move the cursor. It scrolls so that the current line sits in the middle of the window. After a jump, that shows you what is around it.
+    sources:
+      - { title: "Neovim manual: jumps", url: "https://neovim.io/doc/user/motion/#jump-motions" }
+      - { title: "Neovim manual: zz", url: "https://neovim.io/doc/user/scroll/#zz" }

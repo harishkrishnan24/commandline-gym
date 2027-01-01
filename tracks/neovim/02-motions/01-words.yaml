@@ -1,0 +1,95 @@
+kind: lesson
+title: Word by word
+summary: Cross a line in words, learn exactly what a word is, and hop over whole paths with the capitals.
+skills: [word-forward, word-back, word-end, word-end-back, bigword-forward, bigword-back, bigword-end]
+start: { app: nvim, open: commands.txt, cursor: [2, 1] }
+files:
+  commands.txt: |
+    # what I ran on the 12th, in order
+    systemctl status nightly-backup.timer
+    cp /srv/backup/nightly.conf /root/keep/nightly.conf.12
+    rsync -a /srv/data/ wren@egret:/mnt/nightly/
+    echo "that was not me" >> why.txt
+teach: |
+  You read in words, so move in words:
+
+  - `w` to the start of the next word
+  - `b` back to the start of a word
+  - `e` to the **end** of a word
+  - `ge` back to the end of the word before
+
+  What is a word? To Neovim it is a run of letters, digits and underscores, **or** a run of punctuation. So `nightly-backup` is three words: `nightly`, `-` and `backup`. That is handy when you want one part of a name.
+
+  To cross a whole path in one go, use the capitals `W`, `B` and `E`. They move by **WORD**: everything up to the next blank.
+
+  These keys are **motions**. A motion answers "where to?". Soon you will put a command in front that answers "what to do?". So every motion counts twice.
+steps:
+  - say: Wren saved the commands they ran that day. Press `w` to reach `status`.
+    keys: w
+    hint: One press, one word.
+    why: >-
+      One key in place of ten presses of `l`. The cursor lands on the first letter, ready for whatever comes next.
+    goal: { cursor: "systemctl |status" }
+  - say: Press `w` until you are on `backup`. Count the stops.
+    keys: www
+    hint: The dash between the two parts is a stop of its own.
+    why: >-
+      Three: `nightly`, then `-`, then `backup`. Letters and punctuation are different kinds of word, so the border between them is a stop.
+    goal: { cursor: "nightly-|backup.timer" }
+  - say: Use `e` to reach the last letter of this line.
+    keys: eee
+    hint: It goes to the end of a word, and then to the end of the next. The dot is a word too.
+    why: >-
+      `w` and `b` land on beginnings, `e` and `ge` on endings. From an ending, `a` adds to the word. From a beginning, `i` puts something in front.
+    goal: { cursor: "time|r" }
+  - say: Go to the first letter of the same word with `b`.
+    keys: b
+    hint: b for back.
+    why: >-
+      In the middle or at the end of a word, `b` goes to its beginning. Only from the beginning does it go to the word before.
+    goal: { cursor: ".|timer" }
+  - say: "The next line copies a file. Go to where it was copied **to**, the `/` of `/root`. Use capital `W`."
+    keys: WWW
+    hint: Motions by word run on into the next line. The first stop is `cp`.
+    why: >-
+      Three hops. With the small `w` it takes ten, because every slash and dot is a stop. Small letters for the parts of a name, capitals for the whole.
+    goal: { cursor: "nightly.conf |/root" }
+  - say: Wren added something to the end of that path. Go to the very last character of it.
+    keys: E
+    hint: You want the end of a whole path, in one key.
+    why: >-
+      A copy with the day in its name, kept in the home folder of root. They took care that it could not be mistaken for the real file.
+    goal: { cursor: "nightly.conf.1|2" }
+  - say: Now go to the last letter of the path that it was copied **from**, the `f` of `/srv/backup/nightly.conf`.
+    keys: Bge
+    hint: First back to the start of this path. From there, the end of the word before is one step away.
+    why: >-
+      Many trips are like this: one large hop and one small one. Look for the landmark that is nearest to your target.
+    goal: { cursor: "nightly.con|f /root" }
+more:
+  - kind: theory
+    title: Half of a grammar
+    body: |
+      Normal mode is a small language. Motions are its nouns: *the next word*, *the end of the line*, *the third comma*. In the next stage you meet its verbs, called **operators**: delete, change, copy.
+
+      An operator takes a motion. `d` means delete and `w` means "to the next word", so `dw` deletes up to there. You will not learn a command for each combination. You will build them.
+
+      That is why it pays to learn motions well first. Ten motions and five operators make fifty commands, and you only remember fifteen things.
+    sources:
+      - { title: "Neovim manual: operators and motions", url: "https://neovim.io/doc/user/motion/#operator" }
+  - kind: pitfall
+    title: Landing on the wrong side
+    body: |
+      When you want to add letters to the end of a word, `w` takes you too far and you have to step back over the space. Use `e` and then `a`.
+
+      Another surprise is an empty line. It counts as a word of its own, so `w` stops there even though there is nothing to see.
+    sources:
+      - { title: "Neovim manual: word motions", url: "https://neovim.io/doc/user/motion/#word-motions" }
+  - kind: expert
+    title: A word is a setting
+    body: |
+      Which characters belong to a word is decided by the option `iskeyword`, and it can differ between file types. In CSS files, for example, the dash is included, because names such as `font-size` are one thing there.
+
+      If `w` behaves differently in two files, that is usually the reason. `:set iskeyword?` shows the current value.
+    sources:
+      - { title: "Neovim manual: iskeyword", url: "https://neovim.io/doc/user/options/#'iskeyword'" }

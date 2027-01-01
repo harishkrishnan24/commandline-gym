@@ -1,0 +1,102 @@
+kind: lesson
+title: Say how many
+summary: Put a number in front of a key, and think in distances from where you stand.
+skills: [count]
+start: { app: nvim, open: jobs.conf, cursor: [1, 1] }
+files:
+  jobs.conf: |
+    [jobs]
+    logs    = hourly at 00:30
+    mail    = hourly at 00:28
+    report  = daily at 01:00
+    backup  = nightly at 02:00
+    certs   = monthly monthly at 03:00
+    prune   = sunday at 04:00
+
+    zone    = UTC
+teach: |
+  You have pressed `jjj` and `xx`. There is a shorter way to say it. Put a number first:
+
+  - `4j` four lines down
+  - `3w` three words on
+  - `8x` delete eight characters
+
+  A count works with nearly every command, and it always reads the same way: **how many, then what**.
+
+  This is relative thinking. With `42G` you named an address. With `4j` you say "four from here". It is the natural choice when you can see the target and it is near.
+
+  Counting has a price, though. Up to four or five you see the number at a glance. Beyond that you have to count, and a different motion is faster.
+
+  One more thing: a command with a count is still **one** command, so undo treats it as one change.
+steps:
+  - say: Go down to `backup`, four lines below, with `4j`.
+    keys: 4j
+    hint: The number first, then the key.
+    why: >-
+      Two keys in place of four. The gain is not the keys. You made one decision, "four down", and did not have to watch and stop.
+    goal: { cursor: "|backup  =" }
+  - say: Go three words to the right with `3w`.
+    keys: 3w
+    hint: The equals sign is a word too.
+    why: >-
+      `=`, `nightly`, `at`. If you land one short or one too far, correct with a single key. A rough count and a small correction beat exact counting.
+    goal: { cursor: "nightly |at 02" }
+  - say: Go back to the name `backup` in one command.
+    keys: 3b
+    hint: The same number works in the other direction.
+    why: >-
+      A count does not belong to one key. Everything you already know has just become stronger.
+    goal: { cursor: "|backup  =" }
+  - say: The next line says `monthly` twice. Put the cursor on the first letter of the second one.
+    keys: j3w
+    hint: One line down. Then count the words, and do not forget the equals sign.
+    why: >-
+      You saw the target, estimated, and went there. That look ahead is the real skill.
+    goal: { cursor: "monthly |monthly at" }
+  - say: Delete the second `monthly` and the space after it, in one command.
+    keys: 8x
+    hint: Seven letters and a space. The key for deleting a character takes a count as well.
+    why: >-
+      You had to count letters, and that is a little clumsy. Soon you will simply say "delete a word". But this works with what you know today.
+    goal: { buffer: '^certs   = monthly at 03:00$' }
+  - say: 'Draw a line under the list: on a new line below `zone`, put 20 dashes. First make the line and return to Normal mode. Then type `20i-` and `Esc`.'
+    keys: 3jo<Esc>20i-<Esc>
+    hint: Three lines down. Open a line below, press Esc, and then give the count with the insert command.
+    why: >-
+      Even `i` takes a count. What you typed was repeated at the moment you pressed `Esc`.
+    goal: { buffer: '^zone    = UTC\n-{20}$' }
+  - say: Wren would not have cared for decoration. Remove it again, so that the file ends with the `zone` line.
+    recall: [undo]
+    keys: uu
+    hint: You do not have to delete anything. Go back through your last two changes.
+    why: >-
+      Twenty dashes went in one step, because one command made them. The empty line was the other step.
+    goal: { buffer: 'UTC$(?![\s\S])' }
+more:
+  - kind: theory
+    title: Count, then command
+    body: |
+      So far a complete command is a count and a motion, or a count and an action: `3w`, `8x`.
+
+      The count is always optional and means one if you leave it out. In the next stage a second part joins in front of the motion, and you will write things like `d3w`: delete, three, words. You can read such a command aloud, and that is the sign of a grammar and not of a list of shortcuts.
+  - kind: pitfall
+    title: A number you did not mean
+    body: |
+      If you type a digit by accident, the next command uses it. Press `25` without noticing and then `j`, and you are 25 lines further down.
+
+      The bottom right of the screen shows the command you have begun. If there is a number you do not want, press `Esc` and it is gone.
+
+      A few commands read the count in another way. `42G` takes it as an address, and `3J` joins three lines into one, which makes two joins.
+    sources:
+      - { title: "Neovim manual: J", url: "https://neovim.io/doc/user/change/#J" }
+  - kind: expert
+    title: Let the editor do the counting
+    body: |
+      With `:set relativenumber`, the numbers on the left show the **distance** from your line, not the address. Then you read `7` beside the target and type `7j`. Combined with `:set number`, your own line still shows its real number.
+
+      Many people use this every day. Others find the moving numbers restless. Try it for a week and decide.
+
+      One detail: `7j` is not remembered as a jump, but `42G` is. Only after the second does `Ctrl-o` bring you back.
+    sources:
+      - { title: "Neovim manual: relativenumber", url: "https://neovim.io/doc/user/options/#'relativenumber'" }
+      - { title: "Neovim manual: jumps", url: "https://neovim.io/doc/user/motion/#jump-motions" }

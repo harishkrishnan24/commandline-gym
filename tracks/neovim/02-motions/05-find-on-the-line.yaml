@@ -1,0 +1,96 @@
+kind: lesson
+title: Find on the line
+summary: Jump straight to a character you can see, stop just before it, and repeat the find in either direction.
+skills: [find-char, till-char, find-repeat, find-reverse, find-char-back, till-char-back]
+start: { app: nvim, open: alerts.conf, cursor: [2, 1] }
+files:
+  alerts.conf: |
+    # who gets told, and when
+    disk_full(level=90, notify="wren@gym", quiet=false)
+    load_high(level=8, notify="ops@gym", quiet=false)
+    backup_failed(level=1, notify="", quiet=true)
+    # why is the last one quiet? I never set that
+teach: |
+  Your eyes find the spot at once: that bracket, that comma, that quote. Getting there in words means counting stops. Instead, name the character:
+
+  - `f(` **finds** the next `(` on this line and lands on it
+  - `t(` goes **till** the next `(` and stops just before it
+  - `F` and `T` do the same to the **left**
+
+  If you land on the wrong one, do not type it again:
+
+  - `;` repeats the find in the same direction
+  - `,` repeats it the other way
+
+  These work on the current line only. That keeps them predictable.
+
+  Choose the character well. An `e` is everywhere. A bracket, a quote, a digit or a capital is rare, and a rare one takes you there in a single try.
+steps:
+  - say: These lines decide who is told when something breaks. Go to the opening bracket with `f(`.
+    keys: f(
+    hint: The letter f, then the character you want to reach.
+    why: >-
+      Like `r`, this command takes one more key. You named the target, and the cursor is on it.
+    goal: { cursor: "disk_full|(" }
+  - say: "Stop on the last character **before** the next comma, with `t,`."
+    keys: t,
+    hint: t for till. It stops one place short.
+    why: >-
+      You are on the `0` of `90`, the end of the value. Stopping short looks odd now. It becomes useful when you want to delete or change everything up to a comma and keep the comma.
+    goal: { cursor: "level=9|0" }
+  - say: "Find the quote with `f\"`. That is the opening one. Press `;` to go on to the closing one."
+    keys: f";
+    hint: One find, then one repeat.
+    why: >-
+      `;` remembers both the command and the character. It is easier to press it once or twice than to work out a count.
+    goal: { cursor: 'wren@gym|"' }
+  - say: Too far. Go back to the opening quote with `,`.
+    keys: ","
+    hint: The comma key, next to the full stop.
+    why: >-
+      `;` and `,` are a pair, one on and one back. Because of them you can be generous and overshoot.
+    goal: { cursor: 'notify=|"wren' }
+  - say: The number 90 is to your left. Jump onto its `9`.
+    keys: F9
+    hint: The same letter as before, but a capital, because you are going left. Then the character.
+    why: >-
+      A digit made a good target, because there is only one of it on the line. Capitals turn the direction round here.
+    goal: { cursor: "level=|90" }
+  - say: Go to the first character inside the brackets, the `l` of `level`, by going back till the bracket.
+    keys: T(
+    hint: You want to stop just after the bracket and not on it. You are moving left.
+    why: >-
+      `T` stops short on its side too, so you end up just **inside** the bracket. Together, `T(` and `t)` reach the two inner edges of a pair.
+    goal: { cursor: "disk_full(|level" }
+  - say: Nobody is told when the backup fails. On line 4, put `ops@gym` between the two quotes.
+    recall: [append, esc]
+    keys: jjf"aops@gym<Esc>
+    hint: Two lines down, find the quote. Then start typing **after** the character you are on.
+    why: >-
+      Someone had left that empty, and had also set `quiet=true`. Together they explain the silence of these weeks. Wren says it was not their doing.
+    goal: { buffer: '^backup_failed\(level=1, notify="ops@gym", quiet=true\)$' }
+more:
+  - kind: theory
+    title: On it or just before it
+    body: |
+      Why have both `f` and `t`? Because of what comes next. Motions decide how far an operator reaches.
+
+      Take `quiet=true)`. If you delete as far as `f)` goes, the bracket is deleted as well. If you delete as far as `t)` goes, it stays. In the next stage you will use `t` most of the time, precisely because it stops early.
+    sources:
+      - { title: "Neovim manual: f and t", url: "https://neovim.io/doc/user/motion/#f" }
+  - kind: pitfall
+    title: Nothing happens
+    body: |
+      If the character is not on the line in that direction, the cursor does not move. Usually you have already passed it, or it is on the next line. `f` never leaves the line. To look through the whole file you search, which is the next lesson.
+
+      Case counts, too. `fn` will not stop on an `N`.
+  - kind: expert
+    title: Reading a line for its rare characters
+    body: |
+      Experienced people glance at a line and pick the rarest character near the target: a `_`, a `:`, an `x`. Nearly every line of code has a few.
+
+      If the character occurs several times and you can see that you want the third, `3f,` goes there at once. If you would have to count, use `f,` and then `;` until you arrive.
+
+      `;` and `,` keep working after you have moved to another line. So you can find the first quote, fix something, go down a line and press `;` again.
+    sources:
+      - { title: "Neovim manual: repeating a find", url: "https://neovim.io/doc/user/motion/#%3B" }

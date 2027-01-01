@@ -1,0 +1,102 @@
+kind: lesson
+title: The ends of a line
+summary: Jump to either end of a line, and learn why each end has two motions.
+skills: [line-end, line-start, line-first-char, line-last-char]
+start: { app: nvim, open: prune.sh, cursor: [3, 20] }
+files:
+  prune.sh: "\
+    #!/bin/bash\n\
+    # clear out old copies, but never the last three\n\
+    for copy in $(ls -t /mnt/nightly); do\n\
+    \    count=$((count + 1))\n\
+    \    if [ \"$count\" -gt 3 ]; then\n\
+    \        echo \"would delete $copy\"   \n\
+    \        # rm -r \"/mnt/nightly/$copy\"\n\
+    \    fi\n\
+    done\n"
+teach: |
+  A line of code has two beginnings and two ends.
+
+  It begins in the first column, and it begins again where the text starts, after the indent:
+
+  - `0` goes to **column one**
+  - `^` goes to the **first character** that is not blank
+
+  At the other side it ends with its last character. But that may be an invisible space:
+
+  - `$` goes to the **very end**
+  - `g_` goes to the **last character** that is not blank
+
+  In code you nearly always mean the text, so `^` and `g_` are what you want. `0` and `$` are easier to press, and on a line without indent or stray blanks they land in the same place.
+
+  Know what you are aiming at: the line, or the text on it.
+steps:
+  - say: This script was meant to tidy old backups. Go to the end of the line you are on with `$`.
+    keys: $
+    hint: It is a dollar sign. On many keyboards that is Shift and 4.
+    why: >-
+      You are on the last character, the `o` of `do`. One key, no matter how long the line is.
+    goal: { cursor: "nightly); d|o" }
+  - say: Go back to the first column with `0`.
+    keys: "0"
+    hint: The digit zero.
+    why: >-
+      This line has no indent, so column one and the first character of the text are the same place.
+    goal: { cursor: "|for copy in" }
+  - say: Go to line 5, which is indented, and reach its first character with `^`.
+    keys: jj^
+    hint: Two lines down. You are then in the blank part of the line.
+    why: >-
+      Here the two differ. `0` would leave you in column one, in the middle of nowhere. `^` finds the `if`.
+    goal: { cursor: "|if [" }
+  - say: Go one line down and press `$`. Look carefully at where you land.
+    keys: j$
+    hint: Is there a character under the cursor?
+    why: >-
+      There is nothing to see, because you are on a space. Someone left three blanks at the end of this line. They do no harm here, but they show up as noise when versions of a file are compared.
+    goal: { cursor: [6, 36] }
+  - say: Now go to the last character you can **see** on this line, with `g_`.
+    keys: g_
+    hint: Two keys, g and then the underscore.
+    why: >-
+      That is where the text ends. In tidy files `$` and `g_` agree. When they do not, you have found stray blanks.
+    goal: { cursor: 'delete $copy|"' }
+  - say: Remove the three blanks at the end of this line.
+    recall: [delete-char]
+    keys: $xxx
+    hint: Go to the very end of the line. From there, the key that crosses out a character works its way back.
+    why: >-
+      A motion to arrive, an action to repair. That is the rhythm of nearly all editing from here on.
+    goal: { buffer: '^ {8}echo "would delete \$copy"$' }
+  - say: Line 7 is the dangerous one, and Wren switched it off. Put the cursor on its `#`.
+    keys: j^
+    hint: You want the first character of the text, not the first column.
+    why: >-
+      The script only says what it **would** delete. Wren tested it that way and never went further.
+    goal: { cursor: "|# rm -r" }
+more:
+  - kind: theory
+    title: Landmarks, not distances
+    body: |
+      `l` and `h` measure distance: so many characters. `$` and `^` name a place. To use a distance you have to look and count. To use a place you only need to know what you want.
+
+      Most good motions are of the second kind. They also keep working when the text changes, and that will matter when you record a series of keys and play it back on other lines.
+
+      Two you know already belong here. `A` is `$` followed by `a`. `I` is `^` followed by `i`.
+  - kind: pitfall
+    title: Where is the zero?
+    body: |
+      `0` is a motion only when it stands alone. After another digit it is part of a number, so in `10j` it means ten and does not move you to column one. That never causes trouble, because no useful count begins with zero.
+
+      On keyboards for some languages `^` is a **dead key**: it waits for a letter to put an accent on. Press it and then Space to get the plain sign.
+  - kind: expert
+    title: Dollar sticks
+    body: |
+      After `$`, the keys `j` and `k` keep you at the end of each line, however long or short the lines are. Neovim remembers that you asked for "the end", not for a column number.
+
+      Try it on a list of settings where every line needs the same small change at its end.
+
+      `^` and `$` are also the signs for the start and the end of a line in **regular expressions**, which you use for searching. You will see them there again, with almost the same meaning.
+    sources:
+      - { title: "Neovim manual: left-right motions", url: "https://neovim.io/doc/user/motion/#left-right-motions" }
+      - { title: "Neovim manual: search patterns", url: "https://neovim.io/doc/user/pattern/#%2F%5E" }
