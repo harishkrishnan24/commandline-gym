@@ -1,7 +1,7 @@
 /** Your solution and the short one, side by side, key by key. */
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { compare, Session } from '../game/session.ts'
-import type { Lesson } from '../game/types.ts'
+import { ROWS, type Lesson } from '../game/types.ts'
 import { Button } from './kit/controls.tsx'
 import { Dialog } from './kit/overlays.tsx'
 import { Keycap } from './kit/Keycap.tsx'
@@ -27,7 +27,7 @@ function Body({ lesson, yours }: { lesson: Lesson; yours: [string, number][] }) 
       <div className="a-two">
         {(['You', 'Short solution'] as const).map((name, i) => { const keys = i ? cur.short : cur.yours; return (
           <section key={name} aria-label={name}><h3>{name} <small>{Math.min(pos, keys.length)} of {keys.length} keys</small></h3>
-            <Terminal app={runs[i]} version={pos + step * 1e4} cols={60} rows={14} onKey={() => {}} readOnly minFont={9} touchBar="never" label={`${name}, screen`} />
+            <Terminal app={runs[i]} version={pos + step * 1e4} cols={60} rows={ROWS} onKey={() => {}} readOnly minFont={9} touchBar="never" label={`${name}, screen`} />
             <p className="a-strip-keys">{keys.slice(0, pos).slice(-12).map((k, j) => <Keycap key={j} k={k} size="sm" state="done" />)}</p></section>) })}
       </div>
       <div className="a-row"><Button onClick={() => { if (pos >= len) setPos(0); setPlaying(p => !p || pos >= len) }}>{playing ? 'Pause' : pos >= len ? 'Play again' : 'Play'}</Button>

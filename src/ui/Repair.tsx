@@ -3,6 +3,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import content from 'virtual:content'
 import { finishRepair, rustyLessons, uptime } from '../game/progress.ts'
 import { Session } from '../game/session.ts'
+import { ROWS } from '../game/types.ts'
 import { parseKeys } from '../sim/keys.ts'
 import { Button } from './kit/controls.tsx'
 import { Md } from './markdown.tsx'
@@ -35,7 +36,7 @@ function One({ lesson, onDone }: { lesson: (typeof content.tracks)[number]['stag
   const key = (k: string) => { if (won) { if (k === '<CR>') onDone(tip < 2); return } const r = s.feed(k); v.current++; bump(); if (r.t === 'step') { setWon(true); sound.play('step') } }
   return (
     <div className="a-stagearea">
-      <div className="a-term" ref={box} data-terminal=""><Terminal app={s.machine} version={v.current} cols={cols} rows={16} onKey={key} fx={fx} label={s.machine.title} autoFocus /></div>
+      <div className="a-term" ref={box} data-terminal=""><Terminal app={s.machine} version={v.current} cols={cols} rows={ROWS} onKey={key} fx={fx} label={s.machine.title} autoFocus /></div>
       <div className="a-side"><h2>{lesson.title}</h2><Md text={step.say} vars={{ user }} />
         {won ? <><div className="a-why"><strong>Still got it.</strong> {step.why && <Md text={step.why} vars={{ user }} />}</div><Button size="lg" onClick={() => onDone(tip < 2)}>Next</Button></> : (
           <div className="a-tips">{tip >= 1 && <div className="a-tip"><Md text={step.hint} vars={{ user }} /></div>}{tip >= 2 && <Script keys={parseKeys(step.keys)} at={-1} />}

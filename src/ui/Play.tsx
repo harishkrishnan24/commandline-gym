@@ -3,7 +3,7 @@ import content from 'virtual:content'
 import { explain } from '../game/explain.ts'
 import { allLessons, allStages, finish, medalName, quest, stageView, type Outcome } from '../game/progress.ts'
 import { Session, type Help } from '../game/session.ts'
-import type { Lesson, More } from '../game/types.ts'
+import { ROWS, type Lesson, type More } from '../game/types.ts'
 import { keyLabel, parseKeys } from '../sim/keys.ts'
 import type { Ev, Tok } from '../sim/screen.ts'
 import type { Mood } from '../scenes/api.ts'
@@ -22,7 +22,6 @@ import { getSave, setSave, setSetting, useSave } from './store.ts'
 import { queueSurge } from './surge.ts'
 import { createFxBus, KeyReader, Terminal, useFitCols, type TerminalHandle } from './terminal/index.ts'
 
-const ROWS = 16
 export const moreBody = (m: More, user: string) => {
   const p = content.photos.find(x => x.id === m.photo)
   return (

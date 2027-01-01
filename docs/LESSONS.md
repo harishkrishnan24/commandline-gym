@@ -44,6 +44,8 @@ All conditions in a goal must hold at once. See `Goal` in `src/game/types.ts` fo
 - Quests check *results* (`files`, `cwd`, `text`), so any correct approach wins.
 - A goal must not already be true when its step begins.
 
+The screen is always 16 rows tall, which gives Neovim 14 lines of text. Its width changes with the device, and the tests play every lesson at 76 and at 40 columns.
+
 ## Never teach something wrong
 
 This is the most important rule in the project.
