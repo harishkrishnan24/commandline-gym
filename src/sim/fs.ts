@@ -36,6 +36,11 @@ export class Fs {
     })
     return o
   }
+  /** May the learner do this? bit: 4 read, 2 write, 1 enter or run. For a new file, ask about its folder. */
+  allows(path: string, bit: number): boolean {
+    const n = this.get(path)
+    return !!n && !!((this.owner(path) === this.user ? n.mode >> 6 : n.mode) & bit)
+  }
   resolve(cwd: string, p: string): string {
     if (p === '~' || p.startsWith('~/')) p = this.home + p.slice(1)
     const parts: string[] = []
