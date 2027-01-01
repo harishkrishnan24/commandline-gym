@@ -1,0 +1,46 @@
+# Every photo needs a licence that allows reuse. npm run licenses checks this file.
+- id: adm3a
+  file: adm3a.jpg
+  width: 960
+  height: 946
+  alt: A pale blue ADM-3A terminal with a rounded case, a dark square screen, a black keyboard and a separate number pad.
+  caption: The Lear Siegler ADM-3A terminal
+  credit: Chris Jacobs
+  license: CC BY-SA 3.0
+  source: https://commons.wikimedia.org/wiki/File:Adm3aimage.jpg
+- id: adm3a-keys
+  file: adm3a-keys.png
+  width: 960
+  height: 324
+  alt: Drawing of the ADM-3A keyboard. Arrows are printed on the H, J, K and L keys, Esc sits left of Q, and the Home key shares a key with the tilde.
+  caption: Keyboard layout of the ADM-3A, with arrows on H, J, K and L
+  credit: StuartBrady
+  license: CC BY-SA 3.0
+  source: https://commons.wikimedia.org/wiki/File:KB_Terminal_ADM3A.svg
+- id: vt100
+  file: vt100.jpg
+  width: 960
+  height: 852
+  alt: A cream-coloured DEC VT100 terminal with a glowing screen full of text and a wide dark keyboard.
+  caption: A DEC VT100 terminal at the Living Computer Museum
+  credit: Jason Scott
+  license: CC BY 2.0
+  source: https://commons.wikimedia.org/wiki/File:DEC_VT100_terminal.jpg
+- id: teletype
+  file: teletype.jpg
+  width: 960
+  height: 640
+  alt: Close-up of paper coming out of a Teletype, with typed commands such as ls and the replies printed below them.
+  caption: Paper from a Teletype Model 33, where every command and reply was printed
+  credit: Kai Wegner
+  license: CC BY 2.0
+  source: https://commons.wikimedia.org/wiki/File:Teletype_Model_33_(15427779806).jpg
+- id: mcilroy-ritchie
+  file: mcilroy-ritchie.jpg
+  width: 960
+  height: 1308
+  alt: Doug McIlroy and Dennis Ritchie together at a ceremony in 2011.
+  caption: Dennis Ritchie with Doug McIlroy in May 2011
+  credit: Denise Panyik-Dale
+  license: CC BY 2.0
+  source: https://commons.wikimedia.org/wiki/File:Dennis_Ritchie_(right)_Receiving_Japan_Prize.jpeg
