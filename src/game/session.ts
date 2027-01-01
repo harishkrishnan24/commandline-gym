@@ -79,7 +79,11 @@ export class Session {
     if (h === 'guided' && !this.done) this.resetStep()
   }
   /** Play only this step, as daily repairs do. */
-  only(step: number) { this.#single = true; this.log = []; this.#build(step) }
+  only(step: number) {
+    this.#single = true; this.log = []; this.#build(step)
+    // Earlier commands left on screen would give the answer away.
+    if (this.machine.front === 'shell') this.machine.feed('<C-l>')
+  }
   /** The learner looked at the answer. */
   reveal() { this.aided.add(this.step) }
 
