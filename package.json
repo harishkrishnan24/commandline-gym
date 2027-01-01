@@ -1,7 +1,7 @@
 {
   "name": "commandline-gym",
   "version": "0.1.0",
-  "description": "Climb from zero to advanced on the command line: shell, Neovim and tmux, in the browser.",
+  "description": "Learn Neovim and the Linux command line by bringing a dead machine back to life, in the browser.",
   "private": true,
   "type": "module",
   "license": "MIT",

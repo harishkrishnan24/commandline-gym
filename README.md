@@ -16,9 +16,17 @@ You inherit a failing machine from Wren, an admin who vanished. Each directory i
 
 See the [roadmap](ROADMAP.md) for what is planned, including future tracks.
 
+## Run it yourself
+
+With [mise](https://mise.jdx.dev) installed:
+
+```sh
+mise install && mise run setup && mise run dev
+```
+
 ## Contributing
 
-Ideas for quests, lessons and tracks are welcome now: open a [quest or track idea](https://github.com/harishkrishnan24/commandline-gym/issues/new/choose). The guide for writing lessons will come with the first playable version, once the lesson format has settled.
+Corrections, lessons, quests and ideas are all welcome. A lesson is one YAML file, so you don't need to write code. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
