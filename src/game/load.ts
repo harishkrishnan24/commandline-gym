@@ -6,7 +6,7 @@ import { checkCurriculum } from './curriculum.ts'
 import type { Content, Goal, Lesson, Photo, Skill, Stage, Track } from './types.ts'
 import { REGIONS } from './types.ts'
 
-const GOALS = new Set(['cursor', 'text', 'buffer', 'mode', 'app', 'open', 'cwd', 'ran', 'code', 'out', 'files'])
+const GOALS = new Set(['cursor', 'text', 'buffer', 'mode', 'message', 'app', 'open', 'cwd', 'ran', 'code', 'out', 'files'])
 const LESSON = new Set(['kind', 'title', 'summary', 'skills', 'start', 'files', 'programs', 'teach', 'steps', 'more'])
 const STEP = new Set(['say', 'keys', 'hint', 'why', 'recall', 'goal'])
 export const TRACK_ORDER = ['linux', 'neovim', 'joint']
@@ -52,7 +52,7 @@ export function loadContent(root: string): Content {
           need(st, ['say', 'keys', 'hint', 'goal'], w); extra(st, STEP, w); extra(st.goal, GOALS, w + ' goal')
           const g = (st.goal ?? {}) as Goal
           if (!Object.keys(g).length) errors.push(`${w}: empty goal`)
-          for (const r of ['ran', 'out', 'buffer'] as const) regex(g[r], w)
+          for (const r of ['ran', 'out', 'buffer', 'message'] as const) regex(g[r], w)
           st.keys = String(st.keys)
           for (const k of st.recall ?? []) if (!skills.some(x => x.id === k)) errors.push(`${w}: unknown recall skill "${k}"`)
         })

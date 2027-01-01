@@ -23,6 +23,7 @@ export function check(g: Goal, m: Machine, ran: boolean): boolean {
   const v = m.vim, fs = m.fs, home = fs.home
   if (g.app && m.front !== g.app) return false
   if (g.mode && v?.mode !== g.mode) return false
+  if (g.message && !new RegExp(g.message).test([v?.message?.text, ...(v?.more ?? []).map(x => x.text)].join('\n'))) return false
   if (g.open && v?.path !== fs.resolve(home, g.open)) return false
   if (g.cursor || g.text !== undefined || g.buffer) {
     if (!v || v.mode !== 'n' || v.busy) return false

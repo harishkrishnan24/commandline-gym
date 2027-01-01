@@ -9,6 +9,9 @@ export const REGIONS: { id: RegionId; path: string }[] = [
 ]
 
 /** Every condition listed must hold at once. */
+/** Every screen is this tall. Scrolling commands such as Ctrl-D depend on it, so lessons rely on it: 14 lines of text, a status line and a command line. */
+export const ROWS = 16
+
 export interface Goal {
   /** Neovim: cursor position in Normal mode. "sche|dule" = on the d of the only "schedule"; or [line, column], 1-based. */
   cursor?: string | [number, number]
@@ -18,6 +21,8 @@ export interface Goal {
   buffer?: string
   mode?: VimMode
   app?: 'shell' | 'nvim' | 'pager'
+  /** Neovim: regex for what it says on the bottom line, such as E37. */
+  message?: string
   /** Neovim: path of the open file. */
   open?: string
   cwd?: string
