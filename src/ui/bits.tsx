@@ -1,5 +1,6 @@
 /** Small themed pieces shared by pages. */
 import type { CSSProperties } from 'react'
+import { medalName } from '../game/progress.ts'
 import { useCount } from './hooks.ts'
 export function Bulbs({ n, size = 18, label = true }: { n: number; size?: number; label?: boolean }) {
   return (
@@ -13,8 +14,6 @@ export function Bulbs({ n, size = 18, label = true }: { n: number; size?: number
     </span>
   )
 }
-const MEDALS = ['', 'bronze', 'silver', 'gold'] as const
-export const medalName = (n: number) => MEDALS[n] ?? ''
 export function Medal({ n, size = 56, title }: { n: number; size?: number; title?: string }) {
   return (
     <svg className={`a-medal a-medal-${medalName(n) || 'none'}`} viewBox="0 0 60 72" width={size} height={size * 1.2} role="img" aria-label={title ?? (n ? `${medalName(n)} medal` : 'No medal yet')}>

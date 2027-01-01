@@ -68,6 +68,7 @@ export const wattsFor = (l: Lesson, bulbs: number) => (l.kind === 'quest' ? WATT
 export const isRusty = (r: Record_ | undefined, now = Date.now()) => !!r && now - r.last > r.gap * DAY
 
 export interface StageView { stage: Stage; state: 'locked' | 'open' | 'repaired'; power: number; rusty: boolean; done: number; bulbs: number }
+export const medalName = (n: number) => ['', 'bronze', 'silver', 'gold'][n] ?? ''
 export const quest = (s: Stage) => s.lessons[s.lessons.length - 1]
 export function stageView(c: Content, save: Save, stage: Stage, now = Date.now()): StageView {
   const beaten = (id: string) => { const s = allStages(c).find(x => x.id === id); return !!s && !!save.lessons[quest(s).id] }

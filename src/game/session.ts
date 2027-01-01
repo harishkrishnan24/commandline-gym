@@ -50,6 +50,8 @@ export class Session {
   get recalling() { return this.help === 'guided' && !this.#shown && !!this.current?.recall?.length }
   show() { this.#shown = true }
   get solution(): string[] { return this.#guide }
+  /** How many of the solution's keys are in, in Guided mode. */
+  get progress() { return this.#gi }
 
   /** Rebuild the machine as it stands at the start of a step, by playing the model solution up to there. */
   #build(step: number) {
@@ -67,6 +69,8 @@ export class Session {
   #begin() { this.#guide = parseKeys(this.current?.keys ?? ''); this.#gi = 0; this.#ran = false; this.#shown = false; this.#stepStart = this.log.length }
   /** Start this step again from a clean state. */
   resetStep() { this.log.length = this.#stepStart; this.#build(this.step) }
+  /** Go back to the start of a step after showing its answer. */
+  rewind(step: number) { this.log = this.log.filter(k => k.step < step); this.#build(step) }
   restart() { this.log = []; this.aided.clear(); this.#stepStart = 0; this.#build(0) }
   setHelp(h: Help) {
     if (h === this.help) return
