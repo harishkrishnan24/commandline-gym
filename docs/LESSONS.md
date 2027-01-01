@@ -67,6 +67,17 @@ These are requirements, and the tests check the first two.
 - **One new idea at a time.** If a step needs two things nobody has taught, split it.
 - **Let mistakes teach.** Where a mistake is common and safe here, let people meet it, such as quitting with unsaved changes.
 
+## The shape of a stage
+
+Every stage has the same shape, so learners always know what comes next. The build fails if a stage breaks these rules.
+
+1. **Story.** Who was here, what is broken, and why it matters now.
+2. **Lessons**, in the order someone needs them. Each has 4 to 7 steps, explains `why` after at least half of them, and has a `theory`, a `pitfall` and an `expert` note.
+3. **One quest**, last. It has at least 5 tasks, uses skills from at least two thirds of the stage's lessons, and nothing that hasn't been taught.
+
+Inside a lesson: the problem, the idea, try it, vary it, recall something older, combine them.
+Inside a quest: look around, find the cause, repair it, check that the repair worked.
+
 ## The bar
 
 We teach for depth. A good lesson:

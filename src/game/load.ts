@@ -76,6 +76,30 @@ export function loadContent(root: string): Content {
       if (l.skills.filter(k => before.has(k)).length < 3) errors.push(`${l.id}: must practise at least three skills from earlier stages`)
     }
   })
+  // Structure: small lessons that build, nothing used before it is taught, and quests that bring the stage together.
+  const byId = new Map(tracks.flatMap(t => t.stages).map(s => [s.id, s]))
+  const before = (s: Stage, seen = new Set<string>()): Set<string> => {
+    const out = new Set<string>()
+    for (const n of s.needs) { const d = byId.get(n); if (!d || seen.has(n)) continue; seen.add(n); for (const k of before(d, seen)) out.add(k); for (const l of d.lessons) for (const k of l.skills) out.add(k) }
+    return out
+  }
+  for (const s of byId.values()) {
+    const known = before(s), taught = s.lessons.filter(l => l.kind === 'lesson')
+    for (const l of s.lessons) {
+      const n = l.steps.length, kinds = new Set(l.more.map(m => m.kind))
+      for (const st of l.steps) for (const k of st.recall ?? []) if (!known.has(k)) errors.push(`${l.id}: asks to recall "${k}" before it is taught`)
+      if (l.kind === 'lesson') {
+        if (n < 4 || n > 7) errors.push(`${l.id}: has ${n} steps, lessons have 4 to 7`)
+        for (const k of ['theory', 'pitfall', 'expert'] as const) if (!kinds.has(k)) errors.push(`${l.id}: needs a "${k}" note`)
+        if (l.steps.filter(x => x.why).length < n / 2) errors.push(`${l.id}: explain why after at least half the steps`)
+        for (const k of l.skills) known.add(k)
+      } else {
+        if (n < 5) errors.push(`${l.id}: has ${n} steps, quests have at least 5`)
+        if (s.lessons.length > 1) for (const k of l.skills) if (!known.has(k)) errors.push(`${l.id}: needs "${k}", which no earlier lesson teaches`)
+        if (taught.filter(x => x.skills.some(k => l.skills.includes(k))).length * 3 < taught.length * 2) errors.push(`${l.id}: must use skills from at least two thirds of its stage's lessons`)
+      }
+    }
+  }
   const all = new Set(tracks.flatMap(t => t.stages.map(s => s.id)))
   for (const t of tracks) for (const s of t.stages) for (const n of s.needs) if (!all.has(n)) errors.push(`${s.id}: needs unknown stage "${n}"`)
   for (const s of skills) if (!tracks.some(t => t.stages.some(g => g.lessons.some(l => l.skills.includes(s.id))))) errors.push(`skill "${s.id}" is never used in a lesson`)
