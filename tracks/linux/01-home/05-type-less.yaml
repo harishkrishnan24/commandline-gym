@@ -29,7 +29,7 @@ steps:
     keys: ls ni<Tab><CR>
     hint: Two letters are enough, because only one name here starts with them.
     why: >-
-      Tab is more than a shortcut. It reads the real names from the disk, so a name it completes is a name that exists. If Tab does nothing, look again: you may be in the wrong folder, or have a letter wrong.
+      Tab is more than a shortcut. It reads the real names from the disk, so a name it completes is a name that exists. If Tab does nothing, look again: several names may fit, you may be in the wrong folder, or you have a letter wrong.
     goal: { ran: '^ls\s+(-\w+\s+)*(\./)?nightly-backup-reports/?\s*$' }
   - say: Two names here begin with `server-`. Type `ls se` and press Tab. It stops where they differ. Add the next letter of `server-inventory` and press Tab again.
     keys: ls se<Tab>i<Tab><CR>
@@ -88,10 +88,12 @@ more:
       The creator of `tcsh` admired this and built a version of the C shell that could do it too. The **t** at the front of `tcsh` is for TENEX.
   - kind: pitfall
     title: Ctrl s seems to freeze everything
+    sources:
+      - { title: 'termios(3)', url: 'https://man7.org/linux/man-pages/man3/termios.3.html' }
     body: |
       In many terminals Ctrl s means "stop output", and the screen appears to hang. Nothing is broken. Press **Ctrl q** to let it run again.
 
-      It is an easy key to hit by mistake, and it catches nearly everybody once. Now it will not catch you.
+      It is an easy key to hit by mistake. Now you know the way out.
   - kind: expert
     title: A few more keys that pay off
     sources:

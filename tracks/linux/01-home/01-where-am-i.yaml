@@ -71,6 +71,8 @@ more:
       So when something goes wrong you can ask whose message it is. `command not found` comes from the shell, which could not find a program to start. `No such file or directory` usually comes from a command that did start, and then could not find what you named.
   - kind: pitfall
     title: Typing the dollar sign
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
     body: |
       Instructions often show commands like this:
 

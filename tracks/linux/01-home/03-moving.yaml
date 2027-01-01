@@ -32,7 +32,7 @@ teach: |
   - `~` is your home folder
   - `-` is wherever you were before
 
-  When `cd` works it normally prints nothing. That is the custom here: **silence means success**. Watch the prompt instead. It always shows where you are.
+  When `cd` works it normally prints nothing. That is the custom here: **silence means success**. Watch the prompt instead. On Ubuntu it normally shows where you are.
 steps:
   - say: Go into the `notes` folder. Type `cd notes` and watch the prompt change.
     keys: cd notes<CR>
@@ -44,7 +44,7 @@ steps:
     keys: cd ..<CR>
     hint: There is a space between the command and the two dots.
     why: >-
-      You saw `..` in the output of `ls -a`. Every folder has it, and it means the parent, so `cd ..` is not a special case: it is `cd` with an ordinary folder name.
+      You saw `..` in the output of `ls -a`. Every folder has it, and it means the parent. It is not a special word of `cd`: `ls ..` lists the folder above you.
     goal: { cwd: '/home/{user}' }
   - say: Go two levels down in one move, into `archive` inside `logs`. Put a `/` between the names.
     keys: cd logs/archive<CR>
@@ -91,7 +91,7 @@ more:
     sources:
       - { title: 'Dennis Ritchie, The Evolution of the Unix Time-sharing System', url: 'https://cseweb.ucsd.edu/~ricko/CSE80/Evolution_Unix_hist.html' }
     body: |
-      Dennis Ritchie recorded this in his history of early Unix. At first `chdir`, as `cd` was then called, was an ordinary program. Then Unix learned to start every command as a separate process. The new system came up, everybody was pleased, and then they found that `chdir` no longer did anything.
+      Dennis Ritchie recorded this in his history of early Unix. At first `chdir`, the forerunner of `cd`, was an ordinary program. Then Unix learned to start every command as a separate process. The new system came up, everybody was pleased, and then they found that `chdir` no longer did anything.
 
       After much reading of code the reason became clear. The command was doing its job. It changed the working directory of **its own process**, which then ended, and the shell that had started it never moved.
 
@@ -109,4 +109,4 @@ more:
     body: |
       `cd -` holds one place. When you need more, `pushd /some/folder` moves you and keeps the old place on a stack, and `popd` brings you back to it.
 
-      Many people never need them. They open a second terminal, or pair `cd -` with the history search you will meet in lesson 5.
+      You can also do without them: open a second terminal, or pair `cd -` with the history search you will meet in lesson 5.

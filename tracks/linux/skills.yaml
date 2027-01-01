@@ -5,14 +5,14 @@
 - { id: ls, keys: ls, kind: shell, name: List a folder, about: "Lists the names in a folder: the one you name, or the working directory if you name none." }
 - { id: ls-a, keys: ls -a, kind: shell, name: List hidden names too, about: "Includes names that start with a dot, which ls leaves out by habit and not for security." }
 - { id: ls-l, keys: ls -l, kind: shell, name: List with details, about: "Shows one entry per line with its type, permissions, owner, size in bytes and time of last change." }
-- { id: cd, keys: cd, kind: shell, name: Change folder, about: "Moves the shell to another folder and prints nothing when it works." }
-- { id: cd-up, keys: cd .., kind: shell, name: Go up one level, about: "Moves to the parent, because every folder holds an entry called .. that points at the folder above it." }
+- { id: cd, keys: cd, kind: shell, name: Change folder, about: "Moves the shell to another folder and normally prints nothing when it works." }
+- { id: cd-up, keys: cd .., kind: shell, name: Go up one level, about: "Moves to the parent. In every folder, .. is the name for the folder above it." }
 - { id: cd-dash, keys: cd -, kind: shell, name: Go back, about: "Returns to the folder you were in before the last cd and prints its path." }
 - { id: cd-home, keys: cd, kind: shell, name: Go home, about: "With no argument, cd takes you to your home folder from anywhere." }
 - { id: tilde, keys: "~", kind: shell, name: Home in a path, about: "At the start of a word, the shell replaces ~ with the full path of your home folder before the command runs." }
 - { id: path-root, keys: /, kind: shell, name: Absolute path, about: "A path that starts with / is followed from the top of the tree, so it means the same place wherever you stand." }
 - { id: path-dot, keys: ./, kind: shell, name: This folder, about: "A single dot is the folder you are standing in, for when a command needs to be told the word here." }
-- { id: sh-tab, keys: <Tab>, kind: action, name: Complete the name, about: "Finishes a command or file name as far as it is certain; a second press lists the choices that remain." }
+- { id: sh-tab, keys: <Tab>, kind: action, name: Complete the name, about: "Finishes a command or file name as far as it is certain; another press or two lists the choices that remain." }
 - { id: sh-up, keys: <Up>, kind: action, name: Previous command, about: "Steps back through the lines you have run so you can edit one and run it again." }
 - { id: sh-ctrl-a, keys: <C-a>, kind: action, name: Start of line, about: "Jumps to the start of the line you are typing, where the command name is." }
 - { id: sh-ctrl-e, keys: <C-e>, kind: action, name: End of line, about: "Jumps to the end of the line you are typing, where the last argument is." }
@@ -20,7 +20,7 @@
 - { id: sh-ctrl-u, keys: <C-u>, kind: action, name: Rub out to the start, about: "Deletes from the cursor to the start of the line, which clears it all when you are at the end." }
 - { id: sh-ctrl-r, keys: <C-r>, kind: action, name: Search past commands, about: "Finds the most recent line containing what you type next; press it again to go further back." }
 - { id: type, keys: type, kind: shell, name: What kind of command, about: "Tells you what the shell would run for a name: a builtin, an alias, a function or a program file." }
-- { id: which, keys: which, kind: shell, name: Where the program is, about: "Prints the path of the program file that would run for a name, and nothing for shell builtins." }
+- { id: which, keys: which, kind: shell, name: Where the program is, about: "Prints the path of the program file with that name; it does not know about builtins or aliases, so type is the better judge." }
 - { id: help-flag, keys: --help, kind: shell, name: Short help, about: "Makes most commands print a summary of their options and exit without doing anything else." }
 - { id: man, keys: man, kind: shell, name: Read the manual, about: "Opens the full manual page for a command in a pager, offline and matched to the version you have." }
 - { id: pager-search, keys: /, kind: search, name: Search in the pager, about: "In man and less, / followed by text and Enter jumps to the next match, and n goes to the one after." }

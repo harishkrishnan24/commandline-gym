@@ -43,7 +43,7 @@ files:
   notes/march.txt: |
     12 March. No line in the backup log for last night.
 teach: |
-  Nobody remembers every option. Experienced people look them up, often several times a day, without leaving the terminal.
+  Nobody remembers every option. You look them up, and you need not leave the terminal to do it.
 
   Each question has its tool:
 
@@ -68,7 +68,7 @@ steps:
     keys: which ls<CR>
     hint: It works like `type`, with the name as the argument.
     why: >-
-      `ls` is an ordinary file in `/usr/bin`, a program like any other. The shell found it by searching a list of folders. `which cd` prints nothing here, because there is no such program.
+      `ls` is not part of the shell. It is a program, kept as a file in `/usr/bin`. The shell found it by searching a list of folders. `which cd` prints nothing here, because there is no such program.
     goal: { ran: '^which\s+(-a\s+)?ls\s*$' }
   - say: Ask `ls` itself for a summary of its options. Give it the option `--help`.
     keys: ls --help<CR>
@@ -86,13 +86,13 @@ steps:
     keys: /human<CR>q
     hint: A slash starts the search and Enter runs it. The single letter q, for quit, brings back the prompt.
     why: >-
-      Searching beats scrolling. `n` takes you to the next match and `N` to the one before. People get stuck in a pager because nothing on the screen says how to leave. Now you know: `q`.
+      Searching beats scrolling. `n` takes you to the next match and `N` to the one before. On Ubuntu, `man` names the key for leaving on its bottom line. Other pagers often show only a colon there, and people get stuck. Now you know: `q`.
     goal: { app: shell }
   - say: Use what you found. Show the details of the `logs` folder with readable sizes.
     keys: ls -lh logs<CR>
     hint: You know the option for details. The manual gave you -h for the sizes. They can share a dash.
     why: >-
-      `1.1K` is easier to take in than `1068`, and far more so when the numbers grow to ten digits. The manual also said that `-h` works together with `-l`. Small notes like that save a lot of guessing.
+      `1.1K` is easier to take in than `1068`, and far more so when the numbers grow to ten digits. The GNU manual also says that `-h` works together with `-l`. Small notes like that save a lot of guessing.
     goal: { ran: '^ls(?=.*\s-\w*l)(?=.*\s(-\w*h|--human-readable)).*\s(\./|~/)?logs/?\s*$' }
   - say: The synopsis ended in `[FILE]...`, and those three dots are a promise. Show what is in `logs` and `notes` with a single command.
     recall: [ls]
@@ -119,23 +119,39 @@ more:
     sources:
       - { title: "Unix Programmer's Manual, first edition", url: 'https://www.nokia.com/bell-labs/about/dennis-m-ritchie/1stEdman.html' }
     body: |
-      The first *Unix Programmer's Manual* is dated 3 November 1971. It was typed on a Teletype. No computer copy of it survived, so Dennis Ritchie later had a paper copy scanned and corrected by hand, and put the result online.
+      The first *Unix Programmer's Manual* is dated 3 November 1971. It was typed on a Teletype. Dennis Ritchie knew of no computer copy that survived, so he later worked from a scanned paper copy, corrected the text by hand, and put the result online.
 
       What you read with `man` is the descendant of that paper manual.
   - kind: pitfall
     title: Reading it from top to bottom
+    sources:
+      - { title: 'man-pages(7), on the order of sections', url: 'https://man7.org/linux/man-pages/man7/man-pages.7.html' }
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
     body: |
       A manual page is a reference, not a lesson. Reading it from the first line to the last is tiring and little of it stays.
 
       Read the synopsis. Search for the word you care about with `/`. If a page has examples, they tend to be near the end, and `G` takes you there.
 
       For a builtin such as `cd`, `man cd` may find nothing useful. Use `help cd`, which asks the shell itself.
+  - kind: theory
+    title: Which ls do you have?
+    sources:
+      - { title: 'Ubuntu 25.10 release notes', url: 'https://documentation.ubuntu.com/release-notes/25.10/' }
+      - { title: 'Ubuntu 26.04 LTS release notes', url: 'https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/' }
+      - { title: 'Ubuntu 26.10 release notes', url: 'https://documentation.ubuntu.com/release-notes/26.10/' }
+      - { title: 'uutils coreutils', url: 'https://github.com/uutils/coreutils' }
+    body: |
+      More than one project has written an `ls`, a `cp` and the other basic commands. This game follows the ones from **GNU**, as Ubuntu 24.04 has them. A Mac has its own, from BSD.
+
+      Since version 25.10, Ubuntu takes most of them from **uutils**, a rewrite in the language Rust. In 26.04, `cp`, `mv` and `rm` still came from GNU. In 26.10 they moved too. The uutils project wants its commands to behave like the GNU ones and treats a difference as a bug, but small differences remain.
+
+      With GNU and uutils, `ls --version` names the project on its first line. The `ls` on a Mac has no such option. If your terminal and a page on the web disagree, look there, and then trust the manual on your own machine.
   - kind: expert
     title: When you do not know the name
     sources:
       - { title: man(1), url: 'https://man7.org/linux/man-pages/man1/man.1.html' }
       - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
     body: |
-      `man -k copy` searches the one-line descriptions of all pages for a word. It is the way in when you know what you want but not what it is called.
+      `man -k copy` searches the names and one-line descriptions of all pages for a word. It is the way in when you know what you want but not what it is called.
 
       `type -a ls` lists **everything** the shell knows by that name, in the order it would be chosen. When a command behaves strangely, that often explains it: an alias, or a second copy of the program, got there first. Trust `type` over `which` here, since `which` only looks for program files.

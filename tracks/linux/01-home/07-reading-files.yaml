@@ -154,15 +154,18 @@ more:
     photo: adm3a
     sources:
       - { title: 'Dan Halbert, The Early History of the more Command', url: 'https://www.danhalbert.org/more.html' }
-      - { title: less(1), url: 'https://man7.org/linux/man-pages/man1/less.1.html' }
+      - { title: 'Mark Nudelman, less FAQ', url: 'https://www.greenwoodsoftware.com/less/faq.html' }
     body: |
-      In 1978 Dan Halbert was a new graduate student at Berkeley. The program there that showed output one screen at a time rang the bell after each page. But the terminals, many of them ADM-3As, beeped so much that most of their bells had been disconnected, so nobody could tell when it was waiting.
+      In 1978 Dan Halbert was a new graduate student at Berkeley. The program there that showed output one screen at a time rang the bell after each page. But the terminals, many of them ADM-3s and ADM-3As, beeped so much that most of their bells had been disconnected, so nobody could tell when it was waiting.
 
       He wrote a replacement that printed `--More--` at the bottom, and named it `more`. He called that daring, because it was so long for a Unix command and a real English word besides.
 
-      `less`, by Mark Nudelman, came later. It is like `more`, but it can also go backwards.
+      Mark Nudelman wrote the first `less` in 1983. He needed to read the lines before an error in a long log, and the `more` of that time could not go backwards. The name began as a joke about a "backwards more".
   - kind: pitfall
     title: The screen fills with nonsense
+    sources:
+      - { title: 'reset(1)', url: 'https://man7.org/linux/man-pages/man1/tset.1.html' }
+      - { title: 'cat(1)', url: 'https://man7.org/linux/man-pages/man1/cat.1.html' }
     body: |
       If you `cat` something that is not text, some of its bytes may be taken as instructions by your terminal. Your prompt can turn into strange symbols. The file is unharmed and so is the machine.
 

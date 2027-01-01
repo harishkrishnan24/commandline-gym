@@ -88,7 +88,7 @@ steps:
     keys: ls -a<CR>cat .for-the-next-admin<CR>cd archive/.quiet<CR>
     hint: A plain listing leaves out names that start with a dot. Show all of them, print the one you have seen before, and follow its directions. The folder it names is hidden as well.
     why: >-
-      A hidden folder can be entered like any other, as long as you know its name. Tab completes hidden names too, once you have typed the dot.
+      A hidden folder can be entered like any other, as long as you know its name. Tab completes hidden names too. Type the dot first and it offers only those.
     goal: { cwd: /home/wren/archive/.quiet }
   - say: Four copies of one log, and Wren says that one of them has grown. List them **sorted by size, largest first**. You have not been shown how. You have been shown where to look it up.
     keys: ls -lS<CR>
@@ -130,6 +130,6 @@ more:
   - kind: expert
     title: How an expert reads a strange machine
     body: |
-      What you did here is close to the real thing. People who take over a server usually begin by reading: who am I, where am I, what is in the home folders, what do the logs say, and when does the story in them stop?
+      What you did here is close to the real thing. When you take over a server, begin by reading: who am I, where am I, what is in the home folders, what do the logs say, and when does the story in them stop?
 
       Two habits help. Keep a file of what you find, with dates. And change nothing until you can explain what you see, because every change you make also changes the evidence.

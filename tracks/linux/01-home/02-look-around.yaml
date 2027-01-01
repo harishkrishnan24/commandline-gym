@@ -69,7 +69,7 @@ steps:
     why: |
       Read one line from left to right:
 
-      `-rw-r--r-- 1 {user} {user} 287 Mar 14 09:20 readme-first.txt`
+      `-rw-r--r-- 1 {user} {user} 231 Mar 14 09:20 readme-first.txt`
 
       The first character is the type: `-` for a file, `d` for a folder. The next nine are permissions. Then come the number of links, the owner, the group, the **size in bytes**, the time of the last change, and the name.
     goal: { ran: '^ls\s+-l\s*$' }
@@ -77,7 +77,7 @@ steps:
     keys: ls -la<CR>
     hint: Put both letters behind one dash. The order does not matter.
     why: >-
-      `-la`, `-al` and `-l -a` are the same request. This is the version most people type first on a strange machine, because it hides nothing.
+      `-la`, `-al` and `-l -a` are the same request. On a strange machine this is a good one to start with, because it hides nothing.
     goal: { ran: '^ls(?=.*\s-\w*l)(?=.*\s(-\w*a|--all))' }
   - say: Wren left two scripts in `scripts`. Only one of them is ready to run. Find out which from here, using the details of that folder.
     keys: ls -l scripts<CR>
@@ -89,7 +89,8 @@ more:
   - kind: theory
     title: Reading the nine letters
     sources:
-      - { title: 'ls: what information is listed, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+      - { title: 'ls: what information is listed, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/What-information-is-listed.html' }
+      - { title: path_resolution(7), url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html' }
     body: |
       Take `-rwxr-xr-x` apart:
 
@@ -102,13 +103,15 @@ more:
     title: Why the names are so short
     photo: teletype
     sources:
-      - { title: 'Eric Raymond, The Art of Unix Programming, chapters 1 and 2', url: 'https://cdn.nakamotoinstitute.org/docs/taoup.pdf' }
+      - { title: 'Eric Raymond, The Art of Unix Programming, chapter 2 (archived copy of his site)', url: 'https://web.archive.org/web/20250304081920/http://catb.org/esr/writings/taoup/html/ch02s01.html' }
+      - { title: 'The same book, chapter 1, Rule of Silence (archived copy)', url: 'https://web.archive.org/web/20231231220126/http://www.catb.org/esr/writings/taoup/html/ch01s06.html' }
       - { title: 'Multics commands', url: 'https://multicians.org/multics-commands.html' }
+      - { title: 'Eric Fischer, A Brief History of the ls command', url: 'https://linuxgazette.net/issue48/fischer.html' }
       - { title: 'Teletype Model 33, Wikipedia', url: 'https://en.wikipedia.org/wiki/Teletype_Model_33' }
     body: |
       Screens were rare when Unix began. People worked at printing terminals such as the Teletype Model 33, which put every letter on a roll of paper, at ten characters a second at best.
 
-      On such a machine a long name costs you twice: once to type it and once to wait for it. In his history of Unix style, Eric Raymond traces both its short commands and its sparse replies back to the Teletype. That includes the custom that a command with nothing new to say prints nothing.
+      On such a machine a long name costs you twice: once to type it and once to wait for it. In his book on Unix style, Eric Raymond traces both its short commands and its sparse replies back to the Teletype. That includes the custom that a command with nothing new to say prints nothing.
 
       The name `ls` itself is older than Unix. On Multics, the system its makers had used before, the command was `list`, and `ls` was its short form.
   - kind: history
@@ -128,7 +131,7 @@ more:
   - kind: expert
     title: What is new here?
     sources:
-      - { title: 'ls(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/ls.1.html' }
+      - { title: 'ls(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/ls.1.html' }
     body: |
       `ls -ltr` is worth learning as one word. `-t` sorts by time, `-r` reverses the order, so the file that changed **last** ends up at the bottom, right above your prompt. When something has just broken, that is where to look.
 

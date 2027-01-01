@@ -65,7 +65,7 @@ steps:
     keys: ls ./wren<CR>
     hint: A dot, a slash, and the folder's name, with no spaces between them.
     why: >-
-      `./wren` and `wren` lead to the same place, so the dot looks pointless. It matters in two cases you will meet later: telling a command to copy something *here*, and running a program that sits in the folder you are in.
+      `./wren` and `wren` lead to the same place, so the dot looks pointless. It matters in two cases you will meet later: telling a command to copy something *here*, and running a program that sits in the folder you are in. (Wren left their home folder open to you. On current Ubuntu releases a new home folder is closed to other users.)
     goal: { ran: '^ls\s+(-\w+\s+)*\./wren/?\s*$' }
   - say: That listing looks too tidy for Wren. Check whether their folder holds anything that a plain listing leaves out.
     recall: [ls-a]
@@ -96,7 +96,7 @@ more:
   - kind: expert
     title: Which one should I use?
     body: |
-      Typing by hand, most people use whichever is shorter. In anything that will run later or somewhere else, such as a scheduled job or a settings file, use **absolute** paths. Such a job does not start where you happen to be standing now, so a relative path that worked when you tried it can fail at night.
+      Typing by hand, use whichever is shorter. In anything that will run later or somewhere else, such as a scheduled job or a settings file, use **absolute** paths. Such a job does not start where you happen to be standing now, so a relative path that worked when you tried it can fail at night.
 
       Inside a project that other people will copy to their own machines it is the other way round. Relative paths keep working wherever the whole tree lands.
   - kind: history
