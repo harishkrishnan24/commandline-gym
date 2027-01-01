@@ -1,0 +1,225 @@
+kind: quest
+title: The silent backup
+summary: Follow the logs to the job that stopped, find out which settings are wrong, and get tonight's backup running.
+skills: [echo, cd, tail, tail-n, cp, redirect-out, redirect-append, nvim, quit, search-forward, count, delete-char, insert, append-line-end, esc, write, exit-save]
+start: { app: shell, cwd: "~" }
+files:
+  /var/log/cron.log: |
+    Mar 11 00:30:00 cron: logs started
+    Mar 11 00:30:04 cron: logs finished, exit 0
+    Mar 11 01:00:00 cron: report started
+    Mar 11 01:00:04 cron: report finished, exit 0
+    Mar 11 02:00:00 cron: nightly started
+    Mar 11 02:00:04 cron: nightly finished, exit 0
+    Mar 11 02:30:00 cron: logs started
+    Mar 11 02:30:04 cron: logs finished, exit 0
+    Mar 11 03:00:00 cron: certs started
+    Mar 11 03:00:04 cron: certs finished, exit 0
+    Mar 11 04:00:00 cron: mirror started
+    Mar 11 04:00:04 cron: mirror finished, exit 0
+    Mar 11 04:30:00 cron: logs started
+    Mar 11 04:30:04 cron: logs finished, exit 0
+    Mar 12 00:30:00 cron: logs started
+    Mar 12 00:30:04 cron: logs finished, exit 0
+    Mar 12 01:00:00 cron: report started
+    Mar 12 01:00:04 cron: report finished, exit 0
+    Mar 12 02:00:00 cron: nightly skipped, see /srv/backup/nightly.conf
+    Mar 12 02:30:00 cron: logs started
+    Mar 12 02:30:04 cron: logs finished, exit 0
+    Mar 12 03:00:00 cron: certs started
+    Mar 12 03:00:04 cron: certs finished, exit 0
+    Mar 12 04:00:00 cron: mirror started
+    Mar 12 04:00:04 cron: mirror finished, exit 0
+    Mar 12 04:30:00 cron: logs started
+    Mar 12 04:30:04 cron: logs finished, exit 0
+    Mar 13 00:30:00 cron: logs started
+    Mar 13 00:30:04 cron: logs finished, exit 0
+    Mar 13 01:00:00 cron: report started
+    Mar 13 01:00:04 cron: report finished, exit 0
+    Mar 13 02:00:00 cron: nightly skipped, see /srv/backup/nightly.conf
+    Mar 13 02:30:00 cron: logs started
+    Mar 13 02:30:04 cron: logs finished, exit 0
+    Mar 13 03:00:00 cron: certs started
+    Mar 13 03:00:04 cron: certs finished, exit 0
+    Mar 13 04:00:00 cron: mirror started
+    Mar 13 04:00:04 cron: mirror finished, exit 0
+    Mar 13 04:30:00 cron: logs started
+    Mar 13 04:30:04 cron: logs finished, exit 0
+    Mar 14 00:30:00 cron: logs started
+    Mar 14 00:30:04 cron: logs finished, exit 0
+    Mar 14 01:00:00 cron: report started
+    Mar 14 01:00:04 cron: report finished, exit 0
+    Mar 14 02:00:00 cron: nightly skipped, see /srv/backup/nightly.conf
+    Mar 14 02:30:00 cron: logs started
+    Mar 14 02:30:04 cron: logs finished, exit 0
+    Mar 14 03:00:00 cron: certs started
+    Mar 14 03:00:04 cron: certs finished, exit 0
+    Mar 14 04:00:00 cron: mirror started
+    Mar 14 04:00:04 cron: mirror finished, exit 0
+    Mar 14 04:30:00 cron: logs started
+    Mar 14 04:30:04 cron: logs finished, exit 0
+  /var/log/backup.log: |
+    Mar 01 02:00:04 backup: ok, 4215 files saved
+    Mar 02 02:00:06 backup: ok, 4216 files saved
+    Mar 03 02:00:03 backup: ok, 4216 files saved
+    Mar 04 02:00:05 backup: ok, 4218 files saved
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /srv/backup/nightly.conf: |
+    # nightly.conf
+    # Read by the scheduler and by the backup program.
+
+    [when]
+    # The scheduler skips the job if it cannot make sense of this line.
+    schedule = never every night at 02:00
+
+    [what]
+    source = /home /etc /var/www
+    # Safety stop: refuse to run if there are more files than this.
+    # There are about 4000, so I keep it at 5000. - W.
+    max_files = 500
+
+    [where]
+    # Has to be a disk of its own, one that survives a restart.
+    destination = /tmp/nightly
+    compress = yes
+
+    # Three lines in here are not as I left them. - W.
+  /mnt/nightly/2026-03-09.list: |
+    4097 files
+  /mnt/nightly/2026-03-10.list: |
+    4010 files
+  /mnt/nightly/2026-03-11.list: |
+    3907 files
+programs:
+  backup:
+    about: |
+      Usage: backup
+      Runs the nightly backup now, with the settings in /srv/backup/nightly.conf.
+      It checks the settings first and stops at the first one that is wrong.
+    cases:
+      - file: /srv/backup/nightly.conf
+        matches: 'schedule *= *every night at 02:00 *\n[\s\S]*\nmax_files *= *([4-9]\d{3}|\d{5,}) *\n[\s\S]*\ndestination *= */mnt/nightly/? *\n'
+        out: |
+          schedule      every night at 02:00   ok
+          max_files     limit not reached      ok
+          destination   /mnt/nightly           ok
+          backup: ok, 3761 files saved
+        writes:
+          /mnt/nightly/2026-03-15.list: |
+            3761 files
+      - file: /srv/backup/nightly.conf
+        matches: 'schedule *= *every night at 02:00 *\n[\s\S]*\ndestination *= */mnt/nightly/? *\n'
+        out: |
+          schedule      every night at 02:00   ok
+          destination   /mnt/nightly           ok
+          max_files     3761 files found, and the limit is lower than that
+          backup: stopped by the safety limit, nothing saved
+        code: 1
+      - file: /srv/backup/nightly.conf
+        matches: 'schedule *= *every night at 02:00 *\n'
+        out: |
+          schedule      every night at 02:00   ok
+          destination   not a disk of its own. Earlier copies are in /mnt/nightly
+          backup: stopped, nothing saved
+        code: 1
+      - file: /srv/backup/nightly.conf
+        matches: 'schedule *= *never'
+        out: |
+          schedule      starts with "never", so there is no time to run at
+          backup: stopped, nothing saved
+        code: 1
+      - out: |
+          schedule      cannot read it. Expected: every night at 02:00
+          backup: stopped, nothing saved
+        code: 1
+teach: |
+  On paper the machine still makes a backup at 02:00 each night. In truth it has not made one for days, and no alarm went off.
+
+  Treat it like any fault you do not understand yet:
+
+  1. **Look.** The logs in `/var/log` say what happened and when. `cron.log` is the diary of the scheduler, which starts all the jobs. `backup.log` is the diary of the backup itself.
+  2. **Write down** what you find, while you find it.
+  3. **Keep a copy** of anything before you change it.
+  4. **Change one thing** at a time, and check.
+
+  Today you can check at any moment. The program `backup` runs the job by hand and tells you the first thing that stops it.
+
+  You have every tool you need from both tracks. Which one to use, and when, is up to you.
+steps:
+  - say: "One of the scheduled jobs is not doing its work. Find out which one from `/var/log/cron.log`. Then start a file `case.txt` in your home folder with the name of that job in it."
+    keys: tail /var/log/cron.log<CR>echo nightly > case.txt<CR>
+    hint: Most jobs leave a line when they start and another when they finish. Look at the last night for one that does neither. Then send the name into a file.
+    why: >-
+      The word is "skipped", not "failed". A failure makes noise. Something that is never started makes none, and that is why nobody noticed. The line also names a file, and you will need that soon.
+    goal: { files: { case.txt: { matches: 'nightly' } } }
+  - say: "When did it last work? Find the last entry in `/var/log/backup.log`, and add that whole line to your case file. Keep what is already in there."
+    keys: tail -n 1 /var/log/backup.log >> case.txt<CR>
+    hint: You only need one line, the newest. Let the machine copy it, and add it to the end of the file without emptying the file first.
+    why: >-
+      Now you have a name and a date, both in writing, and the date is exact because you did not retype it.
+    goal: { files: { case.txt: { matches: '(?=[\s\S]*nightly)[\s\S]*Mar 11 02:00:07 backup: ok, 3907 files saved' } } }
+  - say: The scheduler's log names the settings file of that job. Before you touch it, keep a copy beside it with `.orig` added to its name.
+    keys: cd /srv/backup<CR>cp nightly.conf nightly.conf.orig<CR>
+    hint: Look at the "skipped" line once more for the path. Copying is easier if you go to that folder first.
+    why: >-
+      If a repair makes things worse, you can go back. And later, anyone can compare the two files and see exactly what you changed.
+    goal: { files: { /srv/backup/nightly.conf.orig: { matches: 'schedule = never every night' } } }
+  - say: Open the settings. The job should run `every night at 02:00` and the schedule should say nothing else. Repair that line and save.
+    keys: nvim nightly.conf<CR>/never<CR>6x:w<CR>
+    hint: One word in that line has to go, and the space behind it. Search for the word and delete its characters in one go. Do not forget to write the file.
+    why: >-
+      One word switched off the backup, and the rest of the line still looked right. Anyone skimming the file would have read what they expected to read.
+    goal: { files: { /srv/backup/nightly.conf: { matches: '^schedule *= *every night at 02:00 *$' } } }
+  - say: Go back to the shell and run `backup` to see whether that was all. It was not. Repair what it complains about, and save.
+    keys: ":q<CR>backup<CR>nvim nightly.conf<CR>/tmp<CR>3ximnt<Esc>:w<CR>"
+    hint: The message tells you where the earlier copies are. The settings should name that same place. Only the first part of the path is wrong.
+    why: >-
+      Even with the schedule repaired, the copies would have gone to `/tmp`, which may be emptied at any restart. A backup there looks fine until the day you need it.
+    goal: { files: { /srv/backup/nightly.conf: { matches: '^destination *= */mnt/nightly/? *$' } } }
+  - say: Run `backup` again. One fault is left. Wren's note in the file tells you the right value. Set it and save.
+    keys: ":q<CR>backup<CR>nvim nightly.conf<CR>/max<CR>A0<Esc>:x<CR>"
+    hint: Read the comment just above the setting that the program names. The number lost a digit at its end.
+    why: >-
+      Three faults, each one hiding the next. That is why you check after every repair and do not stop at the first thing you find.
+    goal: { files: { /srv/backup/nightly.conf: { matches: '^max_files *= *([4-9]\d{3}|\d{5,}) *$' } } }
+  - say: Prove that it works. Make a backup now. There must be a new copy in `/mnt/nightly`.
+    keys: backup<CR>
+    hint: Run the same program that complained before. This time it should have nothing to complain about.
+    why: >-
+      A repair is a claim until you have seen it work. There is the line again, after days of silence. Look at the number of files, though. It is lower than last time, and last time it was lower than the night before.
+    goal: { files: { /mnt/nightly/2026-03-15.list: true } }
+  - say: "Close the case. Add to `case.txt` which three settings you changed, by name: `schedule`, `destination` and `max_files`. Keep what you wrote before."
+    keys: cd<CR>echo repaired schedule, destination, max_files >> case.txt<CR>
+    hint: The file is in your home folder. Add a line from the shell, or open the file in the editor and write a little more. Both are fine.
+    why: >-
+      The next person will find a name, a date and a list of changes, which is more than Wren was able to leave you. Three lines had been altered, by someone who knew which three. The backup runs again. Who stopped it is another question.
+    goal: { files: { case.txt: { matches: '(?=[\s\S]*nightly)(?=[\s\S]*Mar 11 02:00:07)(?=[\s\S]*schedule)(?=[\s\S]*destination)[\s\S]*max_files' } } }
+more:
+  - kind: theory
+    title: Silence is not success
+    body: |
+      Most monitoring waits for something bad to be reported. A job that never starts reports nothing, so it slips through.
+
+      The cure is to turn the question round. Do not ask "did anything fail?". Ask "did I hear the good news today?". If the line "backup: ok" is missing by 03:00, that absence should raise the alarm. Wren had begun a script that would do just that.
+  - kind: expert
+    title: After the repair
+    body: |
+      Two more things would be worth doing on a real server.
+
+      Compare the repaired file with the copy. `diff nightly.conf.orig nightly.conf` prints only the lines that differ, and it should show your three changes and nothing else.
+
+      And try to **restore** a file from the new backup. Until you have done that once, you know that something was saved, but not that you can get it back.
+    sources:
+      - { title: "diff(1)", url: "https://man7.org/linux/man-pages/man1/diff.1.html" }
+  - kind: pitfall
+    title: Repairing too much at once
+    body: |
+      It is tempting to open the file, fix everything that looks odd, and run the program once. If it then works, you do not know which change mattered. If it does not, you do not know which one broke it.
+
+      One change, one check. It feels slower and it is faster.

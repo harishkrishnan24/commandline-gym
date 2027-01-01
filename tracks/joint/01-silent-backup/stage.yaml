@@ -1,0 +1,6 @@
+region: log
+title: The silent backup
+summary: The nightly backup stopped and nobody was told. Find out why in the logs, then repair its settings in Neovim.
+story: >-
+  Every night at 02:00 this machine saved a copy of everything. The last one is from 11 March. There was no alarm and no crash, only silence. Wren noticed. Their notes end soon after. Whatever they were careful about, one thing cannot wait: tonight there should be a backup.
+needs: [linux/02-files, neovim/02-motions]
