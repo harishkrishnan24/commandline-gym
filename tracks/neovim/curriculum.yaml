@@ -1,0 +1,401 @@
+# What this track teaches, from zero to hero, compared with independent references.
+# The build fails when a reference section is neither taught nor left out with a reason. See docs/CURRICULUM.md.
+stages:
+  - id: neovim/01-modes
+    level: zero
+    title: "Modes"
+    quest: "The unfinished letter"
+    topics:
+      - { name: "Open a file, and get out again", refs: ["usr:02.1", "usr:02.7"], skills: [nvim, quit, quit-force] }
+      - { name: "Move without arrow keys", refs: ["usr:02.3"], skills: [move-left, move-down, move-up, move-right] }
+      - { name: "Insert text, and return to Normal mode", refs: ["usr:02.2", "usr:02.6"], skills: [insert, esc, append, insert-line-start, append-line-end, open-below, open-above] }
+      - { name: "Small repairs", refs: ["usr:02.4"], skills: [delete-char, replace-char, join-lines, toggle-case] }
+      - { name: "Undo and redo", refs: ["usr:02.5"], skills: [undo, redo] }
+      - { name: "Save", skills: [write, write-as, write-quit, exit-save, exit-save-keys] }
+  - id: neovim/02-motions
+    level: zero
+    title: "Motions"
+    quest: "One line that should not be there"
+    topics:
+      - { name: "Move by word", refs: ["usr:03.1"], skills: [word-forward, word-back, word-end, word-end-back, bigword-forward, bigword-back, bigword-end] }
+      - { name: "Move within a line", refs: ["usr:03.2", "usr:03.3"], skills: [line-start, line-first-char, line-end, line-last-char, find-char, till-char, find-char-back, till-char-back, find-repeat, find-reverse] }
+      - { name: "Jump across a file", refs: ["usr:03.5", "usr:03.7"], skills: [file-top, file-bottom, goto-line, goto-line-ex, half-page-down, half-page-up, count, screen-top, screen-middle, screen-bottom] }
+      - { name: "Search", refs: ["usr:03.8"], skills: [search-forward, search-backward, search-next, search-previous, search-word, search-word-back] }
+      - { name: "Jump by structure", refs: ["usr:03.4"], skills: [match-pair, paragraph-forward, paragraph-back] }
+  - id: neovim/03-operators
+    level: confident
+    title: "The grammar of editing"
+    quest: "Wren's half-finished settings"
+    topics:
+      - { name: "Ask the editor: reading :help", refs: ["usr:02.8", "usr:01.1", "usr:01.2", "usr:01.3"] }
+      - { name: "Verb plus motion: delete, change, yank", refs: ["usr:04.1", "usr:04.2"] }
+      - { name: "Repeat a change with the dot", refs: ["usr:04.3"] }
+      - { name: "Move and copy text", refs: ["usr:04.5", "usr:04.6"] }
+      - { name: "Change case and indent", refs: ["usr:10.8", "usr:25.3"] }
+  - id: neovim/04-objects
+    level: confident
+    title: "Text objects and Visual mode"
+    quest: "Inside the brackets"
+    topics:
+      - { name: "Inside and around: words, quotes, brackets, tags, blocks", refs: ["usr:04.8"] }
+      - { name: "Select, then act", refs: ["usr:04.4", "usr:04.10"] }
+      - { name: "Edit columns with Visual block", refs: ["usr:10.5"] }
+      - { name: "Overtype with Replace mode", refs: ["usr:04.9"] }
+      - { name: "Repeat across a selection", refs: ["usr:26.1"] }
+  - id: neovim/05-insert-craft
+    level: confident
+    title: "Fluent typing"
+    quest: "Forty lines before breakfast"
+    topics:
+      - { name: "Correct without leaving Insert mode", refs: ["usr:24.1", "usr:24.10"] }
+      - { name: "Complete words, lines and paths", refs: ["usr:24.3", "ref:insert"] }
+      - { name: "Repeat, copy and insert registers", refs: ["usr:24.4", "usr:24.5", "usr:24.6"] }
+      - { name: "Abbreviations and special characters", refs: ["usr:24.7", "usr:24.8", "usr:24.9", "usr:24.2"] }
+      - { name: "Format paragraphs, align, and tame long lines", refs: ["usr:25.1", "usr:25.2", "usr:25.4", "usr:25.5", "usr:10.7"] }
+  - id: neovim/06-patterns
+    level: confident
+    title: "Search in depth"
+    quest: "The needle"
+    topics:
+      - { name: "Case, offsets and wrapping", refs: ["usr:27.1", "usr:27.2", "usr:27.3"] }
+      - { name: "Patterns step by step", refs: ["usr:03.9", "usr:27.4", "usr:27.5", "usr:27.6", "usr:27.7"] }
+      - { name: "Patterns across lines, and very magic", refs: ["usr:27.8", "usr:27.9"] }
+      - { name: "Know where you are, and place the view", refs: ["usr:03.6"] }
+  - id: neovim/07-commands
+    level: confident
+    title: "The command line inside the editor"
+    quest: "Change every host"
+    topics:
+      - { name: "Ranges, and editing the command line", refs: ["usr:10.3", "usr:20.1", "usr:20.2", "usr:20.3"] }
+      - { name: "Substitute, with groups and confirmation", refs: ["usr:10.2", "usr:12.1", "usr:12.2"] }
+      - { name: "Do it to every matching line: global and normal", refs: ["usr:10.4", "usr:12.4"] }
+      - { name: "Command history and its window", refs: ["usr:20.4", "usr:20.5"] }
+      - { name: "Use shell programs as filters", refs: ["usr:10.9", "usr:10.6", "usr:12.3", "usr:12.5", "usr:12.7", "ref:various"] }
+  - id: neovim/08-registers-and-macros
+    level: skilled
+    title: "Registers, macros and marks"
+    quest: "Forty hosts"
+    topics:
+      - { name: "Registers and the system clipboard", refs: ["usr:04.7", "ref:change"] }
+      - { name: "Record, replay and repair a macro", refs: ["usr:10.1"] }
+      - { name: "Marks, the jump list and the change list", refs: ["usr:03.10", "ref:motion"] }
+      - { name: "Count up and down", refs: ["usr:26.2"] }
+  - id: neovim/09-undo-and-recovery
+    level: skilled
+    title: "Nothing is lost"
+    quest: "The crash at midnight"
+    topics:
+      - { name: "Undo is a tree: branches and time travel", refs: ["usr:32.1", "usr:32.2", "usr:32.3", "usr:32.4"] }
+      - { name: "Recover after a crash, and understand swap files", refs: ["usr:11.1", "usr:11.2", "usr:11.3", "usr:11.4"] }
+      - { name: "Backups and undo that lasts", refs: ["usr:07.4"] }
+  - id: neovim/10-files-and-windows
+    level: skilled
+    title: "Files, windows and tabs"
+    quest: "Four files at once"
+    topics:
+      - { name: "Buffers and the argument list", refs: ["usr:07.1", "usr:07.2", "usr:07.3", "usr:22.4", "usr:07.5", "usr:07.7"] }
+      - { name: "Split, resize and arrange windows", refs: ["usr:08.1", "usr:08.2", "usr:08.3", "usr:08.4", "usr:08.5", "usr:08.6", "usr:08.8"] }
+      - { name: "Tab pages, and what they are for", refs: ["ref:tabpage"] }
+      - { name: "Find and open files, locally or remotely", refs: ["usr:22.1", "usr:22.2", "usr:22.3", "usr:23.2"] }
+      - { name: "Compare versions with diff mode", refs: ["usr:08.7"] }
+      - { name: "Line endings, encodings, binary and compressed files", refs: ["usr:23.1", "usr:23.3", "usr:23.4", "usr:07.6", "usr:45.3", "usr:45.4"] }
+  - id: neovim/11-many-files
+    level: skilled
+    title: "Change a whole project"
+    quest: "Rename everywhere"
+    topics:
+      - { name: "Search a project into the quickfix list", refs: ["usr:12.8", "ref:quickfix"] }
+      - { name: "Change every match with cdo and argdo", refs: ["usr:26.3"] }
+      - { name: "Build, and step through the errors", refs: ["usr:30.1"] }
+  - id: neovim/12-reading-code
+    level: skilled
+    title: "Reading code"
+    quest: "A stranger's program"
+    topics:
+      - { name: "Fold what you don't need", refs: ["usr:28.1", "usr:28.2", "usr:28.3", "usr:28.4", "usr:28.5", "usr:28.6", "usr:28.7", "usr:28.8", "usr:28.9", "usr:28.10"] }
+      - { name: "Move through code, includes and tags", refs: ["usr:29.1", "usr:29.2", "usr:29.3", "usr:29.4", "usr:29.5"] }
+      - { name: "Look things up without leaving", refs: ["usr:12.6"] }
+      - { name: "Indent and format code, and its comments", refs: ["usr:30.2", "usr:30.3", "usr:30.4", "usr:30.5", "usr:30.6"] }
+  - id: neovim/13-your-editor
+    level: skilled
+    title: "Make it yours"
+    quest: "An init.lua from nothing"
+    topics:
+      - { name: "Options, and your first init.lua", refs: ["usr:05.1", "usr:05.2", "usr:05.7", "usr:05.8", "ref:options", "ref:lua-guide"] }
+      - { name: "Mappings that respect the grammar", refs: ["usr:05.3", "usr:40.1"] }
+      - { name: "Your own commands and autocommands", refs: ["usr:40.2", "usr:40.3"] }
+      - { name: "Settings per language", refs: ["usr:43.1", "usr:43.2"] }
+      - { name: "Colours and highlighting", refs: ["usr:06.1", "usr:06.2", "usr:06.3", "usr:06.4", "usr:06.5"] }
+      - { name: "Spelling for prose and comments", refs: ["ref:spell"] }
+      - { name: "Sessions, views and what Neovim remembers", refs: ["usr:21.3", "usr:21.4", "usr:21.5", "usr:21.6"] }
+  - id: neovim/14-language-tools
+    level: hero
+    title: "An editor that understands code"
+    quest: "The bug across four files"
+    topics:
+      - { name: "Connect a language server: definitions, references, rename, actions", refs: ["ref:lsp"] }
+      - { name: "Diagnostics, and moving between them", refs: ["ref:diagnostic"] }
+      - { name: "Completion and snippets from the server" }
+      - { name: "Treesitter: highlighting, folding and selecting by syntax", refs: ["ref:treesitter"] }
+  - id: neovim/15-plugins
+    level: hero
+    title: "Use and write plugins"
+    quest: "The plugin Wren never finished"
+    topics:
+      - { name: "Install, update and remove with the built-in manager", refs: ["usr:05.4", "usr:05.5", "usr:05.6", "ref:pack"] }
+      - { name: "Judge a plugin before you trust it" }
+      - { name: "Write a plugin in Lua, with help and lazy loading", refs: ["usr:41.11", "usr:41.12", "usr:41.14", "usr:41.16", "ref:lua-plugin"] }
+      - { name: "Read the Vimscript you will meet", refs: ["usr:41.1", "usr:41.2", "usr:41.3", "usr:41.4", "usr:41.5", "usr:41.6", "usr:41.7", "usr:41.8", "usr:41.9", "usr:41.10"] }
+      - { name: "Find what broke your setup: health checks and bisecting", refs: ["ref:health"] }
+  - id: neovim/16-one-tool
+    level: hero
+    title: "One workshop"
+    quest: "Log in as root"
+    topics:
+      - { name: "The built-in terminal", refs: ["ref:terminal"] }
+      - { name: "Move between the editor and the shell", refs: ["usr:21.1", "usr:21.2", "ref:tui"] }
+      - { name: "Use Neovim from scripts", refs: ["usr:26.4"] }
+      - { name: "Control one Neovim from another", refs: ["ref:remote"] }
+      - { name: "Edit at the speed of thought: choosing the shortest good way" }
+left_out:
+  - refs: ["usr:01.4"]
+    why: Copyright of the manual, not a skill. We write our own text and link to the original.
+  - refs: ["usr:09.1", "usr:09.2", "usr:09.3", "usr:09.4", "usr:31.1", "usr:31.2", "usr:31.3", "usr:31.4", "usr:31.5", "usr:42.1", "usr:42.2", "usr:42.3", "usr:42.4"]
+    why: Graphical versions and menus. This track is about the terminal, and the clipboard is taught with registers.
+  - refs: ["usr:41.13", "usr:41.15"]
+    why: Compiler plugins and Vimscript libraries are rarely written for Neovim today. Lua modules are taught instead.
+  - refs: ["usr:44.1", "usr:44.2", "usr:44.3", "usr:44.4", "usr:44.5", "usr:44.6", "usr:44.7", "usr:44.8", "usr:44.9", "usr:44.10", "usr:44.11", "usr:44.12"]
+    why: Writing classic syntax files. We teach Treesitter, which Neovim uses where a parser is installed.
+  - refs: ["usr:45.1", "usr:45.2", "usr:45.5"]
+    why: Translated messages and keyboard maps for entering other languages depend on the learner's language. Encodings are taught.
+references:
+  - id: usr
+    title: Neovim's user manual
+    url: https://neovim.io/doc/user/usr_toc.html
+    sections:
+      "01.1": "Two manuals"
+      "01.2": "Vim installed"
+      "01.3": "Using the Vim tutor"
+      "01.4": "Copyright"
+      "02.1": "Running Vim for the First Time"
+      "02.2": "Inserting text"
+      "02.3": "Moving around"
+      "02.4": "Deleting characters"
+      "02.5": "Undo and Redo"
+      "02.6": "Other editing commands"
+      "02.7": "Getting out"
+      "02.8": "Finding help"
+      "03.1": "Word movement"
+      "03.2": "Moving to the start or end of a line"
+      "03.3": "Moving to a character"
+      "03.4": "Matching a paren"
+      "03.5": "Moving to a specific line"
+      "03.6": "Telling where you are"
+      "03.7": "Scrolling around"
+      "03.8": "Simple searches"
+      "03.9": "Simple search patterns"
+      "03.10": "Using marks"
+      "04.1": "Operators and motions"
+      "04.2": "Changing text"
+      "04.3": "Repeating a change"
+      "04.4": "Visual mode"
+      "04.5": "Moving text"
+      "04.6": "Copying text"
+      "04.7": "Using the clipboard"
+      "04.8": "Text objects"
+      "04.9": "Replace mode"
+      "04.10": "Conclusion"
+      "05.1": "The vimrc file"
+      "05.2": "The example vimrc file explained"
+      "05.3": "Simple mappings"
+      "05.4": "Adding a package"
+      "05.5": "Adding a plugin"
+      "05.6": "Adding a help file"
+      "05.7": "The option window"
+      "05.8": "Often used options"
+      "06.1": "Switching it on"
+      "06.2": "No or wrong colors?"
+      "06.3": "Different colors"
+      "06.4": "With colors or without colors"
+      "06.5": "Further reading"
+      "07.1": "Edit another file"
+      "07.2": "A list of files"
+      "07.3": "Jumping from file to file"
+      "07.4": "Backup files"
+      "07.5": "Copy text between files"
+      "07.6": "Viewing a file"
+      "07.7": "Changing the file name"
+      "08.1": "Split a window"
+      "08.2": "Split a window on another file"
+      "08.3": "Window size"
+      "08.4": "Vertical splits"
+      "08.5": "Moving windows"
+      "08.6": "Commands for all windows"
+      "08.7": "Viewing differences with diff mode"
+      "08.8": "Various"
+      "09.1": "Parts of the GUI"
+      "09.2": "Using the mouse"
+      "09.3": "The clipboard"
+      "09.4": "Select mode"
+      "10.1": "Record and playback commands"
+      "10.2": "Substitution"
+      "10.3": "Command ranges"
+      "10.4": "The global command"
+      "10.5": "Visual block mode"
+      "10.6": "Reading and writing part of a file"
+      "10.7": "Formatting text"
+      "10.8": "Changing case"
+      "10.9": "Using an external program"
+      "11.1": "Basic recovery"
+      "11.2": "Where is the swap file?"
+      "11.3": "Crashed or not?"
+      "11.4": "Further reading"
+      "12.1": "Replace a word"
+      "12.2": "Change \"Last, First\" to \"First Last\""
+      "12.3": "Sort a list"
+      "12.4": "Reverse line order"
+      "12.5": "Count words"
+      "12.6": "Find a man page"
+      "12.7": "Trim blanks"
+      "12.8": "Find where a word is used"
+      "20.1": "Command line editing"
+      "20.2": "Command line abbreviations"
+      "20.3": "Command line completion"
+      "20.4": "Command line history"
+      "20.5": "Command line window"
+      "21.1": "Suspend and resume"
+      "21.2": "Executing shell commands"
+      "21.3": "Remembering information; ShaDa"
+      "21.4": "Sessions"
+      "21.5": "Views"
+      "21.6": "Modelines"
+      "22.1": "The file explorer"
+      "22.2": "The current directory"
+      "22.3": "Finding a file"
+      "22.4": "The buffer list"
+      "23.1": "DOS, Mac and Unix files"
+      "23.2": "Files on the internet"
+      "23.3": "Binary files"
+      "23.4": "Compressed files"
+      "24.1": "Making corrections"
+      "24.2": "Showing matches"
+      "24.3": "Completion"
+      "24.4": "Repeating an insert"
+      "24.5": "Copying from another line"
+      "24.6": "Inserting a register"
+      "24.7": "Abbreviations"
+      "24.8": "Entering special characters"
+      "24.9": "Digraphs"
+      "24.10": "Normal mode commands"
+      "25.1": "Breaking lines"
+      "25.2": "Aligning text"
+      "25.3": "Indents and tabs"
+      "25.4": "Dealing with long lines"
+      "25.5": "Editing tables"
+      "26.1": "Repeating with Visual mode"
+      "26.2": "Add and subtract"
+      "26.3": "Making a change in many files"
+      "26.4": "Using Vim from a shell script"
+      "27.1": "Ignoring case"
+      "27.2": "Wrapping around the file end"
+      "27.3": "Offsets"
+      "27.4": "Matching multiple times"
+      "27.5": "Alternatives"
+      "27.6": "Character ranges"
+      "27.7": "Character classes"
+      "27.8": "Matching a line break"
+      "27.9": "Examples"
+      "28.1": "What is folding?"
+      "28.2": "Manual folding"
+      "28.3": "Working with folds"
+      "28.4": "Saving and restoring folds"
+      "28.5": "Folding by indent"
+      "28.6": "Folding with markers"
+      "28.7": "Folding by syntax"
+      "28.8": "Folding by expression"
+      "28.9": "Folding unchanged lines"
+      "28.10": "Which fold method to use?"
+      "29.1": "Using tags"
+      "29.2": "The preview window"
+      "29.3": "Moving through a program"
+      "29.4": "Finding global identifiers"
+      "29.5": "Finding local identifiers"
+      "30.1": "Compiling"
+      "30.2": "Indenting C files"
+      "30.3": "Automatic indenting"
+      "30.4": "Other indenting"
+      "30.5": "Tabs and spaces"
+      "30.6": "Formatting comments"
+      "31.1": "The file browser"
+      "31.2": "Confirmation"
+      "31.3": "Menu shortcuts"
+      "31.4": "Vim window position and size"
+      "31.5": "Various"
+      "32.1": "Undo up to a file write"
+      "32.2": "Numbering changes"
+      "32.3": "Jumping around the tree"
+      "32.4": "Time travelling"
+      "40.1": "Key mapping"
+      "40.2": "Defining command-line commands"
+      "40.3": "Autocommands"
+      "41.1": "Introduction"
+      "41.2": "Variables"
+      "41.3": "Expressions"
+      "41.4": "Conditionals"
+      "41.5": "Executing an expression"
+      "41.6": "Using functions"
+      "41.7": "Defining a function"
+      "41.8": "Lists and Dictionaries"
+      "41.9": "Exceptions"
+      "41.10": "Various remarks"
+      "41.11": "Writing a plugin"
+      "41.12": "Writing a filetype plugin"
+      "41.13": "Writing a compiler plugin"
+      "41.14": "Writing a plugin that loads quickly"
+      "41.15": "Writing library scripts"
+      "41.16": "Distributing Vim scripts"
+      "42.1": "Introduction"
+      "42.2": "Menu commands"
+      "42.3": "Various"
+      "42.4": "Toolbar and popup menus"
+      "43.1": "Plugins for a filetype"
+      "43.2": "Adding a filetype"
+      "44.1": "Basic syntax commands"
+      "44.2": "Keywords"
+      "44.3": "Matches"
+      "44.4": "Regions"
+      "44.5": "Nested items"
+      "44.6": "Following groups"
+      "44.7": "Other arguments"
+      "44.8": "Clusters"
+      "44.9": "Including another syntax file"
+      "44.10": "Synchronizing"
+      "44.11": "Installing a syntax file"
+      "44.12": "Portable syntax file layout"
+      "45.1": "Language for Messages"
+      "45.2": "Language for Menus"
+      "45.3": "Using another encoding"
+      "45.4": "Editing files with a different encoding"
+      "45.5": "Entering language text"
+  - id: ref
+    title: Neovim's reference manual
+    url: https://neovim.io/doc/user/
+    sections:
+      lua-guide: "Using Lua in Neovim"
+      options: "Options"
+      lsp: "Language servers"
+      diagnostic: "Diagnostics"
+      treesitter: "Treesitter"
+      pack: "Packages and the built-in plugin manager"
+      health: "Checking the setup"
+      terminal: "The built-in terminal"
+      quickfix: "Quickfix and location lists"
+      insert: "Insert mode and completion"
+      tabpage: "Tab pages"
+      spell: "Spelling"
+      remote: "Controlling a running Neovim"
+      change: "Registers and changing text"
+      motion: "Jumps, marks and motions"
+      tui: "Neovim in a terminal"
+      lua-plugin: "Writing Lua plugins"
+      various: "Filters and other commands"

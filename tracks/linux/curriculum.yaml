@@ -1,0 +1,336 @@
+# What this track teaches, from zero to hero, compared with independent references.
+# The build fails when a reference section is neither taught nor left out with a reason. See docs/CURRICULUM.md.
+stages:
+  - id: linux/01-home
+    level: zero
+    title: "Finding your way"
+    quest: "The notes Wren left behind"
+    topics:
+      - { name: "Know where you are and who you are", refs: ["lpi:103.1"], terms: ["pwd", "echo"], skills: [pwd, whoami, echo] }
+      - { name: "Look around, including what is hidden", terms: ["ls"], skills: [ls, ls-a, ls-l, ls-h] }
+      - { name: "Move through the tree", refs: ["bash:3.5.2"], skills: [cd, cd-up, cd-dash, cd-home, tilde, path-root, path-dot] }
+      - { name: "Type less: completion, history and line editing", refs: ["bash:8.1", "bash:8.2", "bash:8.4"], skills: [sh-tab, sh-up, sh-ctrl-a, sh-ctrl-e, sh-ctrl-w, sh-ctrl-u, sh-ctrl-r] }
+      - { name: "Get help without leaving the terminal", terms: ["type", "which", "man"], skills: [type, which, help-flag, man, pager-search, pager-quit] }
+      - { name: "Read files without changing them", terms: ["cat", "less", "file"], skills: [cat, less, file] }
+  - id: linux/02-files
+    level: zero
+    title: "Working with files"
+    quest: "The workshop in /tmp"
+    topics:
+      - { name: "Make files and folders", refs: ["lpi:103.3"], terms: ["mkdir", "touch"], skills: [mkdir, mkdir-p, touch] }
+      - { name: "Names with spaces, and what quotes do", refs: ["bash:3.1.2"], terms: ["Quoting"], skills: [quotes, backslash] }
+      - { name: "Copy, move and remove safely", terms: ["cp", "mv", "rm", "rmdir"], skills: [cp, cp-r, cp-i, mv, mv-i, rm, rm-r, rm-i, rmdir] }
+      - { name: "See part of a file, and count", terms: ["head", "tail", "wc"], skills: [head, tail, head-n, tail-n, wc-l] }
+      - { name: "Name many files at once", refs: ["bash:3.5.1", "bash:3.5.8"], terms: ["file globbing"], skills: [glob-star, glob-question, glob-set, braces] }
+      - { name: "Keep what a command prints, and a first pipe", refs: ["bash:3.6.2", "bash:3.6.3"], skills: [redirect-out, redirect-append, pipe] }
+  - id: linux/03-pipes
+    level: confident
+    title: "Pipes and streams"
+    quest: "The noisy log"
+    topics:
+      - { name: "Three streams: input, output and errors", refs: ["lpi:103.4", "bash:3.6.1", "bash:3.6.4", "bash:3.6.5"] }
+      - { name: "Build a pipeline one step at a time", refs: ["bash:3.2.3"], terms: ["tee"] }
+      - { name: "Sort, count and compare", refs: ["lpi:103.2"], terms: ["sort", "uniq"] }
+      - { name: "Cut, join and translate columns", terms: ["cut", "paste", "tr", "nl", "split"] }
+      - { name: "Feed text in directly", refs: ["bash:3.6.6", "bash:3.6.7"] }
+      - { name: "Use output as arguments", terms: ["xargs"] }
+      - { name: "See the bytes behind the text", terms: ["od"] }
+  - id: linux/04-search
+    level: confident
+    title: "Searching"
+    quest: "Every trace of one word"
+    topics:
+      - { name: "Find files by name, type, size and age, then act on them", refs: ["lpi:104.7"], terms: ["find"] }
+      - { name: "Search inside files with grep", refs: ["lpi:103.7"], terms: ["grep", "regex(7)"] }
+      - { name: "Regular expressions, basic and extended, and the old names egrep and fgrep", terms: ["egrep", "fgrep"] }
+      - { name: "Find files and programs by index", terms: ["locate", "updatedb", "whereis", "/etc/updatedb.conf"] }
+  - id: linux/05-links-and-archives
+    level: confident
+    title: "Links and archives"
+    quest: "Two names, one file"
+    topics:
+      - { name: "What a file name really is: inodes, hard and symbolic links", refs: ["lpi:104.6"], terms: ["ln"] }
+      - { name: "Where everything lives, and why", terms: ["/var/log/", "/media/", "/dev/"] }
+      - { name: "Pack, unpack and compress", terms: ["tar", "gzip", "gunzip", "bzip2", "bunzip2", "xz", "unxz", "zcat", "bzcat", "xzcat"] }
+      - { name: "Prove that a copy is intact", terms: ["md5sum", "sha256sum", "sha512sum"] }
+  - id: linux/06-permissions
+    level: confident
+    title: "Permissions and people"
+    quest: "The locked drawer"
+    topics:
+      - { name: "Read and change permissions, in letters and numbers", refs: ["lpi:104.5"], terms: ["chmod"] }
+      - { name: "Owners, groups and the default mask", terms: ["chown", "chgrp", "umask"] }
+      - { name: "Special bits: setuid, setgid and sticky", refs: ["lpi:110.1"] }
+      - { name: "Act as somebody else, carefully", terms: ["sudo", "su", "/etc/sudoers"] }
+      - { name: "Accounts and groups", refs: ["lpi:107.1"], terms: ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/skel/", "getent", "useradd", "usermod", "userdel", "groupadd", "groupmod", "groupdel", "passwd", "chage"] }
+      - { name: "Who is here, who was, and limits on what they use", terms: ["who, w, last", "ulimit", "/etc/nologin"] }
+  - id: linux/07-processes
+    level: confident
+    title: "Processes and signals"
+    quest: "The runaway process"
+    topics:
+      - { name: "See what is running", refs: ["lpi:103.5"], terms: ["ps", "top", "pgrep", "uptime", "free", "watch"] }
+      - { name: "Jobs: background, foreground, keep running after logout", refs: ["bash:7.1", "bash:7.2", "bash:7.3"], terms: ["&", "bg", "fg", "jobs", "nohup"] }
+      - { name: "Signals, and ending a program politely", refs: ["bash:3.7.6"], terms: ["kill", "pkill", "killall"] }
+      - { name: "Priorities", refs: ["lpi:103.6"], terms: ["nice", "renice"] }
+  - id: linux/08-environment
+    level: confident
+    title: "Making the shell yours"
+    quest: "Wren's dotfiles"
+    topics:
+      - { name: "Variables, the environment and how a command is found", refs: ["lpi:105.1", "bash:3.7.1", "bash:3.7.2", "bash:3.7.3", "bash:3.7.4", "bash:5.1", "bash:5.2"], terms: ["env", "export", "set", "unset"] }
+      - { name: "Startup files, in the order they run", refs: ["bash:6.1", "bash:6.2", "bash:6.3"], terms: ["bash", "source", ".", "/etc/profile", "/etc/bash.bashrc", "~/.bash_profile", "~/.bash_login", "~/.profile", "~/.bashrc", "~/.bash_logout"] }
+      - { name: "Aliases, prompt and shell options", refs: ["bash:6.6", "bash:6.9", "bash:4.3"], terms: ["alias"] }
+      - { name: "History in depth, and the folder stack", refs: ["bash:9.1", "bash:9.2", "bash:9.3", "bash:6.8"], terms: ["history", ".bash_history"] }
+      - { name: "Tune the line editor, its vi mode and completion", refs: ["bash:8.3", "bash:8.5", "bash:8.6", "bash:8.7", "bash:8.8"] }
+      - { name: "Language, encodings and why LANG=C matters", refs: ["lpi:107.3"], terms: ["LANG", "LC_*", "LC_ALL", "/usr/bin/locale", "iconv", "UTF-8", "ASCII", "ISO-8859", "Unicode"] }
+  - id: linux/09-text-tools
+    level: skilled
+    title: "Text as data"
+    quest: "Ten thousand lines, one table"
+    topics:
+      - { name: "Edit streams with sed", terms: ["sed"] }
+      - { name: "Think in records and fields with awk" }
+      - { name: "Read and reshape JSON with jq" }
+      - { name: "Compare files and apply patches with diff and patch" }
+      - { name: "Process substitution: treat a command as a file", refs: ["bash:3.5.6"] }
+  - id: linux/10-scripts
+    level: skilled
+    title: "Writing scripts"
+    quest: "The backup that runs itself"
+    topics:
+      - { name: "From commands to a script: shebang, comments, arguments", refs: ["lpi:105.2", "bash:3.1.1", "bash:3.1.3", "bash:3.8", "bash:3.2.1", "bash:3.2.2", "bash:3.4.1", "bash:3.4.2"], terms: ["exec"] }
+      - { name: "Decide: exit status, tests and conditions", refs: ["bash:3.7.5", "bash:3.2.4", "bash:6.4"], terms: ["if", "test", "||", "&&"] }
+      - { name: "Repeat, and read input line by line", refs: ["bash:3.2.5"], terms: ["for", "while", "read", "seq"] }
+      - { name: "Substitute commands, do arithmetic, and reshape variables", refs: ["bash:3.5.3", "bash:3.5.4", "bash:3.5.5", "bash:6.5"] }
+      - { name: "Word splitting: why quoting matters", refs: ["bash:3.5.7", "bash:3.5.9"] }
+      - { name: "Functions, builtins and portable sh", refs: ["bash:3.3", "bash:4.1", "bash:4.2", "bash:4.4", "bash:6.11"], terms: ["function"] }
+  - id: linux/11-solid-scripts
+    level: skilled
+    title: "Scripts you can trust"
+    quest: "The script that deleted too much"
+    topics:
+      - { name: "Arrays and option parsing", refs: ["bash:6.7"] }
+      - { name: "Fail safely: strict mode, traps, temporary files, locks" }
+      - { name: "File descriptors by hand", refs: ["bash:3.6.8", "bash:3.6.9", "bash:3.6.10"] }
+      - { name: "Do many things at once", refs: ["bash:3.2.6", "bash:3.2.7"] }
+      - { name: "Debug with tracing, lint with ShellCheck, test what you wrote" }
+  - id: linux/12-services
+    level: skilled
+    title: "Services and logs"
+    quest: "Why it did not start"
+    topics:
+      - { name: "Start, stop, enable and write a service", terms: ["systemd", "systemctl", "/etc/systemd/", "/usr/lib/systemd/", "systemd.socket"] }
+      - { name: "Read the journal", refs: ["lpi:108.2"], terms: ["journalctl", "systemd-cat", "/etc/systemd/journald.conf", "/var/log/journal/"] }
+      - { name: "Log files, rotation and sending messages", terms: ["/etc/rsyslog.conf", "logger", "logrotate", "/etc/logrotate.conf", "/etc/logrotate.d/"] }
+      - { name: "Targets, shutdown and warning people first", refs: ["lpi:101.3"], terms: ["shutdown", "wall"] }
+      - { name: "Recognise older systems", terms: ["init", "SysVinit", "/etc/inittab", "/etc/init.d/", "telinit", "/etc/xinetd.d/", "/etc/xinetd.conf"] }
+  - id: linux/13-packages
+    level: skilled
+    title: "Installing software"
+    quest: "One missing library"
+    topics:
+      - { name: "Packages on Debian and Ubuntu", refs: ["lpi:102.4"], terms: ["dpkg", "dpkg-reconfigure", "apt-get", "apt-cache", "/etc/apt/sources.list"] }
+      - { name: "Packages on Red Hat, Fedora and SUSE", refs: ["lpi:102.5"], terms: ["rpm", "rpm2cpio", "yum", "/etc/yum.conf", "/etc/yum.repos.d/", "zypper"] }
+      - { name: "Shared libraries", refs: ["lpi:102.3"], terms: ["ldd", "ldconfig", "/etc/ld.so.conf", "LD_LIBRARY_PATH"] }
+      - { name: "Build from source" }
+  - id: linux/14-storage
+    level: skilled
+    title: "Disks and filesystems"
+    quest: "Disk full"
+    topics:
+      - { name: "Where the space and the inodes went", terms: ["du", "df"] }
+      - { name: "Partitions and layout", refs: ["lpi:102.1", "lpi:104.1"], terms: ["fdisk", "gdisk", "parted", "MBR", "partitions", "swap space", "mkswap", "/ (root) filesystem", "/var filesystem", "/home filesystem", "/boot filesystem", "EFI System Partition (ESP)"] }
+      - { name: "Make and mount filesystems", refs: ["lpi:104.3"], terms: ["mkfs", "mke2fs", "mount", "umount", "mount points", "/etc/fstab", "blkid", "lsblk"] }
+      - { name: "Check and repair", refs: ["lpi:104.2"], terms: ["fsck", "e2fsck", "tune2fs", "xfs_repair"] }
+      - { name: "Copy raw data without losing any", terms: ["dd"] }
+  - id: linux/15-time
+    level: skilled
+    title: "Time and schedules"
+    quest: "The silence at 02:00"
+    topics:
+      - { name: "Run jobs on a schedule with cron", refs: ["lpi:107.2"], terms: ["crontab", "/etc/crontab", "/etc/cron.{d,daily,hourly,monthly,weekly}/", "/etc/cron.allow", "/etc/cron.deny", "/var/spool/cron/"] }
+      - { name: "Systemd timers and one-off jobs", terms: ["systemd-run", "at", "atq", "atrm", "/etc/at.allow", "/etc/at.deny"] }
+      - { name: "Dates, time zones and the right time", refs: ["lpi:108.1"], terms: ["date", "TZ", "tzselect", "timedatectl", "/etc/timezone", "/etc/localtime", "/usr/share/zoneinfo/", "hwclock", "chronyc", "/etc/chrony.conf", "pool.ntp.org"] }
+      - { name: "Backups with rsync, and proving that they restore" }
+  - id: linux/16-remote
+    level: skilled
+    title: "Other machines"
+    quest: "The second machine"
+    topics:
+      - { name: "Addresses, ports and names", refs: ["lpi:109.1", "lpi:109.4"], terms: ["IPv4, IPv6", "Subnetting", "TCP, UDP, ICMP", "/etc/services", "/etc/hosts", "/etc/hostname", "/etc/nsswitch.conf", "/etc/resolv.conf", "hostname", "host", "dig"] }
+      - { name: "Configure and inspect a connection", refs: ["lpi:109.2"], terms: ["ip", "nmcli", "hostnamectl", "ifup", "ifdown"] }
+      - { name: "Work out why it will not connect", refs: ["lpi:109.3"], terms: ["ping", "ping6", "traceroute", "traceroute6", "tracepath", "tracepath6", "netcat", "ss", "ifconfig", "netstat", "route"] }
+      - { name: "Work remotely with SSH", terms: ["ssh", "ssh_known_hosts", "SSH host keys"] }
+      - { name: "Keys instead of passwords", refs: ["lpi:110.3"], terms: ["ssh-keygen", "ssh-agent", "ssh-add", "~/.ssh/authorized_keys", "~/.ssh/id_rsa and id_rsa.pub", "~/.ssh/id_ecdsa and id_ecdsa.pub", "~/.ssh/id_ed25519 and id_ed25519.pub", "/etc/ssh/ssh_host_rsa_key and ssh_host_rsa_key.pub", "/etc/ssh/ssh_host_ecdsa_key and ssh_host_ecdsa_key.pub", "/etc/ssh/ssh_host_ed25519_key and ssh_host_ed25519_key.pub"] }
+      - { name: "Talk to web services with curl" }
+      - { name: "Encrypt and sign files", terms: ["gpg", "gpg-agent", "~/.gnupg/"] }
+      - { name: "Close what should not be open", refs: ["lpi:110.2"], terms: ["nmap", "lsof", "fuser", "/etc/hosts.allow", "/etc/hosts.deny"] }
+  - id: linux/17-under-the-hood
+    level: hero
+    title: "Under the hood"
+    quest: "The program that lies"
+    topics:
+      - { name: "The kernel's own files", refs: ["lpi:101.1"], terms: ["/proc/", "/sys/", "kernel", "uname", "dmesg"] }
+      - { name: "Hardware and modules", terms: ["lspci", "lsusb", "lsmod", "modprobe"] }
+      - { name: "Watch a program's system calls with strace" }
+      - { name: "Find what is slow: processor, memory, disk or network" }
+      - { name: "What happens between Enter and the prompt: fork, exec and wait" }
+  - id: linux/18-containers
+    level: hero
+    title: "Containers from parts"
+    quest: "A machine inside the machine"
+    topics:
+      - { name: "Namespaces and control groups, by hand", terms: ["Linux container", "Application container"] }
+      - { name: "Build a tiny container without Docker" }
+      - { name: "Virtual machines, images and cloned systems", refs: ["lpi:102.6"], terms: ["Virtual machine", "Guest drivers", "D-Bus machine id"] }
+  - id: linux/19-rescue
+    level: hero
+    title: "The final repair"
+    quest: "It will not boot"
+    topics:
+      - { name: "From power button to prompt", refs: ["lpi:101.2"], terms: ["BIOS", "UEFI", "bootloader", "initramfs", "cpio"] }
+      - { name: "Repair the boot loader", refs: ["lpi:102.2"], terms: ["menu.lst, grub.cfg and grub.conf", "grub-install", "grub-mkconfig"] }
+      - { name: "Get in when the machine will not start" }
+      - { name: "Reason from symptom to cause under pressure" }
+left_out:
+  - refs: ["lpi:103.8"]
+    terms: [vi, "/,", "?", "h,j,k,l", "i, o, a", "d, p, y, dd, yy", "ZZ, :w!, :q!", EDITOR]
+    why: The Neovim track teaches editing in full.
+  - terms: [screen, tmux]
+    why: tmux has its own planned track. Jobs and nohup are taught here.
+  - refs: ["lpi:106.1", "lpi:106.2", "lpi:106.3"]
+    why: Graphical desktops are not command line work.
+  - refs: ["lpi:108.3", "lpi:108.4"]
+    why: Few programmers run mail or print servers today.
+  - refs: ["bash:6.10", "bash:6.12"]
+    why: The restricted shell and compatibility modes are for rare cases.
+  - terms: [/etc/ntp.conf, ntpd, ntpdate]
+    why: chrony and systemd do this on current systems, and both are taught.
+  - terms: [xfs_fsr, xfs_db]
+    why: Specialist tools that can damage a filesystem. xfs_repair is taught.
+  - terms: [~/.ssh/id_dsa and id_dsa.pub, /etc/ssh/ssh_host_dsa_key and ssh_host_dsa_key.pub]
+    why: DSA keys are weak, and OpenSSH has removed them.
+references:
+  - id: bash
+    title: Bash Reference Manual
+    url: https://tiswww.case.edu/php/chet/bash/bashref.html
+    sections:
+      "3.1.1": "Shell Operation"
+      "3.1.2": "Quoting"
+      "3.1.3": "Comments"
+      "3.2.1": "Reserved Words"
+      "3.2.2": "Simple Commands"
+      "3.2.3": "Pipelines"
+      "3.2.4": "Lists of Commands"
+      "3.2.5": "Compound Commands"
+      "3.2.6": "Coprocesses"
+      "3.2.7": "GNU Parallel"
+      "3.3": "Shell Functions"
+      "3.4.1": "Positional Parameters"
+      "3.4.2": "Special Parameters"
+      "3.5.1": "Brace Expansion"
+      "3.5.2": "Tilde Expansion"
+      "3.5.3": "Shell Parameter Expansion"
+      "3.5.4": "Command Substitution"
+      "3.5.5": "Arithmetic Expansion"
+      "3.5.6": "Process Substitution"
+      "3.5.7": "Word Splitting"
+      "3.5.8": "Filename Expansion"
+      "3.5.9": "Quote Removal"
+      "3.6.1": "Redirecting Input"
+      "3.6.2": "Redirecting Output"
+      "3.6.3": "Appending Redirected Output"
+      "3.6.4": "Redirecting Standard Output and Standard Error"
+      "3.6.5": "Appending Standard Output and Standard Error"
+      "3.6.6": "Here Documents"
+      "3.6.7": "Here Strings"
+      "3.6.8": "Duplicating File Descriptors"
+      "3.6.9": "Moving File Descriptors"
+      "3.6.10": "Opening File Descriptors for Reading and Writing"
+      "3.7.1": "Simple Command Expansion"
+      "3.7.2": "Command Search and Execution"
+      "3.7.3": "Command Execution Environment"
+      "3.7.4": "Environment"
+      "3.7.5": "Exit Status"
+      "3.7.6": "Signals"
+      "3.8": "Shell Scripts"
+      "4.1": "Bourne Shell Builtins"
+      "4.2": "Bash Builtin Commands"
+      "4.3": "Modifying Shell Behavior"
+      "4.4": "Special Builtins"
+      "5.1": "Bourne Shell Variables"
+      "5.2": "Bash Variables"
+      "6.1": "Invoking Bash"
+      "6.2": "Bash Startup Files"
+      "6.3": "Interactive Shells"
+      "6.4": "Bash Conditional Expressions"
+      "6.5": "Shell Arithmetic"
+      "6.6": "Aliases"
+      "6.7": "Arrays"
+      "6.8": "The Directory Stack"
+      "6.9": "Controlling the Prompt"
+      "6.10": "The Restricted Shell"
+      "6.11": "Bash and POSIX"
+      "6.12": "Shell Compatibility Mode"
+      "7.1": "Job Control Basics"
+      "7.2": "Job Control Builtins"
+      "7.3": "Job Control Variables"
+      "8.1": "Introduction to Line Editing"
+      "8.2": "Readline Interaction"
+      "8.3": "Readline Init File"
+      "8.4": "Bindable Readline Commands"
+      "8.5": "Readline vi Mode"
+      "8.6": "Programmable Completion"
+      "8.7": "Programmable Completion Builtins"
+      "8.8": "A Programmable Completion Example"
+      "9.1": "Bash History Facilities"
+      "9.2": "Bash History Builtins"
+      "9.3": "History Expansion"
+  - id: lpi
+    title: LPIC-1 objectives 5.0, Linux Professional Institute
+    url: https://wiki.lpi.org/wiki/LPIC-1_Objectives_V5.0
+    sections:
+      "101.1": "Determine and configure hardware settings"
+      "101.2": "Boot the system"
+      "101.3": "Change runlevels / boot targets and shutdown or reboot system"
+      "102.1": "Design hard disk layout"
+      "102.2": "Install a boot manager"
+      "102.3": "Manage shared libraries"
+      "102.4": "Use Debian package management"
+      "102.5": "Use RPM and YUM package management"
+      "102.6": "Linux as a virtualization guest"
+      "103.1": "Work on the command line"
+      "103.2": "Process text streams using filters"
+      "103.3": "Perform basic file management"
+      "103.4": "Use streams, pipes and redirects"
+      "103.5": "Create, monitor and kill processes"
+      "103.6": "Modify process execution priorities"
+      "103.7": "Search text files using regular expressions"
+      "103.8": "Basic file editing"
+      "104.1": "Create partitions and filesystems"
+      "104.2": "Maintain the integrity of filesystems"
+      "104.3": "Control mounting and unmounting of filesystems"
+      "104.5": "Manage file permissions and ownership"
+      "104.6": "Create and change hard and symbolic links"
+      "104.7": "Find system files and place files in the correct location"
+      "105.1": "Customize and use the shell environment"
+      "105.2": "Customize or write simple scripts"
+      "106.1": "Install and configure X11"
+      "106.2": "Graphical Desktops"
+      "106.3": "Accessibility"
+      "107.1": "Manage user and group accounts and related system files"
+      "107.2": "Automate system administration tasks by scheduling jobs"
+      "107.3": "Localisation and internationalisation"
+      "108.1": "Maintain system time"
+      "108.2": "System logging"
+      "108.3": "Mail Transfer Agent (MTA) basics"
+      "108.4": "Manage printers and printing"
+      "109.1": "Fundamentals of internet protocols"
+      "109.2": "Persistent network configuration"
+      "109.3": "Basic network troubleshooting"
+      "109.4": "Configure client side DNS"
+      "110.1": "Perform security administration tasks"
+      "110.2": "Setup host security"
+      "110.3": "Securing data with encryption"
+    terms: ["/sys/", "/proc/", "/dev/", "modprobe", "lsmod", "lspci", "lsusb", "dmesg", "journalctl", "BIOS", "UEFI", "bootloader", "kernel", "initramfs", "init", "SysVinit", "systemd", "/etc/inittab", "shutdown", "/etc/init.d/", "telinit", "systemctl", "/etc/systemd/", "/usr/lib/systemd/", "wall", "/ (root) filesystem", "/var filesystem", "/home filesystem", "/boot filesystem", "EFI System Partition (ESP)", "swap space", "mount points", "partitions", "menu.lst, grub.cfg and grub.conf", "grub-install", "grub-mkconfig", "MBR", "ldd", "ldconfig", "/etc/ld.so.conf", "LD_LIBRARY_PATH", "/etc/apt/sources.list", "dpkg", "dpkg-reconfigure", "apt-get", "apt-cache", "rpm", "rpm2cpio", "/etc/yum.conf", "/etc/yum.repos.d/", "yum", "zypper", "Virtual machine", "Linux container", "Application container", "Guest drivers", "SSH host keys", "D-Bus machine id", "bash", "echo", "env", "export", "pwd", "set", "unset", "type", "which", "man", "uname", "history", ".bash_history", "Quoting", "bzcat", "cat", "cut", "head", "less", "md5sum", "nl", "od", "paste", "sed", "sha256sum", "sha512sum", "sort", "split", "tail", "tr", "uniq", "wc", "xzcat", "zcat", "cp", "find", "mkdir", "mv", "ls", "rm", "rmdir", "touch", "tar", "cpio", "dd", "file", "gzip", "gunzip", "bzip2", "bunzip2", "xz", "unxz", "file globbing", "tee", "xargs", "&", "bg", "fg", "jobs", "kill", "nohup", "ps", "top", "free", "uptime", "pgrep", "pkill", "killall", "watch", "screen", "tmux", "nice", "renice", "grep", "egrep", "fgrep", "regex(7)", "vi", "/,", "?", "h,j,k,l", "i, o, a", "d, p, y, dd, yy", "ZZ, :w!, :q!", "EDITOR", "fdisk", "gdisk", "parted", "mkfs", "mkswap", "du", "df", "fsck", "e2fsck", "mke2fs", "tune2fs", "xfs_repair", "xfs_fsr", "xfs_db", "/etc/fstab", "/media/", "mount", "umount", "blkid", "lsblk", "chmod", "umask", "chown", "chgrp", "ln", "locate", "updatedb", "whereis", "/etc/updatedb.conf", ".", "source", "/etc/bash.bashrc", "/etc/profile", "~/.bash_profile", "~/.bash_login", "~/.profile", "~/.bashrc", "~/.bash_logout", "function", "alias", "for", "while", "test", "if", "read", "seq", "exec", "||", "&&", "/etc/passwd", "/etc/shadow", "/etc/group", "/etc/skel/", "chage", "getent", "groupadd", "groupdel", "groupmod", "passwd", "useradd", "userdel", "usermod", "/etc/cron.{d,daily,hourly,monthly,weekly}/", "/etc/at.deny", "/etc/at.allow", "/etc/crontab", "/etc/cron.allow", "/etc/cron.deny", "/var/spool/cron/", "crontab", "at", "atq", "atrm", "systemd-run", "/etc/timezone", "/etc/localtime", "/usr/share/zoneinfo/", "LC_*", "LC_ALL", "LANG", "TZ", "/usr/bin/locale", "tzselect", "timedatectl", "date", "iconv", "UTF-8", "ISO-8859", "ASCII", "Unicode", "/etc/ntp.conf", "/etc/chrony.conf", "hwclock", "ntpd", "ntpdate", "chronyc", "pool.ntp.org", "/etc/rsyslog.conf", "/var/log/", "logger", "logrotate", "/etc/logrotate.conf", "/etc/logrotate.d/", "systemd-cat", "/etc/systemd/journald.conf", "/var/log/journal/", "/etc/services", "IPv4, IPv6", "Subnetting", "TCP, UDP, ICMP", "/etc/hostname", "/etc/hosts", "/etc/nsswitch.conf", "/etc/resolv.conf", "nmcli", "hostnamectl", "ifup", "ifdown", "ip", "hostname", "ss", "ping", "ping6", "traceroute", "traceroute6", "tracepath", "tracepath6", "netcat", "ifconfig", "netstat", "route", "host", "dig", "fuser", "lsof", "nmap", "sudo", "/etc/sudoers", "su", "ulimit", "who, w, last", "/etc/nologin", "/etc/xinetd.d/", "/etc/xinetd.conf", "systemd.socket", "/etc/hosts.allow", "/etc/hosts.deny", "ssh", "ssh-keygen", "ssh-agent", "ssh-add", "~/.ssh/id_rsa and id_rsa.pub", "~/.ssh/id_dsa and id_dsa.pub", "~/.ssh/id_ecdsa and id_ecdsa.pub", "~/.ssh/id_ed25519 and id_ed25519.pub", "/etc/ssh/ssh_host_rsa_key and ssh_host_rsa_key.pub", "/etc/ssh/ssh_host_dsa_key and ssh_host_dsa_key.pub", "/etc/ssh/ssh_host_ecdsa_key and ssh_host_ecdsa_key.pub", "/etc/ssh/ssh_host_ed25519_key and ssh_host_ed25519_key.pub", "~/.ssh/authorized_keys", "ssh_known_hosts", "gpg", "gpg-agent", "~/.gnupg/"]
