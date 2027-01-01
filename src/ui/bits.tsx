@@ -8,7 +8,7 @@ export function Bulbs({ n, size = 18, label = true }: { n: number; size?: number
       {[1, 2, 3].map(i => (
         <svg key={i} viewBox="0 0 24 28" width={size} height={size * 1.17} data-on={i <= n || undefined} style={{ '--i': i } as CSSProperties}>
           <path className="glass" d="M12 2a8.500 8.500 0 0 0-5 15.400c1 .8 1.500 1.700 1.500 2.800h7c0-1.100.500-2 1.500-2.800A8.500 8.500 0 0 0 12 2z" />
-          <path className="wire" d="M9.500 20V13.500l2.500 2 2.500-2V20" /><path className="cap" d="M8.500 22h7M9.500 25h5" />
+          <path className="wire" d="M10 20v-5.500a2 2 0 0 1 4 0V20" /><path className="cap" d="M8.500 22h7M9.500 25h5" />
         </svg>
       ))}
     </span>

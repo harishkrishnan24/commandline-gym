@@ -118,9 +118,10 @@ function Player({ lesson, stage }: { lesson: Lesson; stage: ReturnType<typeof al
   }
   const restart = () => { s.restart(); t0.current = 0; setOut(null); setWhy(null); setTip(0); setLast({ toks: [], ok: true }); setMood('idle'); bump(); requestAnimationFrame(() => term.current?.focus()) }
 
-  const step = s.current, n = s.lesson.steps.length, parts = explain(s.machine, last.toks, content.skills), building = !!(s.machine.vim ? s.machine.vim.pending.length : s.machine.shell.input)
+  const step = s.current, n = s.lesson.steps.length, building = !!(s.machine.vim ? s.machine.vim.pending.length : s.machine.shell.input)
+  const parts = building || last.toks.length ? explain(s.machine, last.toks, content.skills) : []
   const next = s.next, title = watching ? { title: 'Watch', body: 'Then it is your turn' }
-    : note ? { title: note } : next ? { title: <>Now press {keyLabel(next)}</> } : s.recalling ? { title: 'You have met this one before', body: 'Try to remember it. The key appears if you need it.' } : undefined
+    : note ? { title: note } : next ? { title: <>Now press {keyLabel(next)}</> } : s.recalling ? { title: 'You have met this one before', body: 'Try to remember it. The key appears if you need it.' } : parts.length ? undefined : { title: <span className="a-idle">Every key you press is explained here</span> }
   const all = allLessons(content).filter(l => l.id.startsWith(stage.id + '/')), following = all[all.indexOf(lesson) + 1]
 
   return (
@@ -130,18 +131,22 @@ function Player({ lesson, stage }: { lesson: Lesson; stage: ReturnType<typeof al
         <IconButton label="Leave for the map" side="right" onClick={() => go('stage/' + stage.id)}><Icon name="back" /></IconButton>
         <p><a href={'#/stage/' + stage.id}>{stage.title}</a><span aria-hidden="true"> / </span>{lesson.kind === 'quest' ? 'Quest' : `Lesson ${all.indexOf(lesson) + 1}`}</p>
         <ol className="a-dots" aria-label={`Step ${Math.min(s.step + 1, n)} of ${n}`}>{s.lesson.steps.map((_, i) => <li key={i} data-s={i < s.step ? 'done' : i === s.step ? 'now' : undefined} />)}</ol>
-        <Button variant="quiet" size="sm" onClick={reset}>Restart step</Button>
+        {!out && <span title={{ guided: 'Shows you each key. Finishes with one bulb.', tips: 'Hints when you ask. Seeing the answer costs bulbs.', solo: 'Just you and the machine.' }[s.help]}><Segmented label="Help" value={s.help} onChange={help} options={[{ value: 'guided', label: 'Guided' }, { value: 'tips', label: 'Tips' }, { value: 'solo', label: 'Solo' }]} /></span>}
+        {!out && <Button variant="quiet" size="sm" onClick={reset}>Restart step</Button>}
       </header>
       <div className="a-stagearea">
         <div className="a-term" ref={box} data-terminal="">
           <Terminal ref={term} app={s.machine} version={version} cols={cols} rows={ROWS} onKey={k => { press(k) }} fx={fx} label={s.machine.title} autoFocus readOnly={watching || s.done} />
         </div>
-        <div className="a-side" ref={side}>
+        <div className="a-side" data-won={out ? '' : undefined}>
           {out ? <Win out={out} lesson={lesson} session={s} stageId={stage.id} following={following} onAgain={restart} /> : (
             <>
+              <div className="a-read" ref={side} tabIndex={-1}>
               <h1>{s.lesson.title}</h1>
               {why && <div className="a-why" key={s.step}><strong>Solved.</strong> <Md text={why} vars={{ user }} /></div>}
               {s.step === 0 ? <Md text={s.lesson.teach} vars={{ user }} /> : <details className="a-teach"><summary>Read the lesson again</summary><Md text={s.lesson.teach} vars={{ user }} /></details>}
+              {lesson.more.length > 0 && <Button variant="quiet" onClick={() => setMore(true)}>Learn more: {[...new Set(lesson.more.map(m => m.kind))].join(', ')}</Button>}
+              </div>
               {step && (
                 <section className="a-task" aria-live="polite" key={'t' + s.step}>
                   <h2>{lesson.kind === 'quest' ? 'Task' : 'Step'} {s.step + 1} of {n}{step.recall?.length ? <em>From memory</em> : null}</h2>
@@ -161,16 +166,11 @@ function Player({ lesson, stage }: { lesson: Lesson; stage: ReturnType<typeof al
                   )}
                 </section>
               )}
-              <div className="a-helpbar">
-                <Segmented label="Help" value={s.help} onChange={help} options={[{ value: 'guided', label: 'Guided' }, { value: 'tips', label: 'Tips' }, { value: 'solo', label: 'Solo' }]} />
-                <p>{{ guided: 'Shows you each key. Finishes with one bulb.', tips: 'Hints when you ask. Seeing the answer costs bulbs.', solo: 'Just you and the machine.' }[s.help]}</p>
-              </div>
-              {lesson.more.length > 0 && <Button variant="quiet" onClick={() => setMore(true)}>Learn more: {[...new Set(lesson.more.map(m => m.kind))].join(', ')}</Button>}
             </>
           )}
         </div>
       </div>
-      {!out && <div className="a-reader"><KeyReader toks={parts.map(({ k, kind }) => ({ k, kind }))} explain={parts} status={building ? 'building' : last.ok ? 'done' : 'failed'} next={next && !(s.machine.front === 'shell' && next.length === 1) ? next : undefined} message={title} /></div>}
+      {!out && <div className="a-reader"><KeyReader toks={parts.map(({ k, kind }) => ({ k, kind }))} explain={parts} status={building ? 'building' : last.ok ? 'done' : 'failed'} next={next && !(building && s.machine.front === 'shell' && next.length === 1) ? next : undefined} message={title} /></div>}
       <Drawer open={more} onOpenChange={o => { setMore(o); if (!o) requestAnimationFrame(() => term.current?.focus()) }} title={lesson.title} description="Optional reading. The lesson works without it.">
         <Accordion items={lesson.more.map((m, i) => ({ id: String(i), title: m.title, kind: m.kind, body: moreBody(m, user) }))} defaultOpen={['0']} />
       </Drawer>
