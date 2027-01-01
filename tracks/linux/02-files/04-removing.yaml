@@ -23,7 +23,7 @@ files:
   /tmp/workshop/draft-3.txt: |
     To: nobody in particular.
 teach: |
-  On a desktop, a deleted file goes to a bin and waits. The shell has no bin. When `rm` removes a file it is gone, and no command brings it back.
+  On a desktop, a deleted file goes to a bin and waits. The shell has no bin. When `rm` removes a file it is gone, and there is no undo.
 
   That sounds frightening, and a little of that is healthy. But you need habits more than courage:
 
@@ -76,7 +76,7 @@ more:
     title: What removing really does
     sources:
       - { title: unlink(2), url: 'https://man7.org/linux/man-pages/man2/unlink.2.html' }
-      - { title: 'rm, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+      - { title: 'rm, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html' }
     body: |
       The system call behind `rm` is not named *delete*. It is named `unlink`. It takes a **name** out of a folder. Only when a file has no names left, and no running program has it open, is its space given back.
 
@@ -90,7 +90,7 @@ more:
     sources:
       - { title: 'The Next Web: How Toy Story 2 was deleted twice, from an interview with Oren Jacob', url: 'https://thenextweb.com/news/how-pixars-toy-story-2-was-deleted-twice-once-by-technology-and-again-for-its-own-good' }
     body: |
-      While Pixar was making *Toy Story 2*, around 1998, somebody ran a command on its file server, most likely `rm -r -f *`, at the top of the film's own folder. Oren Jacob and a colleague were looking at the folder of the character Woody when its files began to vanish.
+      While Pixar was making *Toy Story 2*, around 1998, somebody ran a command on its file server, most likely `rm -r -f *`, at the top of the film's own folder. Oren Jacob and two colleagues were looking at the folder of the character Woody when its files began to vanish.
 
       Then they turned to the backups. These had been failing, and nobody knew, because they were not tested regularly.
 
@@ -99,6 +99,8 @@ more:
       Wren has a line about this in the journal: a backup you have never restored is only a hope.
   - kind: pitfall
     title: The space that empties a folder
+    sources:
+      - { title: 'rm, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html' }
     body: |
       You mean to remove the folder `old-site`, and you type this:
 
@@ -111,7 +113,8 @@ more:
     title: When the path is empty
     sources:
       - { title: 'The Register: Steam cleans Linux PCs, January 2015', url: 'https://www.theregister.com/2015/01/17/scary_code_of_the_week_steam_cleans_linux_pcs' }
-      - { title: 'rm, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+      - { title: 'Treating / specially, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/Treating-_002f-specially.html' }
+      - { title: 'rm, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html' }
     body: |
       In January 2015 a script in the Linux version of Steam was found to contain a line that removed everything inside the folder named by a variable. If the folder had been moved, the variable could be empty. Then the path that was left began at `/`, and the command went on to remove every file the user was allowed to remove. The line had a comment above it: *Scary!*
 

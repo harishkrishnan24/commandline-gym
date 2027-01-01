@@ -75,10 +75,11 @@ more:
     sources:
       - { title: path_resolution(7), url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html' }
       - { title: inode(7), url: 'https://man7.org/linux/man-pages/man7/inode.7.html' }
+      - { title: 'Index nodes, Linux kernel documentation for ext4', url: 'https://docs.kernel.org/filesystems/ext4/inodes.html' }
     body: |
       A folder does not contain files the way a box contains things. It is a list. Each entry pairs a **name** with the number of an **inode**, a record on the disk that holds the file's size, owner, permissions, times, and where its data is.
 
-      The name is not in the inode. It is only in the list. Keep that in mind, because it explains the next three lessons: why renaming is instant, why you need no rights to a file to remove it, and why one file can have two names.
+      The name is not in the inode. It is only in the list. Keep that in mind, because it explains three things: why renaming is instant, why you need no rights to a file to remove it, and why one file can have two names.
 
       `ls -i` shows the numbers.
   - kind: theory
@@ -96,11 +97,11 @@ more:
     body: |
       `mkdir open questions` gives no error. It makes `open` and `questions`, and you may notice only much later. With `rm`, the same slip removes two things you did not mean.
 
-      The cure is in the naming. Most people who work in a shell avoid spaces: `open-questions`, all in small letters. Also avoid names that begin with a dash, since commands take them for options. If you meet one, write `./-name`.
+      The cure is in the naming. When you choose a name, avoid spaces: `open-questions`, all in small letters. Also avoid names that begin with a dash, since commands take them for options. If you meet one, write `./-name`.
   - kind: expert
     title: "Why scripts say mkdir -p"
     sources:
-      - { title: 'mkdir(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/mkdir.1.html' }
+      - { title: 'mkdir(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/mkdir.1.html' }
     body: |
       `mkdir -p` has a second effect: it does not complain if the folder is already there. So a script can say "make sure this exists" and be run ten times in a row with the same result. That property is called being **idempotent**, and good automation is built on it.
 

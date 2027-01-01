@@ -133,7 +133,7 @@ more:
   - kind: theory
     title: What is a line?
     sources:
-      - { title: 'wc, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+      - { title: 'wc, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/wc-invocation.html' }
     body: |
       A file has no lines in it, only bytes. One of those bytes, the **newline**, marks where a line ends. So `wc -l` does not count lines as you see them. It counts newlines.
 
@@ -147,7 +147,7 @@ more:
   - kind: expert
     title: Watching a log live
     sources:
-      - { title: 'tail(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tail.1.html' }
+      - { title: 'tail(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tail.1.html' }
     body: |
       `tail -f web.log` does not stop at the end. It waits, and prints new lines as they arrive. Start it, make the thing go wrong in another window, and watch. Ctrl c ends it.
 

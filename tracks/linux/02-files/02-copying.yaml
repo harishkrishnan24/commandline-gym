@@ -100,7 +100,8 @@ more:
   - kind: theory
     title: What a copy takes along
     sources:
-      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+      - { title: 'cp, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/cp-invocation.html' }
+      - { title: 'cp(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
     body: |
       `cp` creates a new file and fills it with the same bytes. The new file belongs to **you**, whoever owned the original, and its time is **now**.
 
@@ -108,17 +109,17 @@ more:
   - kind: pitfall
     title: The folder inside the folder
     sources:
-      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+      - { title: 'cp(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
     body: |
       Run `cp -r config config-before` once and you get a copy. Run it a **second** time and you get `config-before/config`. The rule has not changed: now the destination is an existing folder, so the copy goes inside it.
 
       To refresh a copy, `cp -r config/. config-before/` copies what is *in* `config`.
 
-      On a Mac there is one more trap. There, `cp -r config/ other/`, with a slash after the source, copies the contents and not the folder. With the GNU `cp` on Linux that slash makes no difference.
+      On a Mac there is one more trap. There, `cp -r config/ other/`, with a slash after the source, copies the contents and not the folder. With GNU `cp` that slash makes no difference.
   - kind: expert
     title: Seeing what happened
     sources:
-      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+      - { title: 'cp(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
     body: |
       `cp -v` prints each copy as it is made. Use it when you copy many files and want a record.
 

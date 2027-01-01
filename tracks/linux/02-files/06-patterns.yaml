@@ -39,7 +39,7 @@ teach: |
   - `?` matches exactly one character
   - `[1-3]` matches one character from a set
 
-  Now the part that many people never learn: the **command does not see the pattern**. The shell looks in the folder, replaces the pattern with the names that match, in order, and only then starts the command. `ls *.log` becomes `ls backup-feb.log backup-jan.log backup-mar.log`.
+  Now the part that matters most: the **command does not see the pattern**. The shell looks in the folder, replaces the pattern with the names that match, in order, and only then starts the command. `ls *.log` becomes `ls backup-feb.log backup-jan.log backup-mar.log`.
 
   So you can test any pattern without risk. Put `echo` in front and read what the shell makes of it.
 steps:
@@ -116,7 +116,7 @@ more:
     body: |
       If no name matches, bash by default leaves the pattern as you typed it. So `ls *.zip` says `cannot access '*.zip'`, and the command has received a real star. The shell `zsh`, which is the default on a Mac, reports an error and does not run the command at all.
 
-      The dangerous slip is a space. `rm *.tmp` removes the scratch files. `rm * .tmp` removes **everything** you can see, and then complains that there is no file called `.tmp`. The preview with `echo` catches this one.
+      The dangerous slip is a space. `rm *.tmp` removes the scratch files. `rm * .tmp` removes **every file** you can see, and then complains that there is no file called `.tmp`. The preview with `echo` catches this one.
   - kind: expert
     title: Further with patterns
     sources:

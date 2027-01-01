@@ -104,7 +104,7 @@ teach: |
   - `>>` adds it to the end of a file
   - `|`, the **pipe**, feeds it into another command
 
-  The shell sets this up before the command starts, and the command does not notice. That is why it works with every command, even ones whose authors never thought of it. Small tools joined by pipes are the heart of the command line.
+  The shell sets this up before the command starts, and the command does not notice. That is why it works with almost every command, even ones whose authors never thought of it. Small tools joined by pipes are the heart of the command line.
 steps:
   - say: "Count the lines of the three logs again, and keep the answer in `counts.txt`. Type `wc -l january.log february.log march.log > counts.txt`."
     keys: wc -l january.log february.log march.log > counts.txt<CR>
@@ -123,7 +123,7 @@ steps:
     keys: echo "March stops on the 11th" >> counts.txt<CR>
     hint: Type echo, your words in quotes, two greater-than signs, and the file name.
     why: >-
-      `echo` and `>>` are the quickest way to add a line to a file. Plenty of people keep a log of their work like this.
+      `echo` and `>>` are the quickest way to add a line to a file. You can keep a log of your work like this.
     goal: { files: { /tmp/workshop/counts.txt: { matches: '70 total\n[\s\S]*\S' } } }
   - say: Now meet the danger, where it is safe. `practice.txt` has three lines. Send one `echo` into it with a single `>`.
     keys: echo gone > practice.txt<CR>
@@ -170,7 +170,7 @@ more:
       - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
       - { title: stdin(3), url: 'https://man7.org/linux/man-pages/man3/stdin.3.html' }
     body: |
-      Every program starts with three open connections, and each has a number:
+      A program normally starts with three open connections, and each has a number:
 
       - 0, **standard input**, where it reads. Normally your keyboard.
       - 1, **standard output**, where its results go.
@@ -178,18 +178,20 @@ more:
 
       `>` and `|` redirect only number 1. That is why an error still shows up on your screen when you save the output of a command: it travels separately, so that it does not end up in your data unseen. To save the errors, write `2> errors.txt`.
 
-      The programs in a pipe run **at the same time**. Lines are handed on while the first program is still working.
+      The programs in a pipe run **at the same time**. Output is handed on while the first program is still working.
   - kind: pitfall
     title: One sign or two
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
     body: |
-      `>` and `>>` are one key press apart. One replaces, the other adds. If you are not sure whether a file exists, use `>>`. The worst that can happen is an extra line.
+      `>` and `>>` are one key press apart. One replaces, the other adds. If you are not sure whether a file exists, use `>>`. The worst that can happen is some extra text at the end.
 
       Another classic: `ls > ls.txt` lists `ls.txt` itself. The shell creates the file before `ls` looks at the folder. It is the same rule that wiped `practice.txt`.
   - kind: expert
     title: A guard rail, and a T-piece
     sources:
       - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
-      - { title: 'tee(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tee.1.html' }
+      - { title: 'tee(1), Ubuntu 24.04 manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tee.1.html' }
     body: |
       `set -o noclobber` makes `>` refuse to replace a file that exists. When you do mean it, `>|` goes through.
 

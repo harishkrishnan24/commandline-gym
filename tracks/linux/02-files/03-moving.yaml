@@ -21,9 +21,9 @@ files:
     14 March: 61 percent
   /tmp/workshop/scripts/: null
 teach: |
-  You look for a command that renames a file. There is none. You use `mv`, the command that **moves** files. Why?
+  You want to rename a file. The command for that is `mv`, the same one that **moves** files. Why?
 
-  Because a file's name is not part of the file. It is an entry in a folder, which points to the data. To rename is to replace the entry by another in the same folder. To move is to do so in a different folder. Either way the data stays where it is on the disk, and only the entry changes.
+  Because a file's name is not part of the file. It is an entry in a folder, which points to the data. To rename is to replace the entry by another in the same folder. To move is to do so in a different folder. Either way, as long as you stay on the same disk, the data normally stays where it is and only the entry changes.
 
   `mv` reads its last argument as `cp` does. A folder means *put it in there*. Anything else is the new name. And like `cp`, it replaces an existing file without asking.
 steps:
@@ -75,13 +75,15 @@ more:
     title: When a move is a copy after all
     sources:
       - { title: rename(2), url: 'https://man7.org/linux/man-pages/man2/rename.2.html' }
-      - { title: 'mv, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+      - { title: 'mv, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html' }
     body: |
       An entry can only point to data in its own **filesystem**, which is usually one disk or one part of a disk. If you move a file to another one, such as a USB stick, there is no entry to change. So `mv` copies the data across and then removes the original.
 
       That explains something you may have noticed. Some moves finish at once, and others take minutes. It also tells you what happens if such a move is interrupted: the original is removed only after the copy has succeeded.
   - kind: pitfall
     title: Moving several files onto one name
+    sources:
+      - { title: 'mv, GNU coreutils manual', url: 'https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html' }
     body: |
       `mv a.txt b.txt` does not move two files. It renames `a.txt` to `b.txt`, and the old `b.txt` is lost. The slip comes from forgetting the folder at the end.
 

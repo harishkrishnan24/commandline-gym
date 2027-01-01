@@ -80,7 +80,7 @@ steps:
     keys: cd /tmp/workshop<CR>ls -a<CR>cat .read-me-first<CR>cp -r /tmp/workshop /tmp/workshop-copy<CR>
     hint: Show hidden names, print the file, and then copy the whole folder, not the things in it one by one. A star would miss the hidden file. Do not create the destination first, or the copy will end up inside it.
     why: >-
-      You copied the folder itself, so the hidden file came along. From now on every mistake can be undone. That changes how boldly you can work.
+      You copied the folder itself, so the hidden file came along. From now on, anything of Wren's that you lose here can be fetched back. That changes how boldly you can work.
     goal: { files: { /tmp/workshop-copy/.read-me-first: true, /tmp/workshop-copy/backup.log: true, /tmp/workshop-copy/scan-3.tmp: true, /tmp/workshop-copy/misc/note-4.txt: true } }
   - say: In `/tmp/workshop`, put every `.log` file into a folder `logs` and every `.sh` file into a folder `scripts`.
     keys: mkdir logs scripts notes<CR>mv *.log logs/<CR>mv *.sh scripts/<CR>
@@ -155,6 +155,7 @@ more:
     title: Why /tmp forgets
     sources:
       - { title: hier(7), url: 'https://man7.org/linux/man-pages/man7/hier.7.html' }
+      - { title: 'systemd, Using /tmp/ and /var/tmp/ Safely', url: 'https://systemd.io/TEMPORARY_DIRECTORIES/' }
     body: |
       `/tmp` is for files that matter only for a while. The rule is that anything in it may be deleted without notice, by a regular cleaning job or when the machine starts. How often that happens depends on the system.
 
@@ -162,6 +163,6 @@ more:
   - kind: expert
     title: The order you worked in
     body: |
-      Look at what you did: copy, sort, rescue the exceptions, remove, record, move, check. Experienced people work in that order with databases and whole servers too, and the reason is always the same. **The step that cannot be undone comes as late as possible**, after everything worth keeping is out of its way.
+      Look at what you did: copy, sort, rescue the exceptions, remove, record, move, check. The same order serves for databases and whole servers too, and for the same reason. **The step that cannot be undone comes as late as possible**, after everything worth keeping is out of its way.
 
       Some go one step further and never remove anything during a clean-up. They move it into a folder called `to-delete`, with a date, and empty that a month later. Disk space is cheap compared with regret.

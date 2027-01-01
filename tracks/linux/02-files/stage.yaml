@@ -2,5 +2,5 @@ region: tmp
 title: Working with files
 summary: Make, copy, move, remove and read files, name many at once with patterns, and save what commands tell you.
 story: >-
-  Wren did their real work in /tmp/workshop. It is an odd choice: most machines empty /tmp when they restart, and no backup ever covers it. Perhaps that was the point. The workshop is a mess, it may not survive the next restart, and somewhere in it is what Wren knew about the nights the backup went quiet.
+  Wren did their real work in /tmp/workshop. It is an odd choice: many machines empty /tmp when they restart, and the nightly backup does not cover it. Perhaps that was the point. The workshop is a mess, it may not survive the next restart, and somewhere in it is what Wren knew about the nights the backup went quiet.
 needs: [linux/01-home]
