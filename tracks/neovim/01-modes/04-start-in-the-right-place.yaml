@@ -1,0 +1,92 @@
+kind: lesson
+title: Start in the right place
+summary: Five more ways into Insert mode, so that you begin typing exactly where the text belongs.
+skills: [append, append-line-end, open-below, insert-line-start, open-above]
+start: { app: nvim, open: backup.sh, cursor: [3, 13] }
+files:
+  backup.sh: |
+    #!/bin/bash
+    # nightly copy, 02:00
+    SRC=/srv/data
+    DEST=/mnt/nightly
+    rsync -a "$SRC" "$DEST
+    echo "backup finished"
+teach: |
+  Here is a draft of Wren's backup script. It needs a few words in awkward places: after the end of a line, at the start, on a line that is not there yet.
+
+  You could walk to each place and press `i`. But Insert mode has several doors, and each one puts you somewhere useful:
+
+  - `i` before the cursor, `a` **after** it
+  - `I` at the start of the line, `A` at the **end**
+  - `o` on a new line **below**, `O` on a new line **above**
+
+  There is a pattern. The small letter acts near the cursor. The capital does the same kind of thing, but further out or the other way.
+
+  The mode is the same whichever door you take, and `Esc` always leads out.
+steps:
+  - say: "The cursor is on the last letter of `SRC=/srv/data`. Add a `/` after it: press `a`, type the slash, press `Esc`."
+    keys: a/<Esc>
+    hint: a stands for append. It starts after the character you are on.
+    why: >-
+      `i` cannot do this from here, because it starts **before** the cursor and there is no character further right to stand on. (The slash matters, by the way: it tells `rsync` to copy what is inside the folder, not the folder itself.)
+    goal: { buffer: '^SRC=/srv/data/$' }
+  - say: Two lines down, the command lacks its last quote. Press `A` to start at the end of the line, wherever you are in it, and type `"`.
+    keys: jjA"<Esc>
+    hint: Go down first. Then hold Shift for the capital.
+    why: >-
+      You did not have to travel along the line. You will use `A` a great deal, because code so often needs something at the end: a quote, a comma, a bracket.
+    goal: { buffer: '^rsync -a "\$SRC" "\$DEST"$' }
+  - say: 'Open a new line below this one with `o` and type `echo "exit code $?"`.'
+    keys: oecho "exit code $?"<Esc>
+    hint: A small o, then the text. You do not need Enter.
+    why: >-
+      `o` made the line and started Insert mode in one key, from the middle of the line above. In the shell, `$?` holds the exit code of the last command, so this line will tell the truth about `rsync`.
+    goal: { buffer: '^rsync.*"\necho "exit code \$\?"$' }
+  - say: 'The last line says "backup finished" even when the copy failed. Turn it into a comment: go there, press `I`, and type `# `.'
+    keys: jI# <Esc>
+    hint: One line down. The capital i starts in front of the text. End with a space.
+    why: >-
+      `I` goes to the first character that is not blank. On an indented line it starts after the indent, which is nearly always what you want.
+    goal: { buffer: '^# echo "backup finished"$' }
+  - say: Now add a line **above** the `rsync` line that says `# -a keeps times and permissions`.
+    keys: kkO# -a keeps times and permissions<Esc>
+    hint: Stand on the `rsync` line. The new line is above, so use the capital of the key you used for below.
+    why: >-
+      You could have gone up one more and opened a line below. Both are right. Choose the one that fits what you are thinking about, here "a note on this line".
+    goal: { buffer: '^# -a keeps times and permissions\nrsync' }
+  - say: Give the script a log. Under the line that sets `DEST`, add `LOG=/var/log/backup.log`.
+    keys: koLOG=/var/log/backup.log<Esc>
+    hint: Go to the DEST line. Then make a new line under it.
+    why: >-
+      Did you first look for the end of the line and press Enter? Most people do. Once you think "a new line below", it is a single key.
+    goal: { buffer: '^DEST=/mnt/nightly\nLOG=/var/log/backup.log$' }
+  - say: That was a rehearsal. You have not read enough to change Wren's script yet. Leave, and throw away everything you did.
+    recall: [quit-force]
+    keys: ":q!<CR>"
+    hint: The plain way out will refuse. Tell it that you are sure.
+    why: >-
+      The file on disk is as Wren left it. That makes an editor a safe place to think: try something, look at it, and walk away.
+    goal: { app: shell, files: { backup.sh: { matches: '"\$DEST\necho' } } }
+more:
+  - kind: theory
+    title: A door is a motion plus a mode
+    body: |
+      `A` is the same as going to the end of the line and pressing `a`. `I` is the same as going to the first character and pressing `i`. Vi packs a movement and a change of mode into one key, because people need the pair all the time.
+
+      You will see this idea again. Common pairs get a key of their own, and the long way still works when you forget.
+  - kind: pitfall
+    title: Walking while you are in Insert mode
+    body: |
+      Many people press `i`, notice they are in the wrong place, and use the arrow keys to get to the right one. It works, but it keeps you in the mode where the strong motions are missing. It also splits what you type into separate steps for undo.
+
+      When you notice it, press `Esc` and choose the right door.
+    sources:
+      - { title: "Neovim manual: cursor keys in Insert mode", url: "https://neovim.io/doc/user/insert/#ins-special-special" }
+  - kind: expert
+    title: What o does beside a comment
+    body: |
+      In many file types, Neovim helps with comments. If you press `o` on a comment line in a shell script, the new line starts with `#` already. That is useful when you write a long comment and surprising when you do not.
+
+      If the new line should be code, open it from a neighbouring code line, or delete the `# ` with Backspace. The setting behind it is called `formatoptions`, and the letter `o` in it controls this.
+    sources:
+      - { title: "Neovim manual: fo-table", url: "https://neovim.io/doc/user/change/#fo-table" }

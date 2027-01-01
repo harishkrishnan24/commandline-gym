@@ -1,0 +1,64 @@
+# Stage 1: modes
+- { id: nvim, keys: nvim file, kind: shell, name: Open a file, about: "Started from the shell with a file name, it reads that file into memory and shows you the copy." }
+- { id: quit, keys: ":q", kind: ex, name: Quit, about: "Closes the window, and with it Neovim if it was the last one, but refuses while you have changes that are not saved." }
+- { id: quit-force, keys: ":q!", kind: ex, name: Quit and throw away, about: "Leaves without saving, so the file on disk stays as it was at the last write." }
+- { id: move-left, keys: h, kind: motion, name: Left, about: "Moves one character left and stops at the start of the line." }
+- { id: move-down, keys: j, kind: motion, name: Down, about: "Moves one line down and tries to keep the column you were in." }
+- { id: move-up, keys: k, kind: motion, name: Up, about: "Moves one line up and tries to keep the column you were in." }
+- { id: move-right, keys: l, kind: motion, name: Right, about: "Moves one character right and stops on the last character of the line." }
+- { id: insert, keys: i, kind: mode, name: Insert, about: "Starts Insert mode in front of the character under the cursor." }
+- { id: esc, keys: <Esc>, kind: mode, name: Back to Normal, about: "Ends Insert mode, or drops a half-typed command, and leaves you in Normal mode." }
+- { id: append, keys: a, kind: mode, name: Append, about: "Starts Insert mode just after the character under the cursor, so it can add text past the last one on a line." }
+- { id: insert-line-start, keys: I, kind: mode, name: Insert at line start, about: "Starts Insert mode in front of the first character of the line that is not blank, so the indent stays." }
+- { id: append-line-end, keys: A, kind: mode, name: Append at line end, about: "Starts Insert mode after the last character of the line, wherever in the line you were." }
+- { id: open-below, keys: o, kind: mode, name: Open a line below, about: "Makes a new line under the current one and starts Insert mode on it." }
+- { id: open-above, keys: O, kind: mode, name: Open a line above, about: "Makes a new line over the current one and starts Insert mode on it." }
+- { id: delete-char, keys: x, kind: action, name: Delete a character, about: "Deletes the character under the cursor and stays in Normal mode." }
+- { id: replace-char, keys: r, kind: action, name: Replace a character, about: "Puts the next key you press in place of the character under the cursor and stays in Normal mode." }
+- { id: join-lines, keys: J, kind: action, name: Join lines, about: "Pulls the next line up onto the end of this one, drops its indent and normally puts a space between them." }
+- { id: toggle-case, keys: "~", kind: action, name: Switch case, about: "Turns a capital into a small letter or the other way round, then moves one character right." }
+- { id: undo, keys: u, kind: action, name: Undo, about: "Takes back the latest change, and the one before it if you press it again." }
+- { id: redo, keys: <C-r>, kind: action, name: Redo, about: "Puts back the change you last undid, as long as you have not made a new one since." }
+- { id: write, keys: ":w", kind: ex, name: Write, about: "Saves the text in memory to the file on disk and keeps you in the editor." }
+- { id: write-as, keys: ":w name", kind: ex, name: Write a copy, about: "Saves the text under another name while you go on editing the original file." }
+- { id: write-quit, keys: ":wq", kind: ex, name: Write and quit, about: "Saves the file, even if nothing changed, and then quits." }
+- { id: exit-save, keys: ":x", kind: ex, name: Save if needed and quit, about: "Saves only if there is something to save, and then quits." }
+- { id: exit-save-keys, keys: ZZ, kind: action, name: Save and leave at once, about: "Does the same as :x from Normal mode, without the command line." }
+
+# Stage 2: motions
+- { id: word-forward, keys: w, kind: motion, name: Next word, about: "Moves to the start of the next word, where a run of letters, digits and underscores is one word and a run of punctuation is another." }
+- { id: word-back, keys: b, kind: motion, name: Back a word, about: "Moves back to the start of this word, or of the one before if you are already there." }
+- { id: word-end, keys: e, kind: motion, name: End of word, about: "Moves forward to the last character of a word, which is where you want to be to add to it." }
+- { id: word-end-back, keys: ge, kind: motion, name: Back to a word end, about: "Moves back to the last character of the word before this one." }
+- { id: bigword-forward, keys: W, kind: motion, name: Next WORD, about: "Like w, but only blanks separate WORDs, so a whole path or URL is a single hop." }
+- { id: bigword-back, keys: B, kind: motion, name: Back a WORD, about: "Like b, but stops only after blanks, so it returns to the start of a whole path." }
+- { id: bigword-end, keys: E, kind: motion, name: End of WORD, about: "Like e, but runs to the last character before a blank or the end of the line." }
+- { id: line-start, keys: "0", kind: motion, name: First column, about: "Moves to column one, even if there is only indent there." }
+- { id: line-first-char, keys: "^", kind: motion, name: First text on the line, about: "Moves to the first character of the line that is not blank, just after the indent." }
+- { id: line-end, keys: "$", kind: motion, name: End of line, about: "Moves to the very last character of the line, blanks included." }
+- { id: line-last-char, keys: g_, kind: motion, name: Last text on the line, about: "Moves to the last character of the line that is not blank, skipping any spaces left at the end." }
+- { id: file-top, keys: gg, kind: motion, name: Top of the file, about: "Jumps to line one, or to line n if you type a number first." }
+- { id: file-bottom, keys: G, kind: motion, name: Bottom of the file, about: "Jumps to the last line when it is given no number." }
+- { id: goto-line, keys: "{n}G", kind: motion, name: Go to line n, about: "Jumps to the line with that number, because the count before G is an address and not a distance." }
+- { id: goto-line-ex, keys: ":{n}", kind: ex, name: "Go to line n, as a command", about: "An Ex command that is only a line number moves the cursor to that line." }
+- { id: half-page-down, keys: <C-d>, kind: motion, name: Half a screen down, about: "Scrolls down by half the height of the window and takes the cursor along, so half of what you were reading stays in view." }
+- { id: half-page-up, keys: <C-u>, kind: motion, name: Half a screen up, about: "Scrolls up by half the height of the window and takes the cursor along." }
+- { id: count, keys: "{n}", kind: count, name: Count, about: "A number typed before a motion or an action repeats it that many times." }
+- { id: find-char, keys: "f{c}", kind: motion, name: Find a character, about: "Moves right along the line onto the next place where that character stands." }
+- { id: till-char, keys: "t{c}", kind: motion, name: Up to a character, about: "Moves right along the line and stops one place before the character." }
+- { id: find-char-back, keys: "F{c}", kind: motion, name: Find a character to the left, about: "Moves left along the line onto the nearest place where that character stands." }
+- { id: till-char-back, keys: "T{c}", kind: motion, name: Back to just after a character, about: "Moves left along the line and stops one place after the character." }
+- { id: find-repeat, keys: ";", kind: motion, name: Same find again, about: "Repeats your last f, t, F or T with the same character in the same direction." }
+- { id: find-reverse, keys: ",", kind: motion, name: Same find the other way, about: "Repeats your last f, t, F or T in the opposite direction, for when you went too far." }
+- { id: search-forward, keys: "/text", kind: search, name: Search forward, about: "Jumps to the next place in the file where the text matches, and Enter ends the pattern." }
+- { id: search-backward, keys: "?text", kind: search, name: Search backward, about: "Jumps to the nearest match before the cursor." }
+- { id: search-next, keys: n, kind: motion, name: Next match, about: "Repeats the last search in the direction that search was going." }
+- { id: search-previous, keys: N, kind: motion, name: Previous match, about: "Repeats the last search in the opposite direction." }
+- { id: search-word, keys: "*", kind: motion, name: Next use of this word, about: "Searches forward for the whole word under the cursor without your typing it." }
+- { id: search-word-back, keys: "#", kind: motion, name: Previous use of this word, about: "Searches backward for the whole word under the cursor." }
+- { id: match-pair, keys: "%", kind: motion, name: Matching bracket, about: "Jumps between a bracket and its partner; from elsewhere on the line it first takes the next bracket to the right." }
+- { id: paragraph-forward, keys: "}", kind: motion, name: Next blank line, about: "Moves to the empty line after the current block of text, or to the end of the file if there is none." }
+- { id: paragraph-back, keys: "{", kind: motion, name: Previous blank line, about: "Moves to the empty line before the current block of text, or to the top of the file if there is none." }
+- { id: screen-top, keys: H, kind: motion, name: Top of the window, about: "Moves to the first line you can see; the file does not scroll." }
+- { id: screen-middle, keys: M, kind: motion, name: Middle of the window, about: "Moves to the middle line of those you can see." }
+- { id: screen-bottom, keys: L, kind: motion, name: Bottom of the window, about: "Moves to the last line you can see." }

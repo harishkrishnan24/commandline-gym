@@ -1,0 +1,113 @@
+kind: lesson
+title: Undo and redo
+summary: Take changes back and put them forward again, and learn what Neovim counts as one change.
+skills: [undo, redo]
+start: { app: nvim, open: limits.conf, cursor: [2, 1] }
+files:
+  limits.conf: |
+    # limits I tested, all in one week
+    max_users = 200
+    max_files = 4096
+    timeout   = 30
+
+    # Do not trust the defaults. - Wren
+teach: |
+  Good editing needs courage, and courage comes from knowing that you can go back.
+
+  - `u` takes back the latest change
+  - `Ctrl-r` puts it forward again
+
+  Press `u` several times and you walk back through your changes, one at a time.
+
+  But what is **one** change? Not one key. It is one complete command. An `x` is a change. And a whole visit to Insert mode, from going in to `Esc`, is **one** change, whether you typed a letter or ten lines.
+
+  That gives you control. If you press `Esc` at natural pauses, each undo takes back one thought. If you type for ten minutes without it, one `u` can wipe out ten minutes.
+
+  Moving the cursor is not a change, so undo ignores it.
+steps:
+  - say: Someone asked for more room. Make line 2 read `max_users = 2000`.
+    recall: [append-line-end]
+    keys: A0<Esc>
+    hint: The zero belongs at the end of the line. You do not have to walk there.
+    why: >-
+      One visit to Insert mode, one change. Now you have something to take back.
+    goal: { buffer: '^max_users = 2000$' }
+  - say: Wren tested 200 and wrote it down. Take your change back with `u`.
+    keys: u
+    hint: A small u, in Normal mode.
+    why: >-
+      The bottom line tells you what happened and how long ago the change was made.
+    goal: { buffer: '^max_users = 200$' }
+  - say: On second thoughts, 2000 was right. Hold Ctrl and press `r` to redo.
+    keys: <C-r>
+    hint: Ctrl, because a plain r already means replace.
+    why: >-
+      Undo and redo let you compare. Going back and forth between two versions is a good way to see what a change really did.
+    goal: { buffer: '^max_users = 2000$' }
+  - say: 'Open a line below and type two settings in one visit: `idle_max = 60`, Enter, `retries = 3`. Then `Esc`.'
+    keys: oidle_max = 60<CR>retries = 3<Esc>
+    hint: The key that opens a line below puts you in Insert mode. Inside it, Enter makes a new line.
+    why: >-
+      That was some thirty keys. How many changes was it? The next step tells you.
+    goal: { buffer: '^max_users = 2000\nidle_max = 60\nretries = 3$' }
+  - say: Take it back, and count how many presses you need.
+    keys: u
+    hint: Try one.
+    why: >-
+      One. Both lines vanished together, because they came from a single visit. If you had pressed `Esc` in between, they would have been two changes.
+    goal: { buffer: '^max_users = 2000\nmax_files = 4096$' }
+  - say: Go back until the file is as Wren left it.
+    keys: u
+    hint: There is one change left, your first one.
+    why: >-
+      Press it once more and Neovim says `Already at oldest change`. You cannot fall off the end, so you never need to count.
+    goal: { buffer: '^max_users = 200\nmax_files = 4096$' }
+  - say: You settle on a middle way. Make line 2 read `max_users = 300`, without entering Insert mode.
+    recall: [replace-char]
+    keys: hhr3
+    hint: Only one character is different. Stand on it and put another in its place.
+    why: >-
+      Now try `Ctrl-r` and it answers `Already at newest change`. You undid 2000 and then did something else, so redo no longer leads there. Is 2000 lost? No. Read the theory below.
+    goal: { buffer: '^max_users = 300$' }
+more:
+  - kind: theory
+    title: Undo is a tree
+    body: |
+      In many programs, a new change after an undo destroys what you had undone. Neovim keeps it:
+
+      ```
+      200 ──┬── 2000 ── 2000 and two settings
+            └── 300   (you are here)
+      ```
+
+      When you went back to 200 and typed something new, a second branch grew. `u` and `Ctrl-r` walk up and down the branch you are on. `g-` and `g+` walk through **every state in the order of time**, across branches. So `g-` would take you back to text that redo cannot reach.
+
+      You will not need it often. But it means that work is not lost just because you undid it and then typed something else. Neovim remembers the last 1000 changes unless you set another limit.
+    sources:
+      - { title: "Neovim manual: undo branches", url: "https://neovim.io/doc/user/undo/#undo-branches" }
+  - kind: history
+    title: When undo undid itself
+    body: |
+      The original `vi` remembered a single change. Its introduction invites you to press `u` twice and see that the second press undoes the first one. So the same key was undo and redo, and it reached no further back than that one change.
+
+      Bram Moolenaar began Vim because he wanted something like `vi` on his Amiga computer. He took an existing clone and improved it, and names undo with several levels as one of the features he added along the way.
+    sources:
+      - { title: "Joy and Horton: An Introduction to Display Editing with Vi, section 3.5", url: "https://docs-archive.freebsd.org/44doc/usd/12.vi/paper-3.html" }
+      - { title: "Bram Moolenaar: Vim, an open-source text editor", url: "https://www.free-soft.org/FSM/english/issue01/vim.html" }
+  - kind: pitfall
+    title: Ctrl-Z and capital U
+    body: |
+      In most programs `Ctrl-Z` is undo. Here, in a terminal, it suspends Neovim and drops you at the shell prompt. Nothing is lost. Type `fg` and press Enter to come back.
+
+      The other trap is `U`. It takes back all the latest changes **on one line**, and it counts as a new change itself. If something odd happens after you pressed it, press `u`.
+    sources:
+      - { title: "Neovim manual: undo commands", url: "https://neovim.io/doc/user/undo/" }
+  - kind: expert
+    title: Travel by time
+    body: |
+      `:earlier 10m` takes the text back to how it was about ten minutes ago, and `:later 10m` goes forward again. If you have changes that are not saved, `:earlier 1f` goes back to the text as you last saved it.
+
+      Undo normally ends when you close the file. With the option `undofile` switched on, Neovim stores the history on disk and has it ready when you open the file the next day. It is off unless you ask for it.
+    sources:
+      - { title: "Neovim manual: :earlier", url: "https://neovim.io/doc/user/undo/#%3Aearlier" }
+      - { title: "Neovim manual: undofile", url: "https://neovim.io/doc/user/options/#'undofile'" }

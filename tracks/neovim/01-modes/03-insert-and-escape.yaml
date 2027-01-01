@@ -1,0 +1,93 @@
+kind: lesson
+title: Insert and escape
+summary: Type text with i, come back with Esc, and see why Normal mode is the place to rest.
+skills: [insert, esc]
+start: { app: nvim, open: state.txt, cursor: [1, 1] }
+files:
+  state.txt: |
+    gym: notes for whoever is next
+    state: limping
+    backup: since the 12th
+    owner: Wren
+teach: |
+  If every letter is a command, how do you write a word? You switch modes.
+
+  Press `i` and you are in **Insert mode**. Now keys type text, as in any other program. Press `Esc` and you are back in **Normal mode**, where keys are commands.
+
+  This is the central idea of the editor. One keyboard does two jobs, and the mode decides which. The bottom line tells you: it says `-- INSERT --` while you are typing.
+
+  Think of writing by hand. You put the pen down on the paper, write, and lift it again. Most of the time the pen is **up**, because you are reading, looking or thinking. Insert mode is the pen on the paper. Normal mode is where you rest.
+
+  So work in short visits: go in, type, press `Esc`.
+steps:
+  - say: Press `i` and look at the bottom line.
+    keys: i
+    hint: One key. No Enter.
+    why: >-
+      Nothing in the text changed, but every key now means something else. In many terminals the cursor changes too, from a block to a thin line, because text goes in between characters.
+    goal: { mode: i }
+  - say: Type `Server ` with a space after it, then press `Esc`.
+    keys: Server <Esc>
+    hint: Capital S. Do not forget the space. Then the key at the top left of most keyboards.
+    why: >-
+      The text went in front of the character that the cursor was on. That is what `i` means: insert **before**.
+    goal: { buffer: '^Server gym: notes' }
+  - say: Line 3 lacks a word. Get ready to add it, by putting the cursor on the `s` of `since`.
+    recall: [move-down, move-right]
+    keys: jjll
+    hint: You are in Normal mode, so the four home row keys move you again.
+    why: >-
+      A moment ago those keys would have typed `jjll` into the letter. The same keys, another mode.
+    goal: { cursor: "backup: |since" }
+  - say: 'Make line 3 read `backup: silent since the 12th`.'
+    keys: isilent <Esc>
+    hint: You are standing exactly where the new word goes in front. Give it a space of its own.
+    why: >-
+      In, type, out. That is one complete edit. If you mistype while you are in there, Backspace works as usual.
+    goal: { buffer: '^backup: silent since the 12th$' }
+  - say: 'Make line 2 read `state: still limping`.'
+    recall: [move-up, move-left]
+    keys: khhhhhhistill <Esc>
+    hint: First travel to the `l` of `limping`. Only then start typing.
+    why: >-
+      Move in Normal mode, type in Insert mode. Keeping the two apart feels slow for a day or two. Soon the stronger motions will make the first part almost free.
+    goal: { buffer: '^state: still limping$' }
+  - say: Press `i`, then `Esc`, without typing anything. Watch the cursor.
+    keys: i<Esc>
+    hint: Two keys.
+    why: >-
+      It moved one place left. In Insert mode you were between two characters. Normal mode needs a character to stand on, so `Esc` steps back onto the one before. It always does this, except in the first column, where there is nowhere to go.
+    goal: { cursor: "stil|l" }
+more:
+  - kind: theory
+    title: Why have modes at all?
+    body: |
+      Most editors have one mode, so every command needs an extra key: Ctrl, Alt, Shift, or several at once. There are only so many of those, and they twist your hand.
+
+      With modes, Normal mode can use the whole keyboard for commands, one key each. Many commands can then be combined, because each one is short. That is the trade: you have to know which mode you are in, and in return you get a small language for editing.
+
+      The price is real. Everyone types a command into their text now and then. The cure is a habit: press `Esc` when you stop typing, not when you need the next command. Then you always know where you are.
+  - kind: history
+    title: Why Esc seems so far away
+    photo: adm3a
+    body: |
+      On today's keyboards `Esc` is a long stretch for such a frequent key. On the ADM-3A terminal it was not. Its keyboard has `Esc` directly left of `Q`, where you now find `Tab`. That was the terminal whose arrow markings explain `h`, `j`, `k` and `l`.
+
+      The early introduction to `vi` tells readers to find the key near the upper left corner. It also calls it a fairly harmless key, one you can press whenever you are not sure what is going on. That advice still holds.
+    sources:
+      - { title: "ADM-3A Operator's Manual (1979), figure 3-1", url: "https://vt100.net/lsi/adm3a-om.pdf" }
+      - { title: "Joy and Horton: An Introduction to Display Editing with Vi, section 1.6", url: "https://docs-archive.freebsd.org/44doc/usd/12.vi/paper-1.html" }
+  - kind: pitfall
+    title: Typing into Normal mode
+    body: |
+      If you start typing a sentence without pressing `i`, each letter runs as a command. Some of them move, some delete, and an `i` or `a` somewhere in the sentence finally starts Insert mode. The result looks like chaos.
+
+      Do not try to repair it by hand. Press `Esc`. If you have nothing to lose, leave with `:q!` and start again. Lesson 6 shows how to take back changes one by one.
+  - kind: expert
+    title: Easier ways to press Esc
+    body: |
+      `Ctrl-[` does exactly the same as `Esc`, and it needs no stretch. It works in Neovim without any setup.
+
+      Many people go further and turn Caps Lock into `Esc` or `Ctrl` in the settings of their operating system. Few other changes pay back as quickly.
+    sources:
+      - { title: "Neovim manual: ending Insert mode", url: "https://neovim.io/doc/user/insert/#i_CTRL-%5B" }

@@ -1,0 +1,99 @@
+kind: lesson
+title: Small repairs
+summary: Fix single characters and broken lines without ever leaving Normal mode.
+skills: [delete-char, replace-char, toggle-case, join-lines]
+start: { app: nvim, open: trusted.txt, cursor: [2, 21] }
+files:
+  trusted.txt: |
+    # Hosts I still trust. - Wren
+    heron  10.0.0.5  webb
+    stork  10.0.0.6  mai1
+    egret  10.0.0.7  Backup
+    crane  10.0.0.8  spare,
+           do not wake before March
+    robin  10.0.0.9  printtt
+    eagle  10.0.0.l0 lab
+teach: |
+  Wren typed this list in a hurry. Nearly every line has one small thing wrong with it: a letter too many, a wrong one, a capital.
+
+  You could enter Insert mode for each, but a one-character repair does not need a visit. Normal mode has keys that **do** something and leave you where you were:
+
+  - `x` deletes the character under the cursor
+  - `r` replaces it with the next key you press
+  - `~` switches it between capital and small
+  - `J` joins the next line onto this one
+
+  Each of these is a complete edit. There is no mode to enter and no `Esc` to forget. That also makes them easy to repeat, and later to count.
+
+  So the work is mostly in getting there. Look at the line, move, press one key.
+steps:
+  - say: The cursor is on a letter too many, in `webb`. Delete it with `x`.
+    keys: x
+    hint: Think of crossing something out.
+    why: >-
+      The letter is gone and you are still in Normal mode. Because it was the last character, the cursor stepped back onto the one before.
+    goal: { buffer: '^heron  10\.0\.0\.5  web$' }
+  - say: On the next line, `mai1` ends in the digit 1. Put the cursor on it and replace it with the letter `l`, using `r` and then `l`.
+    keys: jlrl
+    hint: Down, one to the right, then r followed by the right letter.
+    why: >-
+      `r` waits for exactly one key and puts it in. The `l` after `r` was text, not a movement. A command can take the next key as its own.
+    goal: { buffer: '^stork  10\.0\.0\.6  mail$' }
+  - say: All the other roles are in small letters. Fix the capital in `Backup` with `~`.
+    keys: jhhh~
+    hint: Get onto the B. The tilde needs Shift on many keyboards.
+    why: >-
+      `~` switched the letter and moved one place right. So pressing it again and again runs along a word. Useful when a whole name is in the wrong case.
+    goal: { buffer: '^egret  10\.0\.0\.7  backup$' }
+  - say: The note about `crane` is broken over two lines. Stand on its first line and join the next one to it with `J`.
+    keys: jJ
+    hint: One line down. Then a capital J.
+    why: >-
+      It removed the line break **and** the indent, and put one space in between. That is what makes `J` better than deleting the break yourself.
+    goal: { buffer: '^crane  10\.0\.0\.8  spare, do not wake before March$' }
+  - say: The role of `robin` should be `print`.
+    keys: jxx
+    hint: Two letters too many, at the end of the line.
+    why: >-
+      At the end of a line, `x` deletes backwards in effect, because the cursor has to step back onto something each time.
+    goal: { buffer: '^robin  10\.0\.0\.9  print$' }
+  - say: The address of `eagle` contains a small letter L where the digit 1 should be. Repair it.
+    keys: jhhhhhr1
+    hint: It is in the last part of the address, just before the zero. You need one replacement, not a deletion and an insertion.
+    why: >-
+      Two characters that look alike are a classic way to lose an afternoon. In a font made for code you can tell them apart. Look closely at `l` and `1`.
+    goal: { buffer: '^eagle  10\.0\.0\.10 lab$' }
+  - say: "`eagle` is now yours to look after. Make its line end in `lab, mine`."
+    recall: [append-line-end]
+    keys: A, mine<Esc>
+    hint: There is a door into Insert mode that opens at the end of the line, wherever you stand.
+    why: >-
+      For more than one or two characters a visit to Insert mode is right. For one character it is not. Choosing between them soon takes no thought.
+    goal: { buffer: '^eagle  10\.0\.0\.10 lab, mine$' }
+more:
+  - kind: theory
+    title: Commands that take a key
+    body: |
+      `x`, `~` and `J` are finished as soon as you press them. `r` is not: it needs one more key before it knows what to do. Until then Neovim waits, and the bottom right of the screen shows the half-typed command.
+
+      Many commands work like this, and it is the beginning of a grammar. In the next stage you will meet `f`, which also takes one key. After that come commands that take a whole **motion** as their second part.
+
+      Changed your mind after `r`? Press `Esc` and nothing happens.
+  - kind: pitfall
+    title: J when you meant j
+    body: |
+      With Shift or Caps Lock down, going down three lines becomes joining them together. If several lines suddenly collapse into one, that is the reason. The next lesson has the cure.
+
+      `J` also adds its space where you may not want one, for example inside a long URL that was split. `gJ` joins without adding or removing any spaces.
+    sources:
+      - { title: "Neovim manual: joining lines", url: "https://neovim.io/doc/user/change/#J" }
+  - kind: expert
+    title: Swap two letters
+    body: |
+      You typed `teh`. Put the cursor on the `e` and press `xp`. The `x` deletes the letter but keeps it, and `p` puts it back after the cursor. Now it says `the`.
+
+      It works because deleted text is not thrown away at once. There is a whole system behind that, called registers, and a later stage is about it.
+
+      For a longer stretch, `R` starts **Replace mode**: everything you type overwrites what is there, until you press `Esc`.
+    sources:
+      - { title: "Neovim manual: Replace mode", url: "https://neovim.io/doc/user/insert/#Replace-mode" }

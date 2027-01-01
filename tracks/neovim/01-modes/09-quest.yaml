@@ -1,0 +1,119 @@
+kind: quest
+title: The half-finished config
+summary: Repair the editor settings that Wren left behind, one small fault at a time, and keep the original safe.
+skills: [nvim, write-as, move-down, append-line-end, insert-line-start, open-below, delete-char, toggle-case, esc, exit-save]
+start: { app: shell, cwd: "~" }
+files:
+  .config/nvim/init.lua: |
+    -- Wren's editor settings, half finished
+    vim.o.number = tru
+    vim.o.expandtab = true,
+    vim.o.shiftwidth = 22
+    vim.g.mapleader = ',
+    Vim.o.wrap = false
+
+    -- Small steps. Check each one.
+programs:
+  check-config:
+    about: |
+      Usage: check-config
+      Reads ~/.config/nvim/init.lua and prints what is wrong with it.
+    cases:
+      - file: .config/nvim/init.lua
+        matches: "(?=[\\s\\S]*vim\\.o\\.undofile = true\\n)[\\s\\S]*number = true\\n[\\s\\S]*expandtab = true\\n[\\s\\S]*shiftwidth = 2\\n[\\s\\S]*mapleader = ','\\n[\\s\\S]*vim\\.o\\.wrap = false\\n"
+        out: "init.lua: no complaints"
+      - file: .config/nvim/init.lua
+        matches: "number = tru\\n[\\s\\S]*true,\\n[\\s\\S]*= 22\\n[\\s\\S]*= ',\\n[\\s\\S]*Vim\\."
+        out: |
+          line 2: number should be true
+          line 3: comma at the end
+          line 4: shiftwidth of 22, should be 2
+          line 5: quote is not closed
+          line 6: Vim should be vim
+          undofile is not set
+        code: 1
+      - { file: .config/nvim/init.lua, matches: 'number = (?!true\n)', out: "line 2: number should be true", code: 1 }
+      - { file: .config/nvim/init.lua, matches: 'expandtab = (?!true\n)', out: "line 3: comma at the end, or true is misspelt", code: 1 }
+      - { file: .config/nvim/init.lua, matches: 'shiftwidth = (?!2\n)', out: "line 4: shiftwidth should be 2", code: 1 }
+      - { file: .config/nvim/init.lua, matches: "mapleader = (?!','\\n)", out: "line 5: the comma needs a quote on both sides", code: 1 }
+      - { file: .config/nvim/init.lua, matches: 'Vim\.o', out: "line 6: Vim should be vim", code: 1 }
+      - { file: .config/nvim/init.lua, matches: 'wrap = false\n(?![\s\S]*undofile = true)', out: "undofile is not set", code: 1 }
+      - { out: "init.lua: something else is wrong. Compare it with init.orig", code: 1 }
+teach: |
+  Neovim reads its settings from `~/.config/nvim/init.lua` when it starts. This one is Wren's. They were in the middle of it when they stopped, and as it stands Neovim could only report errors.
+
+  You do not need to know Lua, the language it is written in. Each line sets one option, and each fault is small: something missing, something extra, something in the wrong case.
+
+  Wren also left a small checker called `check-config`. Type its name in the shell, and it lists what is wrong. Use it before and after.
+
+  Nobody will tell you which key to press now. Each task says what should be true when you are done. Look, choose, act. Press `u` if it goes wrong.
+steps:
+  - say: Look before you repair. Run Wren's checker and read its complaints.
+    keys: check-config<CR>
+    hint: The teaching text gives its name. Type it at the prompt, like any other program.
+    why: >-
+      Six complaints, and each one tells you where to look. You will come back to this command at the end to see whether the list is empty.
+    goal: { ran: '^check-config', code: 1 }
+  - say: Open the settings file, `.config/nvim/init.lua` in your home folder.
+    keys: nvim .config/nvim/init.lua<CR>
+    hint: You are in your home folder, so the path can start with the dot.
+    why: >-
+      Most programs on Unix work like this: their settings are a text file, and any editor will do.
+    goal: { app: nvim, open: .config/nvim/init.lua }
+  - say: Before you touch anything, keep a copy of it as `init.orig` in your home folder.
+    keys: ":w init.orig<CR>"
+    hint: You can write the buffer under another name without leaving. The shell was in your home folder when you opened the file, so a bare name lands there.
+    why: >-
+      Now every repair is reversible, even after you save. People who look after servers do this without thinking.
+    goal: { files: { init.orig: { matches: 'number = tru\n' } } }
+  - say: Line 2 should turn line numbers on. The value must be `true`.
+    keys: jAe<Esc>
+    hint: One letter is missing at the end of the line.
+    goal: { buffer: '^vim\.o\.number = true$' }
+  - say: Line 3 must not end in a comma.
+    keys: jA<BS><Esc>
+    hint: You can go to the end of the line and take the character back while you are there. Walking to it also works.
+    goal: { buffer: '^vim\.o\.expandtab = true$' }
+  - say: Indenting by 22 spaces would be absurd. Line 4 should say 2.
+    keys: jx
+    hint: One character too many. Deleting one does not need Insert mode.
+    goal: { buffer: '^vim\.o\.shiftwidth = 2$' }
+  - say: "On line 5 the comma should have a quote on both sides: `','`."
+    keys: jA'<Esc>
+    hint: The closing quote is missing, and it belongs at the end of the line.
+    goal: { buffer: "^vim\\.g\\.mapleader = ','$" }
+  - say: Line 6 starts with a capital, but Lua cares about case. It should start with `vim`, like the others.
+    keys: jI<Esc>~
+    hint: Only one letter is in the wrong case, at the start of the line. Going into Insert mode there and straight out again is one way to travel.
+    why: >-
+      Any route is fine. `I` followed by `Esc` is a trick that people use until they know the motion for it, which comes in the next stage.
+    goal: { buffer: '^vim\.o\.wrap = false$' }
+  - say: 'Neovim forgets its undo history when it closes. Change that: add the setting `vim.o.undofile = true` on a line of its own.'
+    keys: ovim.o.undofile = true<Esc>
+    hint: Make a new line below the last setting and type it there.
+    why: >-
+      With this on, Neovim stores the undo history when you save and brings it back when you open the same file again.
+    goal: { buffer: '^vim\.o\.undofile = true$' }
+  - say: Save your work, return to the shell and run the checker again. It must have no complaints left.
+    keys: ":x<CR>check-config<CR>"
+    hint: There are several ways to save and leave at once. If the checker still complains, open the file again and look at the line it names.
+    why: >-
+      Saving is not the end of a repair. Seeing it work is. And the original is still next to you, in case you were wrong.
+    goal: { app: shell, ran: '^check-config', out: 'no complaints' }
+more:
+  - kind: theory
+    title: Settings that are a program
+    body: |
+      This file is not a list of values. It is a small program in Lua, and Neovim runs it each time it starts. `vim.o.number = true` is an assignment, like `x = 1` in any language.
+
+      That is why a missing quote is serious. Lua cannot even read a file with a syntax error in it, so **none** of the lines would take effect, not just the broken one.
+
+      You will write your own `init.lua` in a later stage.
+    sources:
+      - { title: "Neovim manual: Lua guide", url: "https://neovim.io/doc/user/lua-guide/" }
+  - kind: expert
+    title: How would you check it?
+    body: |
+      The honest test is to let Neovim read the file. `nvim --clean` starts **without** your settings, which is the way in when they are broken. Start `nvim` normally afterwards, and any error names the file and the line.
+    sources:
+      - { title: "Neovim manual: --clean", url: "https://neovim.io/doc/user/starting/#--clean" }

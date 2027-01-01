@@ -1,0 +1,101 @@
+kind: lesson
+title: Move from the home row
+summary: Move with h, j, k and l, and learn what the cursor does at the edges and on short lines.
+skills: [move-left, move-down, move-up, move-right]
+start: { app: nvim, open: hosts.txt, cursor: [1, 1] }
+files:
+  hosts.txt: |
+    host   state
+    heron  ok
+    stork  ok
+    egret  silent
+    crane  off
+
+    Silent is not the same as off.
+teach: |
+  In Normal mode the letters are free, because you are not typing text. So four of them move the cursor:
+
+  - `h` left
+  - `j` down
+  - `k` up
+  - `l` right
+
+  They sit side by side on the **home row**, the row where your fingers rest when you type. The arrow keys work too, but your hand has to leave, find them and come back, every time.
+
+  To remember them: `h` is the leftmost key and goes left, `l` is the rightmost and goes right. The letter `j` has a hook that hangs down.
+
+  The cursor sits **on** a character, never between two. That matters, because most commands act on the character under it.
+
+  These four are for the last few steps. Longer jumps come in the next stage.
+steps:
+  - say: Wren kept a list of other machines. Go down to `egret` by pressing `j` three times.
+    keys: jjj
+    hint: Your right index finger is already on the key.
+    why: >-
+      Each press moves one line. The numbers on the left show where you are.
+    goal: { cursor: "|egret" }
+  - say: Move right along the name with `l` until you are on its last letter, the `t`.
+    keys: llll
+    hint: Five letters, and you are on the first one.
+    why: >-
+      Four presses for five letters, because you were already standing on the first. The cursor covers a character. It is not a thin line between two.
+    goal: { cursor: "egre|t" }
+  - say: Go up one line with `k`. Watch the column.
+    keys: k
+    hint: The key next to j.
+    why: >-
+      You landed on the `k` of `stork`, in the same column as before. Moving up and down keeps your place from left to right.
+    goal: { cursor: "stor|k" }
+  - say: Go back to the start of the name with `h`.
+    keys: hhhh
+    hint: The leftmost of the four keys.
+    why: >-
+      If you press `h` again you stay where you are. `h` and `l` do not run over into the line above or below.
+    goal: { cursor: "|stork" }
+  - say: Put the cursor on the `o` of `off`, the state of `crane`.
+    keys: jjlllllll
+    hint: Two lines down. Then go right until you reach the word.
+    why: >-
+      That was a lot of tapping, and you felt it. When a trip needs more than a few presses there is a better motion for it, and you will learn those in the next stage.
+    goal: { cursor: "crane  |off" }
+  - say: Put the cursor on the last letter of `silent`, the state of `egret`.
+    keys: klllll
+    hint: Up once. The word starts right above you.
+    why: >-
+      You planned a route: first the line, then the column. Good habits start with looking at the target, not at your fingers.
+    goal: { cursor: "silen|t" }
+  - say: Press `j` three times and watch the cursor each time. Two of the lines on the way are too short.
+    keys: jjj
+    hint: Do not correct the column. Just press the key three times.
+    why: >-
+      On the short lines the cursor stood as far right as it could. On the long line it jumped back out to column 13. Neovim remembers the column you **want**, not only the one you have.
+    goal: { cursor: [7, 13] }
+more:
+  - kind: history
+    title: The keyboard with arrows on H, J, K and L
+    photo: adm3a-keys
+    body: |
+      The ADM-3A was a screen terminal from Lear Siegler. It had no separate arrow keys. Instead the arrows were printed on the H, J, K and L keys, and holding Ctrl with one of them moved the cursor.
+
+      The introduction to `vi` by Bill Joy and Mark Horton, written at Berkeley, tells readers that these letters move the cursor and points out that they are labelled with arrows on an ADM-3A. The terminal is a museum piece now. The keys are still the same.
+    sources:
+      - { title: "ADM-3A Operator's Manual (1979), pages 1-6 and 3-2", url: "https://vt100.net/lsi/adm3a-om.pdf" }
+      - { title: "Joy and Horton: An Introduction to Display Editing with Vi, section 1.5", url: "https://docs-archive.freebsd.org/44doc/usd/12.vi/paper-1.html" }
+  - kind: theory
+    title: Why not just use the mouse?
+    body: |
+      It is not about speed alone. A mouse click says "there", and only once. A key can be repeated, counted, recorded and combined with other keys. Every motion you learn from here on can later be joined to a command such as "delete" or "copy", and the mouse cannot take part in that.
+  - kind: pitfall
+    title: Caps Lock
+    body: |
+      With Caps Lock on, the same keys do other things. `J` joins two lines. `K` looks up the word under the cursor, usually in the manual pages. `H` and `L` jump to the top and bottom of the window.
+
+      If the editor suddenly behaves strangely, check Caps Lock before anything else. You will soon meet the key that takes back a change.
+    sources:
+      - { title: "Neovim manual: looking up the word under the cursor", url: "https://neovim.io/doc/user/various/#K" }
+  - kind: expert
+    title: A test for yourself
+    body: |
+      People who are fluent do not press `j` ten times in a row. They use these four keys to adjust by one or two, and something else for distance.
+
+      If you notice that you are holding a key down, take it as a signal. Ask what you are aiming at, and whether it has a name: a line, a word, a bracket, a piece of text you could search for.

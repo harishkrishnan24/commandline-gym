@@ -1,0 +1,116 @@
+kind: lesson
+title: Open and leave
+summary: Open a file, get out again, and see what Neovim does when you try to leave with unsaved changes.
+skills: [nvim, quit, quit-force]
+start: { app: shell, cwd: "~" }
+files:
+  handover.txt: |
+    Handover
+    ========
+    This server is called gym. It is yours now.
+
+    Most of what I know is in plain text files like this one.
+    Read them before you trust anything, this one included.
+    Change one thing at a time.
+
+    Wren
+teach: |
+  Wren left you a letter. Before you change anything, learn the two things every beginner needs: how to get in, and how to get out.
+
+  You open a file by naming it:
+
+  `nvim handover.txt`
+
+  Neovim reads the file into memory and shows you that copy. The copy is called a **buffer**. Until you save, the file on disk does not change, whatever you do on the screen.
+
+  You start in **Normal mode**. Here keys are commands, not text. Press `:` and the cursor drops to the bottom line, where you can type a longer command and press Enter.
+
+  - `:q` quits
+  - `:q!` quits and throws your changes away
+
+  The `!` means "yes, I am sure".
+steps:
+  - say: Open Wren's letter. Type `nvim handover.txt` and press Enter.
+    keys: nvim handover.txt<CR>
+    hint: The program first, then a space, then the name of the file.
+    why: >-
+      Look at the bottom of the screen. Neovim took over the whole window, and the shell is waiting behind it.
+    goal: { app: nvim, open: handover.txt }
+  - say: You have read it. Leave with `:q` and Enter.
+    keys: ":q<CR>"
+    hint: The colon takes you to the bottom line. Then q, then Enter.
+    why: >-
+      You changed nothing, so Neovim let you go without a question. Anything that starts with `:` waits for Enter, so you can read it before it runs.
+    goal: { app: shell }
+  - say: Now a small accident. Open the letter again and press `x` once. It deletes the character under the cursor.
+    keys: nvim handover.txt<CR>x
+    hint: Open it exactly as before. Then press one key, and no Enter.
+    why: >-
+      You meant nothing by it, but the H is gone. In Normal mode nearly every key does something, which is why a stray key can change your text.
+    goal: { open: handover.txt, buffer: '^andover$' }
+  - say: Try to leave with `:q`. Read what Neovim says. Then leave with `:q!` and lose the accident.
+    keys: ":q<CR>:q!<CR>"
+    hint: The second command is the first one with an exclamation mark at the end.
+    why: >-
+      `E37: No write since last change` is not a fault. It is Neovim protecting your work. If it also asks you to press Enter, you may, or you simply type the next command. The `!` is how you tell it that you know and want to go on.
+    goal: { app: shell, files: { handover.txt: { matches: '^Handover$' } } }
+  - say: Did the accident reach the disk? Open the letter once more and look at the first word.
+    keys: nvim handover.txt<CR>
+    hint: Same command as the first time.
+    why: >-
+      The H is back. In truth it never left: you damaged the buffer, and `:q!` threw the buffer away. Only saving touches the file.
+    goal: { open: handover.txt, buffer: '^Handover$' }
+  - say: Leave. Then open `questions.txt`, a file that does not exist.
+    keys: ":q<CR>nvim questions.txt<CR>"
+    hint: Nothing has changed, so the gentle way out is enough. Then open the new name from the shell.
+    why: >-
+      No error. Neovim gives you an empty buffer with that name on it. The tildes down the left side mark screen rows below the end of the text. They are not in the file.
+    goal: { app: nvim, open: questions.txt }
+  - say: Leave again without writing anything.
+    keys: ":q<CR>"
+    hint: You have not changed anything.
+    why: >-
+      There is still no `questions.txt` on the disk. Naming a file does not create it. Saving does. So you can open a mistyped name and walk away with nothing to clean up.
+    goal: { app: shell, files: { questions.txt: false } }
+more:
+  - kind: theory
+    title: File, buffer, window
+    body: |
+      Three words that Neovim keeps apart:
+
+      - The **file** is on the disk.
+      - The **buffer** is its copy in memory. All your edits happen here.
+      - The **window** is your view of a buffer.
+
+      `:q` really means "close this window". If it is the last window, Neovim ends. That is why the command complains about unsaved changes: with the last window gone, the buffer would be gone too.
+    sources:
+      - { title: "Neovim manual: windows", url: "https://neovim.io/doc/user/windows/" }
+      - { title: "Neovim manual: editing files", url: "https://neovim.io/doc/user/editing/" }
+  - kind: pitfall
+    title: Stuck inside
+    body: |
+      If Neovim does not react as you expect, press `Esc`. It ends whatever you were in the middle of. Then type `:q!` and press Enter to leave without saving.
+
+      A common slip is typing `:q` while entering text. You then see the letters `:q` in the file. Press `Esc` first, and the colon becomes a command again.
+
+      Another is pressing `Ctrl-Z`. That does not close Neovim. It suspends it, and you are back at the prompt with the editor still waiting. Type `fg` in the shell to return to it.
+    sources:
+      - { title: "Neovim manual: suspending", url: "https://neovim.io/doc/user/starting/#CTRL-Z" }
+  - kind: history
+    title: Where the colon commands come from
+    photo: teletype
+    body: |
+      The standard Unix editor was `ed`, first written by Ken Thompson. It works the way you would on a terminal that prints on paper: it does not keep a page of text in view. You type short commands on a line, such as `w` to write and `q` to quit.
+
+      Then came `vi`, mostly the work of Bill Joy at Berkeley, which keeps a live view of the text on a screen. Dennis Ritchie notes that the same program also runs under the name `ex`, and that in that form it is essentially `ed`. So when you type `:q` today, you step into the older, line-based half for a moment. Neovim still calls these **Ex commands**.
+    sources:
+      - { title: "Dennis Ritchie: An incomplete history of the QED text editor", url: "https://www.nokia.com/bell-labs/about/dennis-m-ritchie/qed.html" }
+      - { title: "POSIX: the ed editor", url: "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ed.html" }
+  - kind: expert
+    title: Arrive where you need to be
+    body: |
+      `nvim +42 notes.txt` opens the file with the cursor on line 42. `nvim +/backup notes.txt` opens it at the first line that contains "backup". A plain `nvim + notes.txt` starts on the last line, which suits logs.
+
+      `nvim -R notes.txt` opens the file as read-only, so you can look at something important without saving over it by mistake.
+    sources:
+      - { title: "Neovim manual: starting", url: "https://neovim.io/doc/user/starting/" }

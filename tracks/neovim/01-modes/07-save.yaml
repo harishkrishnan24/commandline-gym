@@ -1,0 +1,106 @@
+kind: lesson
+title: Save your work
+summary: Write to the disk, keep a copy under another name, and choose between four ways of saving and leaving.
+skills: [write, write-as, write-quit, exit-save, exit-save-keys]
+start: { app: nvim, open: checklist.txt, cursor: [2, 2] }
+files:
+  checklist.txt: |
+    Morning checks
+    [ ] disk space
+    [ ] mail queue
+    [ ] last backup
+teach: |
+  So far everything you did lived in the buffer. Saving is the moment it becomes real for everyone else: the shell, other programs, the server itself.
+
+  - `:w` **writes** the buffer to its file, and you stay
+  - `:w other.txt` writes a copy under another name
+
+  Most often you want to save and leave together:
+
+  - `:wq` writes, then quits
+  - `:x` writes only if something changed, then quits
+  - `ZZ` is `:x` without the command line
+
+  You do not need all of them. Know them, because you will meet them, and then let your fingers pick one.
+
+  Save often. After a repair, before an experiment, whenever you would be sorry to lose what is there. It costs three keys.
+steps:
+  - say: "You have checked the disk. Put an `x` between the brackets on line 2. Then save with `:w` and Enter."
+    keys: rx:w<CR>
+    hint: The cursor is already on the blank between the brackets. Replace it. Then the colon, w, Enter.
+    why: >-
+      The bottom line names the file and how much was written. From this moment the shell sees the new version too, while you go on editing.
+    goal: { app: nvim, files: { checklist.txt: { matches: '\[x\] disk space' } } }
+  - say: Save a copy as `checklist.bak` with `:w checklist.bak`.
+    keys: ":w checklist.bak<CR>"
+    hint: The same command, followed by a space and the new name.
+    why: >-
+      You are still editing `checklist.txt`. The copy is a snapshot and stays as it is now. It is a cheap safety net before a risky change.
+    goal: { open: checklist.txt, files: { checklist.bak: { matches: '\[x\] disk space' } } }
+  - say: The mail queue is fine as well. Tick it in the same way, then save and leave with `:wq`.
+    keys: jrx:wq<CR>
+    hint: One line down you are on the next blank. After that, the letters for write and quit.
+    why: >-
+      Two letters, two jobs, in the order you read them. Ex commands often make sense this way.
+    goal: { app: shell, files: { checklist.txt: { matches: '\[x\] mail queue' } } }
+  - say: The last backup is **not** fine. Open the checklist again and put a `!` in its brackets. Save and leave with `:x`.
+    recall: [nvim, move-down, replace-char]
+    keys: nvim checklist.txt<CR>jjjlr!:x<CR>
+    hint: Start in the shell, with the program and the file. The blank you need is on line 4, second column.
+    why: >-
+      `:x` looks first. If nothing changed, it does not touch the file, so the time of the last change stays true. `:wq` always writes, even when there is nothing new.
+    goal: { app: shell, files: { checklist.txt: { matches: '\[!\] last backup' } } }
+  - say: Mark the copy as a copy. Make the first line of `checklist.bak` read `Morning checks, copy`. Save and leave with `ZZ`.
+    keys: nvim checklist.bak<CR>A, copy<Esc>ZZ
+    hint: Use the door that opens at the end of the line. Be back in Normal mode before you press the two capitals.
+    why: >-
+      No colon and no Enter. Like all keys in Normal mode, `ZZ` acts at once, so there is no moment to read it over. Some people love that and some prefer the command.
+    goal: { app: shell, files: { checklist.bak: { matches: '^Morning checks, copy$' } } }
+  - say: 'Start a diary. In a new file `diary.txt`, write `Backup silent since the 12th` and save it, but stay in the editor.'
+    recall: [nvim, insert, esc]
+    keys: nvim diary.txt<CR>iBackup silent since the 12th<Esc>:w<CR>
+    hint: Opening a name that does not exist gives you an empty buffer. Type, come back to Normal mode, then write.
+    why: >-
+      In the first lesson you saw that opening a new name creates nothing. Here is the moment it does: the first `:w`. The whole cycle is open, edit, save, and you have it now.
+    goal: { app: nvim, files: { diary.txt: { matches: 'Backup silent since the 12th' } } }
+more:
+  - kind: theory
+    title: What writing does
+    body: |
+      `:w` replaces the contents of the file with the contents of the buffer. All of it, not only the lines you changed.
+
+      So two people, or two windows, editing the same file can overwrite each other. Neovim watches for that. If the file changed on disk since you opened it, `:w` warns you and asks before it writes. And if a file is already open in another Neovim, you see a warning about a **swap file**.
+
+      Those warnings are worth reading slowly. They are about work that could be lost.
+    sources:
+      - { title: "Neovim manual: when the file changed since reading it", url: "https://neovim.io/doc/user/editing/#timestamp" }
+      - { title: "Neovim manual: the swap file", url: "https://neovim.io/doc/user/recover/" }
+  - kind: pitfall
+    title: Three small surprises
+    body: |
+      - `:W` with a capital is not a command. Neovim answers `E492: Not an editor command`. Let go of Shift a little sooner.
+      - `:w name` refuses if `name` already exists, with `E13: File exists`. Add `!` only if you really want to replace that file.
+      - `:q` while there are unsaved changes refuses, as you know. Do not reach for `:q!` out of habit. Ask first whether you meant `:wq`.
+    sources:
+      - { title: "Neovim manual: error messages", url: "https://neovim.io/doc/user/message/" }
+  - kind: history
+    title: From Vi IMitation to Neovim
+    body: |
+      Bram Moolenaar first released Vim in November 1991, as version 1.14, on a disk of public domain software for the Amiga. At that time the name stood for "Vi IMitation". Once it could do more than `vi`, he changed it to "Vi IMproved". He led the project until he died in August 2023.
+
+      In February 2014, Thiago de Arruda told the Vim mailing list that he had decided to fork Vim, in order to clean up the code and add new features. That fork is Neovim. Its own manual says that most of Vim was written by Moolenaar, and that much of his work remains in Neovim. You have been using it since the first lesson.
+    sources:
+      - { title: "Bram Moolenaar: Vim, an open-source text editor", url: "https://www.free-soft.org/FSM/english/issue01/vim.html" }
+      - { title: "Thiago de Arruda on vim_use, 21 February 2014", url: "https://groups.google.com/g/vim_use/c/oxUaUtNv6O0" }
+      - { title: "Neovim manual: Bram Moolenaar", url: "https://neovim.io/doc/user/intro/#Bram" }
+      - { title: "Neovim manual: credits", url: "https://neovim.io/doc/user/credits/" }
+  - kind: expert
+    title: Does it matter which one you use?
+    body: |
+      Sometimes. Many tools decide what to rebuild or reload by looking at when a file last changed. `:wq` on an unchanged file updates that time and can start work for nothing. `:x` and `ZZ` do not.
+
+      `ZQ` is the partner of `ZZ`: it leaves without saving, like `:q!`.
+
+      And `:saveas new.txt` writes a copy **and** makes you continue in the copy. Compare that with `:w new.txt`, where you stay in the original.
+    sources:
+      - { title: "Neovim manual: writing and quitting", url: "https://neovim.io/doc/user/editing/#write-quit" }
