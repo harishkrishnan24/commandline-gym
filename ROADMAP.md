@@ -42,10 +42,29 @@ This is the list of what is being built, what comes next, and ideas still waitin
 
 ## Future tracks
 
+Planned, in this order:
+
+- [ ] Git: commits, branches, merging, rebasing, recovering lost work
 - [ ] tmux
-- [ ] Typing for programmers
+- [ ] Networking: addresses, ports, DNS, curl, SSH, finding out why two machines can't talk
+- [ ] Docker: images, containers, volumes, networks, Compose
 - [ ] Kubernetes
-- [ ] System design challenges
+- [ ] Security, from the defender's side: permissions, secrets, SSH keys, reading logs for intrusions, safe practice challenges
+- [ ] Typing for programmers
+
+Ideas for later, not yet decided:
+
+- Assembly language
+- Punch card programming
+- System design challenges
+- Regular expressions
+- SQL
+- Debugging
+
+## Game ideas for later
+
+- Practise on your own code: paste in a file and get drills made from it
+- Graduation kit: download the Neovim config and shell aliases you built in the game
 
 ## Quest ideas
 
