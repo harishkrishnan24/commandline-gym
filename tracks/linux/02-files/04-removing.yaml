@@ -1,0 +1,120 @@
+kind: lesson
+title: Remove with care
+summary: There is no bin. Learn the commands, and the habits that keep them harmless.
+skills: [rm, rmdir, rm-r, rm-i]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/scratch.txt: |
+    test test test
+  /tmp/workshop/attic/.for-later: |
+    If this folder looked empty to you, look again next time.
+    The lock on the server room was changed on 15 February.
+    Ask who signed for it.
+  /tmp/workshop/old-builds/build-1.txt: |
+    built, failed
+  /tmp/workshop/old-builds/build-2.txt: |
+    built, worked, replaced
+  /tmp/workshop/old-builds/site/index.html: |
+    <p>old page</p>
+  /tmp/workshop/draft-1.txt: |
+    To: everyone. Who stopped the
+  /tmp/workshop/draft-2.txt: |
+    KEEP. Names of everyone with a key to the server room.
+  /tmp/workshop/draft-3.txt: |
+    To: nobody in particular.
+teach: |
+  On a desktop, a deleted file goes to a bin and waits. The shell has no bin. When `rm` removes a file it is gone, and no command brings it back.
+
+  That sounds frightening, and a little of that is healthy. But you need habits more than courage:
+
+  - **Look first.** List what you are about to remove, with the same path.
+  - **Use the weakest tool that works.** `rmdir` removes only empty folders, so it cannot destroy a file. `rm` removes files. `rm -r` removes a folder with everything in it.
+  - **Ask to be asked.** `-i` checks with you about every file.
+
+  If a command refuses, find out why before you reach for a stronger one.
+steps:
+  - say: The file `scratch.txt` is nothing but a test. Remove it with `rm scratch.txt`.
+    keys: rm scratch.txt<CR>
+    hint: The command is short for "remove".
+    why: >-
+      No question and no message. `rm` takes you at your word, and that is why it pays to choose the words with care.
+    goal: { files: { /tmp/workshop/scratch.txt: false } }
+  - say: A plain listing of the folder `attic` shows nothing. Try to remove it with `rmdir attic` and read the answer.
+    keys: rmdir attic<CR>
+    hint: Type it as it is written. It is supposed to refuse.
+    why: >-
+      `Directory not empty`. This is the weak tool doing you a favour. Somebody in a hurry would now type the strong one. You are going to ask why it refused.
+    goal: { ran: '^rmdir\s+(\./)?attic/?\s*$', code: 1 }
+  - say: Something is in `attic` that a plain listing does not show. Find out what.
+    recall: [ls-a]
+    keys: ls -a attic<CR>
+    hint: Its name begins with a dot. You know the option that shows such names.
+    why: >-
+      `.for-later`. Hidden files are the usual reason why a folder that looks empty is not. `rm -r` would have taken it without mentioning it.
+    goal: { ran: '^ls\s', out: '\.for-later' }
+  - say: Rescue the hidden file. Bring it here into the workshop, keeping its name, and then remove `attic` with the weak tool.
+    recall: [mv, path-dot]
+    keys: mv attic/.for-later .<CR>rmdir attic<CR>
+    hint: First move the file to "here", which is a single dot. After that the folder really is empty, and `rmdir` will agree.
+    why: >-
+      `rmdir` worked, and that is proof that nothing was lost. When it succeeds, the folder was empty. Read `.for-later` when you have a moment.
+    goal: { files: { /tmp/workshop/.for-later: true, /tmp/workshop/attic/: false } }
+  - say: The folder `old-builds` is full, and all of it can go. Remove the folder and its contents with `rm -r`.
+    keys: rm -r old-builds<CR>
+    hint: The same letter made `cp` copy a whole folder. You may want to list the folder first.
+    why: >-
+      `-r` goes down through every level, as it did with `cp`. On a real machine, list the folder with `ls -a` first, then press Up and change only the command. That way you remove exactly what you looked at.
+    goal: { files: { /tmp/workshop/old-builds/: false } }
+  - say: Three drafts are left, and `draft-2.txt` has to stay. Name all three in one command, but have `rm` ask about each. Remove the first and the third.
+    keys: rm -i draft-1.txt draft-2.txt draft-3.txt<CR>y<CR>n<CR>y<CR>
+    hint: The option is the one you used with `cp` and `mv`. Answer y, n and y, with Enter after each.
+    why: >-
+      `-i` turns one big decision into several small ones. Use it when you remove a handful of files. For hundreds it is useless, because after twenty questions everybody just types `y`.
+    goal: { files: { /tmp/workshop/draft-1.txt: false, /tmp/workshop/draft-3.txt: false, /tmp/workshop/draft-2.txt: true } }
+more:
+  - kind: theory
+    title: What removing really does
+    sources:
+      - { title: unlink(2), url: 'https://man7.org/linux/man-pages/man2/unlink.2.html' }
+      - { title: 'rm, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+    body: |
+      The system call behind `rm` is not named *delete*. It is named `unlink`. It takes a **name** out of a folder. Only when a file has no names left, and no running program has it open, is its space given back.
+
+      From that, three odd things follow:
+
+      - To remove a file you need write permission on its **folder**, not on the file. (Shared folders such as `/tmp` add a rule: there you can remove only what is yours.)
+      - Removing a huge log that a program still has open frees no space until the program closes it.
+      - The bytes may stay on the disk for a while. An expert may recover some of them, so `rm` is not a way to destroy secrets. But do not count on it to save you either.
+  - kind: history
+    title: The day Toy Story 2 was deleted
+    sources:
+      - { title: 'The Next Web: How Toy Story 2 was deleted twice, from an interview with Oren Jacob', url: 'https://thenextweb.com/news/how-pixars-toy-story-2-was-deleted-twice-once-by-technology-and-again-for-its-own-good' }
+    body: |
+      While Pixar was making *Toy Story 2*, around 1998, somebody ran a command on its file server, most likely `rm -r -f *`, at the top of the film's own folder. Oren Jacob and a colleague were looking at the folder of the character Woody when its files began to vanish.
+
+      Then they turned to the backups. These had been failing, and nobody knew, because they were not tested regularly.
+
+      The film was saved by a copy at home. Galyn Susman, the supervising technical director, had been working from there after the birth of her son, and her machine held a version about two weeks old. They drove it back to the studio wrapped in blankets.
+
+      Wren has a line about this in the journal: a backup you have never restored is only a hope.
+  - kind: pitfall
+    title: The space that empties a folder
+    body: |
+      You mean to remove the folder `old-site`, and you type this:
+
+      `rm -r old - site`
+
+      Now you are removing three things: `old`, `-` and `site`. Remember that the shell cuts at spaces. One stray space turns a single name into several, and `rm` starts with the first before it notices that another is missing.
+
+      You will often see `rm -rf` in instructions. The `f`, for *force*, means: never ask, and say nothing about files that do not exist. It switches off the last two chances to notice a mistake. Leave it out unless you can say why you need it.
+  - kind: expert
+    title: When the path is empty
+    sources:
+      - { title: 'The Register: Steam cleans Linux PCs, January 2015', url: 'https://www.theregister.com/2015/01/17/scary_code_of_the_week_steam_cleans_linux_pcs' }
+      - { title: 'rm, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+    body: |
+      In January 2015 a script in the Linux version of Steam was found to contain a line that removed everything inside the folder named by a variable. If the folder had been moved, the variable could be empty. Then the path that was left began at `/`, and the command went on to remove every file the user was allowed to remove. The line had a comment above it: *Scary!*
+
+      GNU `rm` refuses `rm -r /` by default. It did not help here, because the script named everything **inside** `/`, and that is a different list.
+
+      Two habits come from stories like this. In a script, stop if a variable that holds a path is empty. By hand, try `rm -I`, which asks once before it removes more than three files or a whole folder.

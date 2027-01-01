@@ -1,0 +1,167 @@
+kind: quest
+title: The workshop
+summary: Bring order to Wren's workshop without losing the one thing that matters, and get it out of /tmp in time.
+skills: [cd, cd-home, ls-a, cat, path-dot, mkdir, cp-r, mv, rm, rm-r, glob-star, quotes, tail-n, wc-l, redirect-out, redirect-append]
+start: { app: shell, cwd: "~" }
+files:
+  /tmp/workshop/.read-me-first: |
+    If you are tidying this up: good. I never got round to it.
+
+    Copy the whole workshop to /tmp/workshop-copy before you touch
+    anything. All of it, hidden files too. I always do that.
+
+    Then sort what lies on the floor into three folders:
+      logs       every file that ends in .log
+      scripts    every file that ends in .sh
+      notes      every note, whatever its name looks like
+
+    Everything that ends in .tmp is scratch and can go, except scan-3.tmp.
+    That one is a real result with a bad name. Put it with the notes.
+
+    Look into misc as well. I threw things in there when I was tired.
+
+    - Wren
+  /tmp/workshop/auth.log: |
+    Feb 15 17:42:10 door: server room, lock changed
+    Mar 05 01:12:44 login: backup, from the machine itself
+    Mar 12 08:25:01 login: failed, admin
+  /tmp/workshop/backup.log: |
+    Mar 01 02:00:04 backup: ok, 4215 files saved
+    Mar 02 02:00:06 backup: ok, 4216 files saved
+    Mar 03 02:00:03 backup: ok, 4216 files saved
+    Mar 04 02:00:05 backup: ok, 4218 files saved
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /tmp/workshop/web-1.log: |
+    Mar 12 08:25:01 GET /admin 403
+    Mar 12 08:25:02 GET /admin 403
+  /tmp/workshop/web-2.log: |
+    Mar 13 08:14:51 GET /index.html 200
+  /tmp/workshop/check-backup.sh: |
+    #!/bin/bash
+    # Count the lines for this month. Compare with today's date.
+    # Not finished.
+  /tmp/workshop/compare.sh@755: |
+    #!/bin/bash
+    # Shows which files are in one backup and not in the next.
+  /tmp/workshop/note 1.txt: |
+    The number of files falls every night from 5 March on.
+  /tmp/workshop/note 2.txt: |
+    Only old files are missing. Nobody would notice old files.
+  /tmp/workshop/NOTE-three.txt: |
+    The backup did not fail. Nothing started it.
+  /tmp/workshop/scan-1.tmp: |
+    (empty scan)
+  /tmp/workshop/scan-2.tmp: |
+    (empty scan)
+  /tmp/workshop/scan-3.tmp: |
+    Compared 8 March with 9 March. 54 files are gone.
+    All of them are older than three years. That is a rule, not a fault.
+  /tmp/workshop/cache.tmp: |
+    x
+  /tmp/workshop/misc/note-4.txt: |
+    If I am right, the other copies are not safe either.
+  /tmp/workshop/misc/scan-0.tmp: |
+    (empty scan)
+teach: |
+  This is what Wren left you: `/tmp/workshop`, with everything on the floor. The next restart of the machine may empty `/tmp`, and then it is gone.
+
+  Your job is to sort it, keep what counts, write down the one fact that can be proved, and carry it to a safe place.
+
+  You know all you need from both stages. Look before you act. Test a pattern before you trust it. And make a copy first, because this time there really is something to lose.
+steps:
+  - say: Wren left instructions in `/tmp/workshop`, but not where a quick look would find them. Find them and do the **first** thing they ask for.
+    recall: [cd, ls-a, cat]
+    keys: cd /tmp/workshop<CR>ls -a<CR>cat .read-me-first<CR>cp -r /tmp/workshop /tmp/workshop-copy<CR>
+    hint: Show hidden names, print the file, and then copy the whole folder, not the things in it one by one. A star would miss the hidden file. Do not create the destination first, or the copy will end up inside it.
+    why: >-
+      You copied the folder itself, so the hidden file came along. From now on every mistake can be undone. That changes how boldly you can work.
+    goal: { files: { /tmp/workshop-copy/.read-me-first: true, /tmp/workshop-copy/backup.log: true, /tmp/workshop-copy/scan-3.tmp: true, /tmp/workshop-copy/misc/note-4.txt: true } }
+  - say: In `/tmp/workshop`, put every `.log` file into a folder `logs` and every `.sh` file into a folder `scripts`.
+    keys: mkdir logs scripts notes<CR>mv *.log logs/<CR>mv *.sh scripts/<CR>
+    hint: Make the folders first. One pattern for each kind of file saves you from naming them all.
+    why: >-
+      Six files, two patterns. With sixty files it would have been the same two lines.
+    goal:
+      files:
+        /tmp/workshop/logs/auth.log: true
+        /tmp/workshop/logs/backup.log: true
+        /tmp/workshop/logs/web-1.log: true
+        /tmp/workshop/logs/web-2.log: true
+        /tmp/workshop/scripts/check-backup.sh: true
+        /tmp/workshop/scripts/compare.sh: true
+        /tmp/workshop/auth.log: false
+        /tmp/workshop/backup.log: false
+        /tmp/workshop/web-1.log: false
+        /tmp/workshop/web-2.log: false
+        /tmp/workshop/check-backup.sh: false
+        /tmp/workshop/compare.sh: false
+  - say: Now the notes. All **four** of them belong in a folder `notes`, and so does the one scratch file that Wren wants to keep. Keep the names as they are.
+    keys: mv *.txt misc/note-4.txt scan-3.tmp notes/<CR>
+    hint: Three notes lie here, with untidy names that share an ending. The fourth is in `misc`. Names with spaces are no trouble if a pattern or Tab fills them in.
+    why: >-
+      When the shell fills in a pattern, a name with a space stays one word. You need quotes only when you type such a name yourself.
+    goal:
+      files:
+        /tmp/workshop/notes/note 1.txt: true
+        /tmp/workshop/notes/note 2.txt: true
+        /tmp/workshop/notes/NOTE-three.txt: true
+        /tmp/workshop/notes/note-4.txt: true
+        /tmp/workshop/notes/scan-3.tmp: true
+        /tmp/workshop/note 1.txt: false
+        /tmp/workshop/note 2.txt: false
+        /tmp/workshop/NOTE-three.txt: false
+        /tmp/workshop/scan-3.tmp: false
+        /tmp/workshop/misc/note-4.txt: false
+  - say: Clear the floor. The remaining `.tmp` files can go, and so can the folder `misc` with what is left in it. What you put into `notes` has to stay.
+    keys: ls -a misc<CR>rm *.tmp<CR>rm -r misc<CR>
+    hint: Look into `misc` before you remove it. For the scratch files, preview the pattern with `echo` if you are not sure what it catches.
+    why: >-
+      `*.tmp` matches only in the folder you are in, so the one in `notes` was never in danger. Moving the exception out of the way first is easier than writing a pattern that avoids it.
+    goal:
+      files:
+        /tmp/workshop/scan-1.tmp: false
+        /tmp/workshop/scan-2.tmp: false
+        /tmp/workshop/cache.tmp: false
+        /tmp/workshop/misc/: false
+        /tmp/workshop/notes/scan-3.tmp: true
+        /tmp/workshop/notes/note-4.txt: true
+        /tmp/workshop/logs/backup.log: true
+  - say: Now the fact that can be proved. Make a file `proof.txt` in `notes`. It holds the **last three lines** of the backup log, and below them one line that gives the **number of nights** in that log. Let commands write all of it. Retype nothing.
+    keys: tail -n 3 logs/backup.log > notes/proof.txt<CR>wc -l logs/backup.log >> notes/proof.txt<CR>
+    hint: This takes two commands. The first sends the end of the log into the new file. Each night is one line, so the second counts the lines, and must add its answer to the file without emptying it.
+    why: >-
+      Eleven nights, in a month that has thirty-one. It is a small fact, but you can show where it comes from. Nothing was typed by hand, so nothing could be mistyped.
+    goal: { files: { /tmp/workshop/notes/proof.txt: { matches: '^Mar 09 [^\n]*\nMar 10 [^\n]*\nMar 11 [^\n]*\n(?:[^\n]*\n)*?[^\n]*\b11\b(?! \d\d:)' } } }
+  - say: Take it out of `/tmp`. Move the whole workshop into your home folder, still under the name `workshop`. Leave the copy where it is.
+    keys: cd<CR>mv /tmp/workshop .<CR>
+    hint: A folder moves like a file, without any option. It is tidier to step out of it first. Home has a short name.
+    why: >-
+      The sorted workshop is safe from the next restart. And the copy is still in `/tmp` in case something was lost on the way.
+    goal: { files: { '/home/{user}/workshop/notes/proof.txt': true, '/home/{user}/workshop/logs/backup.log': true, '/home/{user}/workshop/scripts/compare.sh': true, /tmp/workshop/: false } }
+  - say: Work is done when it has been checked. With one command, show what is now in `logs`, `notes` and `scripts` of the workshop in your home folder, and see that nothing is missing.
+    keys: ls ~/workshop/*<CR>
+    hint: The listing command accepts several folders at once. You can name all three, or let a pattern name them.
+    why: >-
+      Four logs, six files in `notes`, two scripts. Everything Wren knew about the silent backup is in one place and in order. One of their notes says that the other copies are not safe either. You will want to find out which copies they meant.
+    goal: { out: '^(?=[\s\S]*auth\.log)(?=[\s\S]*web-2\.log)(?=[\s\S]*note-4\.txt)(?=[\s\S]*proof\.txt)(?=[\s\S]*compare\.sh)' }
+more:
+  - kind: theory
+    title: Why /tmp forgets
+    sources:
+      - { title: hier(7), url: 'https://man7.org/linux/man-pages/man7/hier.7.html' }
+    body: |
+      `/tmp` is for files that matter only for a while. The rule is that anything in it may be deleted without notice, by a regular cleaning job or when the machine starts. How often that happens depends on the system.
+
+      `/var/tmp` is the place for temporary files that should survive a restart. And anything you would be sorry to lose belongs in neither.
+  - kind: expert
+    title: The order you worked in
+    body: |
+      Look at what you did: copy, sort, rescue the exceptions, remove, record, move, check. Experienced people work in that order with databases and whole servers too, and the reason is always the same. **The step that cannot be undone comes as late as possible**, after everything worth keeping is out of its way.
+
+      Some go one step further and never remove anything during a clean-up. They move it into a folder called `to-delete`, with a date, and empty that a month later. Disk space is cheap compared with regret.

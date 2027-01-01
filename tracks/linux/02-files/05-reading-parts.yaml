@@ -1,0 +1,156 @@
+kind: lesson
+title: Read only the part you need
+summary: See the start, the end, or the number of lines of a file.
+skills: [head, tail, tail-n, head-n, wc-l]
+start: { app: shell, cwd: /tmp/workshop/logs }
+files:
+  /tmp/workshop/logs/january.log: |
+    Jan 01 02:00:05 backup: ok, 4099 files saved
+    Jan 02 02:00:04 backup: ok, 4099 files saved
+    Jan 03 02:00:06 backup: ok, 4101 files saved
+    Jan 04 02:00:08 backup: ok, 4102 files saved
+    Jan 05 02:00:03 backup: ok, 4105 files saved
+    Jan 06 02:00:03 backup: ok, 4107 files saved
+    Jan 07 02:00:09 backup: ok, 4111 files saved
+    Jan 08 02:00:07 backup: ok, 4112 files saved
+    Jan 09 02:00:03 backup: ok, 4114 files saved
+    Jan 10 02:00:05 backup: ok, 4117 files saved
+    Jan 11 02:00:07 backup: ok, 4118 files saved
+    Jan 12 02:00:03 backup: ok, 4120 files saved
+    Jan 13 02:00:07 backup: ok, 4123 files saved
+    Jan 14 02:00:04 backup: ok, 4125 files saved
+    Jan 15 02:00:03 backup: ok, 4126 files saved
+    Jan 16 02:00:03 backup: ok, 4130 files saved
+    Jan 17 02:00:06 backup: ok, 4132 files saved
+    Jan 18 02:00:06 backup: ok, 4133 files saved
+    Jan 19 02:00:03 backup: ok, 4136 files saved
+    Jan 20 02:00:04 backup: ok, 4138 files saved
+    Jan 21 02:00:03 backup: ok, 4140 files saved
+    Jan 22 02:00:07 backup: ok, 4141 files saved
+    Jan 23 02:00:06 backup: ok, 4144 files saved
+    Jan 24 02:00:03 backup: ok, 4146 files saved
+    Jan 25 02:00:09 backup: ok, 4147 files saved
+    Jan 26 02:00:07 backup: ok, 4149 files saved
+    Jan 27 02:00:03 backup: ok, 4152 files saved
+    Jan 28 02:00:04 backup: ok, 4154 files saved
+    Jan 29 02:00:08 backup: ok, 4155 files saved
+    Jan 30 02:00:08 backup: ok, 4157 files saved
+    Jan 31 02:00:03 backup: ok, 4158 files saved
+  /tmp/workshop/logs/february.log: |
+    Feb 01 02:00:03 backup: ok, 4160 files saved
+    Feb 02 02:00:07 backup: ok, 4161 files saved
+    Feb 03 02:00:07 backup: ok, 4164 files saved
+    Feb 04 02:00:06 backup: ok, 4166 files saved
+    Feb 05 02:00:03 backup: ok, 4168 files saved
+    Feb 06 02:00:04 backup: ok, 4169 files saved
+    Feb 07 02:00:03 backup: ok, 4172 files saved
+    Feb 08 02:00:07 backup: ok, 4174 files saved
+    Feb 09 02:00:09 backup: ok, 4176 files saved
+    Feb 10 02:00:04 backup: ok, 4177 files saved
+    Feb 11 02:00:05 backup: ok, 4180 files saved
+    Feb 12 02:00:06 backup: ok, 4182 files saved
+    Feb 13 02:00:04 backup: ok, 4184 files saved
+    Feb 14 02:00:07 backup: ok, 4186 files saved
+    Feb 15 02:00:03 backup: ok, 4188 files saved
+    Feb 16 02:00:07 backup: ok, 4189 files saved
+    Feb 17 02:00:05 backup: ok, 4192 files saved
+    Feb 18 02:00:07 backup: ok, 4194 files saved
+    Feb 19 02:00:09 backup: ok, 4196 files saved
+    Feb 20 02:00:08 backup: ok, 4198 files saved
+    Feb 21 02:00:04 backup: ok, 4199 files saved
+    Feb 22 02:00:03 backup: ok, 4202 files saved
+    Feb 23 02:00:07 backup: ok, 4204 files saved
+    Feb 24 02:00:07 backup: ok, 4206 files saved
+    Feb 25 02:00:08 backup: ok, 4208 files saved
+    Feb 26 02:00:04 backup: ok, 4210 files saved
+    Feb 27 02:00:05 backup: ok, 4212 files saved
+    Feb 28 02:00:04 backup: ok, 4214 files saved
+  /tmp/workshop/logs/march.log: |
+    Mar 01 02:00:04 backup: ok, 4215 files saved
+    Mar 02 02:00:06 backup: ok, 4216 files saved
+    Mar 03 02:00:03 backup: ok, 4216 files saved
+    Mar 04 02:00:05 backup: ok, 4218 files saved
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+teach: |
+  Most questions about a log do not need the whole log. When did it start? What happened last? How much is there?
+
+  `head` prints the first ten lines of a file, and `tail` the last ten. A log grows at the end, so `tail` shows what is **newest**, and that is nearly always what you want first. With `-n` and a number you choose how many lines.
+
+  `wc -l` counts lines. It looks like a toy, but when each line stands for one event, counting lines is counting events.
+
+  The backup writes one line for every night. Keep that in mind, and see how much you can find out without reading a single file to the end.
+steps:
+  - say: What does `january.log` look like? See how it begins with `head january.log`.
+    keys: head january.log<CR>
+    hint: The command is `head`, and the argument is the file.
+    why: >-
+      Ten lines are enough to see the pattern: date, time, result, number of files. The other two logs follow the same pattern, so you can already read them.
+    goal: { ran: '^head\s+(-n\s*\d+\s+)?(\./)?january\.log\s*$' }
+  - say: Now see how January ended. Use `tail` on the same file.
+    keys: tail january.log<CR>
+    hint: The opposite of `head` is `tail`.
+    why: >-
+      It ends on 31 January, as it should. For a log that is still being written, this is the view people open first.
+    goal: { ran: '^tail\s+(-n\s*\d+\s+)?(\./)?january\.log\s*$' }
+  - say: You want only the last **three** lines of `march.log`. Add `-n 3`.
+    keys: tail -n 3 march.log<CR>
+    hint: The option and its number go between the command and the file.
+    why: >-
+      The last line is from 11 March. The option works the same way for `head`. You will also see `tail -3` in old instructions. It is a shorter spelling that the GNU manual calls obsolete, so prefer `-n`.
+    goal: { ran: '^tail\s+(-n\s*3|--lines[= ]3|-3)\s+(\./)?march\.log\s*$' }
+  - say: February comes next. Open `february.log` so that you can move through it screen by screen and go back. When you have seen enough, leave.
+    recall: [less, pager-quit]
+    keys: less february.log<CR>q
+    hint: You used this program for Wren's journal. Its name is the opposite of "more". The letter for "quit" closes it.
+    why: >-
+      Each tool answers a different question. `cat` is for all of a short file, `less` for wandering through a long one, `head` and `tail` for one end.
+    goal: { app: shell, ran: '^less\s+(-\w+\s+)*(\./)?february\.log\s*$' }
+  - say: How many nights did the backup run in March? Count the lines of `march.log` with `wc -l`.
+    keys: wc -l march.log<CR>
+    hint: The command is short for "word count", and the option, a small L, limits it to lines.
+    why: >-
+      Eleven lines, so eleven nights. You did not have to read one of them. This works because the log has one event on each line, and many logs do.
+    goal: { ran: '^wc\s+(-l|--lines)\s+(\./)?march\.log\s*$' }
+  - say: Now compare all three months. Count the lines of the three logs with one command.
+    keys: wc -l january.log february.log march.log<CR>
+    hint: Give the same command three files.
+    why: >-
+      31, 28, 11. January and February are complete, and March stops short. A table of three numbers says it better than seventy lines of text, and you get the total for free.
+    goal: { ran: '^wc\s', out: '\b28 february\.log[\s\S]*\b31 january\.log|\b31 january\.log[\s\S]*\b28 february\.log', code: 0 }
+  - say: Last question. Show only the **final line** of each of the three logs, in one go.
+    keys: tail -n 1 january.log february.log march.log<CR>
+    hint: You know how to ask for the last three lines of one file. Ask for the last one of three files.
+    why: >-
+      With several files, `tail` and `head` print a heading such as `==> march.log <==` above each part. Compare the counts: 4158, then 4214, then 3907. Growth, growth, and then a fall just before the silence.
+    goal: { ran: '^tail\s', out: '^[^\n]*Jan 31 [^\n]*\n\n==> \S+ <==\nFeb 28 [^\n]*\n\n==> \S+ <==\nMar 11 ' }
+more:
+  - kind: theory
+    title: What is a line?
+    sources:
+      - { title: 'wc, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+    body: |
+      A file has no lines in it, only bytes. One of those bytes, the **newline**, marks where a line ends. So `wc -l` does not count lines as you see them. It counts newlines.
+
+      The difference shows when the last line has no newline at the end. Some editors leave it out, and then `wc -l` gives one less than you expect. Tools on Linux expect every line to end in a newline, the last one too. Neovim adds it for you by default.
+  - kind: pitfall
+    title: Ten lines are not the whole story
+    body: |
+      `tail` shows ten lines, and it is easy to take them for everything there is. An error can be followed by fifty harmless lines within a second, and then the last ten look perfectly healthy.
+
+      When the end looks fine but something is wrong, ask for more, with `tail -n 200`, or open the file in `less` and press `G` to start from the end.
+  - kind: expert
+    title: Watching a log live
+    sources:
+      - { title: 'tail(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tail.1.html' }
+    body: |
+      `tail -f web.log` does not stop at the end. It waits, and prints new lines as they arrive. Start it, make the thing go wrong in another window, and watch. Ctrl c ends it.
+
+      Many systems *rotate* their logs: the full file gets a new name and a fresh one takes its place. `tail -F` notices that and follows the new file, while `-f` stays with the old one.
+
+      `tail -n +2` starts **at** line 2, which skips a heading. With GNU `head`, `head -n -5` prints everything but the last five lines. The `head` on a Mac does not accept that.

@@ -1,0 +1,96 @@
+kind: lesson
+title: Move and rename
+summary: One command does both, and there is a good reason why.
+skills: [mv, mv-i]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/notse.txt: |
+    Things I know: the backup stopped. Things I do not know: the rest.
+  /tmp/workshop/report-disk.txt: |
+    61 percent on 14 March.
+  /tmp/workshop/report-web.txt: |
+    Four visits to /admin in four seconds on 12 March.
+  /tmp/workshop/draft.sh@755: |
+    #!/bin/bash
+    # Check that there is one backup line for each night.
+    # Not finished.
+  /tmp/workshop/disks.txt: |
+    14 March: 61 percent
+    15 March: 61 percent
+  /tmp/workshop/records/disks.txt: |
+    14 March: 61 percent
+  /tmp/workshop/scripts/: null
+teach: |
+  You look for a command that renames a file. There is none. You use `mv`, the command that **moves** files. Why?
+
+  Because a file's name is not part of the file. It is an entry in a folder, which points to the data. To rename is to replace the entry by another in the same folder. To move is to do so in a different folder. Either way the data stays where it is on the disk, and only the entry changes.
+
+  `mv` reads its last argument as `cp` does. A folder means *put it in there*. Anything else is the new name. And like `cp`, it replaces an existing file without asking.
+steps:
+  - say: Somebody typed in a hurry. Rename `notse.txt` to `notes.txt`. Type `mv notse.txt notes.txt`.
+    keys: mv notse.txt notes.txt<CR>
+    hint: First the name it has, then the name it should have.
+    why: >-
+      Same data, new entry. Unlike `cp`, there is still only one file.
+    goal: { files: { /tmp/workshop/notes.txt: { matches: 'Things I know' }, /tmp/workshop/notse.txt: false } }
+  - say: Now move `notes.txt` into the folder `records`.
+    keys: mv notes.txt records/<CR>
+    hint: The file first, then the folder. End the folder with a slash.
+    why: >-
+      Had you left off the slash and misspelled the folder as `recrods`, `mv` would have **renamed** your file to `recrods` without a word. With the slash it knows that you meant a folder, and stops with an error.
+    goal: { files: { /tmp/workshop/records/notes.txt: { matches: 'Things I know' }, /tmp/workshop/notes.txt: false } }
+  - say: Move `report-disk.txt` and `report-web.txt` into `records` with one command.
+    keys: mv report-disk.txt report-web.txt records/<CR>
+    hint: As with copying, name every file and put the folder last.
+    why: >-
+      `cp`, `mv` and several others share this shape: many sources, one destination at the end. Learn it once.
+    goal: { files: { /tmp/workshop/records/report-disk.txt: true, /tmp/workshop/records/report-web.txt: true, /tmp/workshop/report-disk.txt: false, /tmp/workshop/report-web.txt: false } }
+  - say: Do two things at once. Move `draft.sh` into `scripts` and call it `check-backup.sh` there.
+    keys: mv draft.sh scripts/check-backup.sh<CR>
+    hint: The destination is a path that ends in the new name.
+    why: >-
+      You did not have to rename first and move second. A new name in a new place is still one change of entry.
+    goal: { files: { /tmp/workshop/scripts/check-backup.sh: { matches: 'one backup line' }, /tmp/workshop/draft.sh: false } }
+  - say: There is a `disks.txt` here and an older one in `records`. Move the new one over the old one, but have `mv` ask you first. The option is the same as for `cp`. Then agree.
+    keys: mv -i disks.txt records/<CR>y<CR>
+    hint: Use `-i`, and answer the question with y and Enter.
+    why: >-
+      This time replacing was what you wanted, and you said so. A plain `mv` would have done it without telling you that there was anything to replace.
+    goal: { ran: '^mv\s+.*(-\w*i|--interactive)', files: { /tmp/workshop/records/disks.txt: { matches: '15 March' }, /tmp/workshop/disks.txt: false } }
+  - say: This will be a case file. Make a folder `march` inside a folder `cases`. Neither exists yet. Use one command.
+    recall: [mkdir-p]
+    keys: mkdir -p cases/march<CR>
+    hint: The command that makes folders has an option for making the parents as well.
+    why: >-
+      `mv` will not create missing folders for you, so the place has to exist before you can move something into it.
+    goal: { files: { /tmp/workshop/cases/march/: true } }
+  - say: Move the whole folder `records` into `cases/march`, so that it is called `evidence` there.
+    keys: mv records cases/march/evidence<CR>
+    hint: Folders move just as files do, without any extra option. End the destination with the new name.
+    why: >-
+      `cp` needed `-r` for a folder and `mv` does not. Copying has to visit every file inside. Moving changes one entry, and everything below comes along because it hangs from that entry. Within one filesystem, a huge folder moves as fast as a small one.
+    goal: { files: { /tmp/workshop/cases/march/evidence/notes.txt: true, /tmp/workshop/cases/march/evidence/disks.txt: true, /tmp/workshop/records/: false } }
+more:
+  - kind: theory
+    title: When a move is a copy after all
+    sources:
+      - { title: rename(2), url: 'https://man7.org/linux/man-pages/man2/rename.2.html' }
+      - { title: 'mv, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+    body: |
+      An entry can only point to data in its own **filesystem**, which is usually one disk or one part of a disk. If you move a file to another one, such as a USB stick, there is no entry to change. So `mv` copies the data across and then removes the original.
+
+      That explains something you may have noticed. Some moves finish at once, and others take minutes. It also tells you what happens if such a move is interrupted: the original is removed only after the copy has succeeded.
+  - kind: pitfall
+    title: Moving several files onto one name
+    body: |
+      `mv a.txt b.txt` does not move two files. It renames `a.txt` to `b.txt`, and the old `b.txt` is lost. The slip comes from forgetting the folder at the end.
+
+      With three names and no folder, GNU `mv` stops with an error, because the last one is not a directory. With two it cannot know. So look at the **last** argument before you press Enter. It decides everything.
+  - kind: expert
+    title: Replacing a file without a gap
+    sources:
+      - { title: rename(2), url: 'https://man7.org/linux/man-pages/man2/rename.2.html' }
+    body: |
+      Within one filesystem a rename is **atomic**. Another program that opens the name sees either the old file or the new one, never half of one and never nothing.
+
+      So careful programs do not write over an important file directly. They write a temporary file beside it and rename that into place. If the power fails while they are writing, the old file is still whole. You can use the same trick by hand for settings that a running service reads.

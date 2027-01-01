@@ -1,0 +1,107 @@
+kind: lesson
+title: Make files and folders
+summary: Build a place to work, and learn what a space in a name really does.
+skills: [mkdir, mkdir-p, touch, quotes, backslash]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/plan.txt: |
+    What I need on the bench:
+      evidence/march/logs     copies of everything from March
+      open questions          what I do not know yet
+    - W.
+  /tmp/workshop/backup.log: |
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /tmp/workshop/check-backup.sh: |
+    #!/bin/bash
+    # Not finished. Should shout when a night is missing.
+teach: |
+  You are in Wren's workshop, and things lie everywhere. Before you move anything, make some space to put it in.
+
+  `mkdir` makes a folder. `touch` makes an empty file, though that is a side effect: its real job is to set a file's time to now.
+
+  Both take **names**, and here an old fact comes back. The shell cuts your line into words at the spaces before any command sees it. So `mkdir open questions` makes two folders. To keep a space inside a name, **quote** it:
+
+  `mkdir "open questions"`
+
+  The quotes are for the shell. They do not become part of the name.
+steps:
+  - say: Make a folder called `evidence`. Type `mkdir evidence`.
+    keys: mkdir evidence<CR>
+    hint: The command is short for "make directory". Give it one name.
+    why: >-
+      No output, so it worked. If you run it again you get `File exists`. `mkdir` never replaces anything.
+    goal: { files: { /tmp/workshop/evidence/: true } }
+  - say: Wren's plan has folders inside folders. Make `evidence/march/logs` in one go, with the option `-p`.
+    keys: mkdir -p evidence/march/logs<CR>
+    hint: Put the option between the command and the path. Without it, `mkdir` refuses, because `march` does not exist yet.
+    why: >-
+      `-p` stands for *parents*: it makes every folder on the way that is missing. Plain `mkdir` makes only the last one, so a typo in the path gives you an error and not a surprise tree.
+    goal: { files: { /tmp/workshop/evidence/march/logs/: true } }
+  - say: Make an empty file for the order of events, `evidence/march/timeline.txt`, with `touch`.
+    keys: touch evidence/march/timeline.txt<CR>
+    hint: Give `touch` the whole path of the file.
+    why: >-
+      The file did not exist, so `touch` created it. If it had existed, its contents would have been left alone and only its time would have changed. That makes it a safe command.
+    goal: { files: { /tmp/workshop/evidence/march/timeline.txt: true } }
+  - say: Check your work. Show the details of the folder `evidence/march`, and find the size of the new file.
+    recall: [ls-l]
+    keys: ls -l evidence/march<CR>
+    hint: You want the long form of the listing. It needs an option and the path of the folder.
+    why: >-
+      Size 0. An empty file is a real file: it has a name, an owner, permissions and a time. It just has no contents.
+    goal: { ran: '^ls\s', out: '^-\S+\s.*\s0\s.*timeline\.txt' }
+  - say: The plan also asks for a folder called `open questions`, with a space in its name. Make it as one folder. Use double quotes.
+    keys: mkdir "open questions"<CR>
+    hint: Put the quotes around the whole name, so that both words are inside.
+    why: >-
+      The shell saw the quotes, kept the two words together, and handed `mkdir` a single name. Single quotes would have done the same here. If you list the workshop now, `ls` prints the name inside quotes. GNU `ls` does that on a screen to show you where a name with spaces begins and ends. The quotes are not in the name.
+    goal: { files: { /tmp/workshop/open questions/: true } }
+  - say: Put an empty file called `who.txt` into that folder. This time use no quotes. Type a backslash right before the space.
+    keys: touch open\ questions/who.txt<CR>
+    hint: The path is `open\ questions/who.txt`. The backslash protects only the character after it.
+    why: >-
+      Quotes protect a stretch of text, a backslash protects one character. Tab writes the backslashes for you: type `touch op` and press Tab. That is why names with spaces are less trouble than they look.
+    goal: { files: { /tmp/workshop/open questions/who.txt: true } }
+  - say: Two more questions need a page each. Create `when.txt` and `why.txt` in the workshop itself, with a single command.
+    keys: touch when.txt why.txt<CR>
+    hint: The command that makes empty files accepts as many names as you like, separated by spaces.
+    why: >-
+      Here the cutting at spaces works for you. One command, a list of names. `mkdir` takes a list too, and so do most commands that work on files.
+    goal: { files: { /tmp/workshop/when.txt: true, /tmp/workshop/why.txt: true } }
+more:
+  - kind: theory
+    title: What a folder really is
+    sources:
+      - { title: path_resolution(7), url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html' }
+      - { title: inode(7), url: 'https://man7.org/linux/man-pages/man7/inode.7.html' }
+    body: |
+      A folder does not contain files the way a box contains things. It is a list. Each entry pairs a **name** with the number of an **inode**, a record on the disk that holds the file's size, owner, permissions, times, and where its data is.
+
+      The name is not in the inode. It is only in the list. Keep that in mind, because it explains the next three lessons: why renaming is instant, why you need no rights to a file to remove it, and why one file can have two names.
+
+      `ls -i` shows the numbers.
+  - kind: theory
+    title: Two kinds of quotes
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      Single quotes turn everything off: each character between them stands for itself. Double quotes keep spaces together but still let a few characters work, above all `$`.
+
+      `echo "$HOME"` prints `/home/{user}`. `echo '$HOME'` prints `$HOME`.
+
+      When you are not sure, and want exactly what you typed, use single quotes. A tilde is left alone inside either kind, so `"~/notes"` does not mean your home folder.
+  - kind: pitfall
+    title: The folder that became two
+    body: |
+      `mkdir open questions` gives no error. It makes `open` and `questions`, and you may notice only much later. With `rm`, the same slip removes two things you did not mean.
+
+      The cure is in the naming. Most people who work in a shell avoid spaces: `open-questions`, all in small letters. Also avoid names that begin with a dash, since commands take them for options. If you meet one, write `./-name`.
+  - kind: expert
+    title: "Why scripts say mkdir -p"
+    sources:
+      - { title: 'mkdir(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/mkdir.1.html' }
+    body: |
+      `mkdir -p` has a second effect: it does not complain if the folder is already there. So a script can say "make sure this exists" and be run ten times in a row with the same result. That property is called being **idempotent**, and good automation is built on it.
+
+      Typing by hand, prefer plain `mkdir`. Then "File exists" is useful news.

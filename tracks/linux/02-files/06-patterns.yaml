@@ -1,0 +1,131 @@
+kind: lesson
+title: Name many files at once
+summary: Patterns are filled in by the shell before the command runs. Learn to see it happen.
+skills: [glob-star, glob-question, glob-set, braces]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/backup-jan.log: |
+    Jan 31 02:00:03 backup: ok, 4158 files saved
+  /tmp/workshop/backup-feb.log: |
+    Feb 28 02:00:04 backup: ok, 4214 files saved
+  /tmp/workshop/backup-mar.log: |
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /tmp/workshop/report-1.txt: |
+    1 March. All well.
+  /tmp/workshop/report-2.txt: |
+    2 March. All well.
+  /tmp/workshop/report-3.txt: |
+    3 March. All well.
+  /tmp/workshop/report-4.txt: |
+    4 March. All well.
+  /tmp/workshop/report-10.txt: |
+    10 March. 4010 files. Still falling.
+  /tmp/workshop/report-11.txt: |
+    11 March. 3907 files. Still falling.
+  /tmp/workshop/report-12.txt: |
+    12 March. Nothing.
+  /tmp/workshop/cache-1.tmp: |
+    x
+  /tmp/workshop/cache-2.tmp: |
+    x
+  /tmp/workshop/scan.tmp: |
+    x
+  /tmp/workshop/notes.txt: |
+    Read first. Change later.
+teach: |
+  Three logs, seven reports, three scratch files. Naming each of them by hand is slow. So you write a **pattern** and let the shell find the names.
+
+  - `*` matches any run of characters, even none
+  - `?` matches exactly one character
+  - `[1-3]` matches one character from a set
+
+  Now the part that many people never learn: the **command does not see the pattern**. The shell looks in the folder, replaces the pattern with the names that match, in order, and only then starts the command. `ls *.log` becomes `ls backup-feb.log backup-jan.log backup-mar.log`.
+
+  So you can test any pattern without risk. Put `echo` in front and read what the shell makes of it.
+steps:
+  - say: See it happen. Type `echo *` and press Enter.
+    keys: echo *<CR>
+    hint: The command that prints its words, a space, and a star.
+    why: >-
+      `echo` knows nothing about files. It printed the words it was given, and the shell had turned `*` into every name in the folder. Hidden names are not among them: `*` does not match a dot at the start.
+    goal: { ran: '^echo\s+\*\s*$' }
+  - say: List only the logs, which all end in `.log`. Use `ls *.log`.
+    keys: ls *.log<CR>
+    hint: The star stands for whatever comes before the ending.
+    why: >-
+      The dot is an ordinary character here. To the shell, `.log` is simply how the name ends.
+    goal: { ran: '^ls\s+(-\w+\s+)*(\./)?\*\.log\s*$' }
+  - say: Now only the reports with a **single** digit. `report-*.txt` would match too many. Use `?`, which stands for exactly one character.
+    keys: ls report-?.txt<CR>
+    hint: Write the name as it is and put the question mark where the digit goes.
+    why: >-
+      Reports 10, 11 and 12 are left out, because they have two characters where you allowed one. `report-??.txt` would match only those.
+    goal: { ran: '^ls\s', out: '^(?![\s\S]*report-1[0-2])[\s\S]*report-1\.txt[\s\S]*report-4\.txt' }
+  - say: Narrow it further, to reports 1 to 3. Put the range in square brackets.
+    keys: ls report-[1-3].txt<CR>
+    hint: The brackets go where the question mark was, with the range `1-3` between them.
+    why: >-
+      Brackets stand for **one** character, so `[1-12]` does not mean "1 to 12". It means one character that is either in the range 1 to 1, or 2. And `[!1-3]` turns it round: any one character that is not 1, 2 or 3.
+    goal: { ran: '^ls\s', out: '^(?![\s\S]*report-(4|1[0-2]))[\s\S]*report-1\.txt[\s\S]*report-3\.txt' }
+  - say: The `.tmp` files can go. Before you remove anything, let the shell show you the command it would run. Type `echo rm *.tmp`.
+    keys: echo rm *.tmp<CR>
+    hint: Write the whole command as you would run it, with `echo` in front.
+    why: >-
+      There is the real command line, with the names filled in and nothing removed. Two seconds of work, and you know exactly what the pattern catches. Do this every time you put a pattern after `rm`.
+    goal: { ran: '^echo\s+rm\s+(\./)?\*\.tmp\s*$' }
+  - say: The preview was right. Now remove those files, and nothing else.
+    recall: [rm]
+    keys: rm *.tmp<CR>
+    hint: It is the line you have just previewed, without the first word. Up and Ctrl a get you there.
+    why: >-
+      `rm` was given three names. It never knew that there was a pattern.
+    goal: { files: { /tmp/workshop/cache-1.tmp: false, /tmp/workshop/cache-2.tmp: false, /tmp/workshop/scan.tmp: false, /tmp/workshop/notes.txt: true, /tmp/workshop/report-1.txt: true } }
+  - say: Make two folders, `sorted/logs` and `sorted/reports`, and write `sorted` only once. Braces do that. `{logs,reports}` writes the word once for each item.
+    recall: [mkdir-p]
+    keys: mkdir -p sorted/{logs,reports}<CR>
+    hint: Neither folder nor its parent exists, so you need the option that makes parents. No spaces inside the braces.
+    why: >-
+      Braces look like a pattern but are not one. They never look at the disk. They only write out words, and that is why they can name folders that do not exist yet. `cp notes.txt{,.orig}` uses the same trick, with an empty first item.
+    goal: { files: { /tmp/workshop/sorted/logs/: true, /tmp/workshop/sorted/reports/: true } }
+more:
+  - kind: theory
+    title: The order of things
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      Before a command starts, bash works through your line in a fixed order. The parts you know so far:
+
+      1. Braces are written out.
+      2. `~` becomes your home folder.
+      3. `*`, `?` and `[ ]` are replaced by matching names.
+      4. Quotes are removed, and the command gets its list of words.
+
+      This order explains a lot. Braces come first, so `*.{log,txt}` first becomes `*.log *.txt`, and then each of those is matched. And anything in quotes skips step 3, so `echo "*"` prints a star.
+  - kind: history
+    title: Why it is called globbing
+    sources:
+      - { title: glob(7), url: 'https://man7.org/linux/man-pages/man7/glob.7.html' }
+    body: |
+      Filling in patterns is often called **globbing**, and a pattern is called a **glob**. The word is the name of a program. In the Sixth Edition of Unix the shell did not do this work itself. There was a separate program for it, `/etc/glob`. Soon afterwards the job moved into the shell.
+
+      The name stayed. Today there is a library function called `glob` as well, so that other programs can fill in patterns in the same way.
+  - kind: pitfall
+    title: When nothing matches
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      If no name matches, bash by default leaves the pattern as you typed it. So `ls *.zip` says `cannot access '*.zip'`, and the command has received a real star. The shell `zsh`, which is the default on a Mac, reports an error and does not run the command at all.
+
+      The dangerous slip is a space. `rm *.tmp` removes the scratch files. `rm * .tmp` removes **everything** you can see, and then complains that there is no file called `.tmp`. The preview with `echo` catches this one.
+  - kind: expert
+    title: Further with patterns
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      - `ls -d */` lists only folders, and links to folders. The slash at the end matches nothing else, and `-d` shows the folders themselves.
+      - `[[:digit:]]` is any digit, `[[:upper:]]` any capital letter.
+      - `.[!.]*` matches most hidden files while leaving out `.` and `..`.
+      - After `shopt -s globstar`, `**/*.log` finds logs at every depth.
+      - `rm ./*` is safer than `rm *`, because a file named `-r` would otherwise be taken for an option.
+
+      The order of `*` is the order of text and not of numbers, so `report-10.txt` comes before `report-2.txt`. That is why careful people write `report-02.txt`.

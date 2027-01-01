@@ -1,0 +1,127 @@
+kind: lesson
+title: Copy before you change
+summary: Copy files and folders, and notice when a copy is about to destroy something.
+skills: [cp, cp-r, cp-i]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/backup.sh@755: |
+    #!/bin/bash
+    # Saves everything, every night at 02:00.
+    echo "backup: starting"
+  /tmp/workshop/notes.txt: |
+    The count went down every night from 5 March on.
+    I compared two backups by hand. Only old files are missing.
+  /tmp/workshop/disks.txt: |
+    (lost most of this file, see the copy in safe. W.)
+  /tmp/workshop/config/backup.conf: |
+    time = 02:00
+    source = /home /etc /var/www
+  /tmp/workshop/config/hosts.conf: |
+    gym = 10.0.0.5
+  /tmp/workshop/config/sites/main.conf: |
+    site = main
+  /tmp/workshop/safe/notes.txt: |
+    The count went down.
+  /tmp/workshop/safe/disks.txt: |
+    Main disk 61 percent full on 14 March.
+    It was 63 percent a week before. Something made room.
+  /var/log/backup.log: |
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+teach: |
+  Wren never edited a file without making a copy first. There is no undo button out here, so a copy *is* the undo.
+
+  `cp` copies. Its last argument is the **destination**, and everything before it is a source:
+
+  `cp backup.sh backup.sh.orig`
+
+  What happens depends on that last argument:
+
+  - a name that does not exist yet: the copy gets that name
+  - a folder: the copy goes inside and keeps its own name
+  - a file that exists: it is **replaced**, without a question
+
+  The third case is why this small command deserves respect. The copy is separate from the original. Change one, and the other stays as it was.
+steps:
+  - say: Make a copy of `backup.sh` under the name `backup.sh.orig`, beside the original.
+    keys: cp backup.sh backup.sh.orig<CR>
+    hint: First the file you have, then the name you want.
+    why: >-
+      Now you can work on `backup.sh` without fear. If it goes wrong, copy the other way. Many people use `.orig` or `.bak` for this. The ending means nothing to the system, but it does to the next person.
+    goal: { files: { /tmp/workshop/backup.sh: true, /tmp/workshop/backup.sh.orig: { matches: 'backup: starting' } } }
+  - say: Put another copy of `backup.sh` into the folder `safe`. Name only the folder as the destination.
+    keys: cp backup.sh safe/<CR>
+    hint: The last argument is `safe/`. The slash is optional, but it says clearly that you mean a folder.
+    why: >-
+      The destination is a folder, so the copy keeps its name. Make a habit of the slash. If `safe` did not exist, `cp backup.sh safe` would quietly make a **file** called `safe`. With the slash you get an error.
+    goal: { files: { /tmp/workshop/safe/backup.sh: { matches: 'backup: starting' } } }
+  - say: Copy both `config/backup.conf` and `config/hosts.conf` into `safe`, with one command.
+    keys: cp config/backup.conf config/hosts.conf safe/<CR>
+    hint: Name all the files first and the folder last.
+    why: >-
+      With more than one source, the last argument has to be a folder. That is the same pattern you saw in synopses, `SOURCE... DIRECTORY`.
+    goal: { files: { /tmp/workshop/safe/backup.conf: true, /tmp/workshop/safe/hosts.conf: true } }
+  - say: There is a `disks.txt` here and another one in `safe`. Before you copy either over the other, print them both and decide which one is worth keeping.
+    recall: [cat]
+    keys: cat disks.txt safe/disks.txt<CR>
+    hint: Use the command that writes files to the screen, one after another.
+    why: >-
+      The one in `safe` has the real contents. If you had copied the workshop's version over it, it would be gone. Ten seconds of reading saved it.
+    goal: { ran: '^cat\s', out: 'see the copy in safe[\s\S]*Something made room|Something made room[\s\S]*see the copy in safe' }
+  - say: The new `notes.txt` should replace the old one in `safe`, but `disks.txt` must not. Copy both with `-i`, which asks before it replaces anything. Answer `y` for the notes and `n` for the disks.
+    keys: cp -i notes.txt disks.txt safe/<CR>y<CR>n<CR>
+    hint: The command is `cp -i notes.txt disks.txt safe/`. It asks one question for each file. Answer with a letter and Enter.
+    why: >-
+      `-i` is for *interactive*. Without it, both files would have been replaced in silence. Anything other than a yes counts as no, so pressing Enter alone is safe.
+    goal:
+      ran: '^cp\s'
+      code: 1 # cp reports 1 when you decline a file (GNU coreutils 9.2 and later)
+      files:
+        /tmp/workshop/safe/notes.txt: |
+          The count went down every night from 5 March on.
+          I compared two backups by hand. Only old files are missing.
+        /tmp/workshop/safe/disks.txt: |
+          Main disk 61 percent full on 14 March.
+          It was 63 percent a week before. Something made room.
+  - say: Now a whole folder. Copy `config` to `config-before`. Plain `cp` will refuse, so add `-r`.
+    keys: cp -r config config-before<CR>
+    hint: The option comes right after the command. It is short for "recursive".
+    why: >-
+      *Recursive* means: do this folder, then each folder inside it, and so on to the bottom. `cp` makes you ask for it, because one small word could stand for a great many files.
+    goal: { files: { /tmp/workshop/config-before/backup.conf: true, /tmp/workshop/config-before/sites/main.conf: true } }
+  - say: The machine's own log is `/var/log/backup.log`. Bring a copy of it into the folder you are standing in.
+    recall: [path-dot]
+    keys: cp /var/log/backup.log .<CR>
+    hint: The destination is "here". One character stands for the folder you are in.
+    why: >-
+      This is where the dot earns its place. `cp` must have a destination, and `.` is the shortest true answer. You will type this line, in some form, for the rest of your life with computers.
+    goal: { files: { /tmp/workshop/backup.log: { matches: 'Mar 11 02:00:07' } } }
+more:
+  - kind: theory
+    title: What a copy takes along
+    sources:
+      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+    body: |
+      `cp` creates a new file and fills it with the same bytes. The new file belongs to **you**, whoever owned the original, and its time is **now**.
+
+      Often that does not matter. For evidence, or for a backup, it does: a log copied today looks as if it was written today. `cp -p` keeps the permissions, the owner where that is allowed, and the times. `cp -a`, for *archive*, does the same for a whole folder, and keeps links as links.
+  - kind: pitfall
+    title: The folder inside the folder
+    sources:
+      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+    body: |
+      Run `cp -r config config-before` once and you get a copy. Run it a **second** time and you get `config-before/config`. The rule has not changed: now the destination is an existing folder, so the copy goes inside it.
+
+      To refresh a copy, `cp -r config/. config-before/` copies what is *in* `config`.
+
+      On a Mac there is one more trap. There, `cp -r config/ other/`, with a slash after the source, copies the contents and not the folder. With the GNU `cp` on Linux that slash makes no difference.
+  - kind: expert
+    title: Seeing what happened
+    sources:
+      - { title: 'cp(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/cp.1.html' }
+    body: |
+      `cp -v` prints each copy as it is made. Use it when you copy many files and want a record.
+
+      Some people make `cp` always ask, with the line `alias cp='cp -i'` in their settings. Be careful with that. You get used to a safety net which is not there on the next machine. Typing `-i` when it matters is the better habit.
+
+      For large copies, or copies to another machine, look up `rsync`. It sends only what has changed.

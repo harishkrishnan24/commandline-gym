@@ -1,0 +1,198 @@
+kind: lesson
+title: Save and connect output
+summary: Send what a command says into a file, or straight into another command.
+skills: [redirect-out, redirect-append, pipe]
+start: { app: shell, cwd: /tmp/workshop }
+files:
+  /tmp/workshop/january.log: |
+    Jan 01 02:00:05 backup: ok, 4099 files saved
+    Jan 02 02:00:04 backup: ok, 4099 files saved
+    Jan 03 02:00:06 backup: ok, 4101 files saved
+    Jan 04 02:00:08 backup: ok, 4102 files saved
+    Jan 05 02:00:03 backup: ok, 4105 files saved
+    Jan 06 02:00:03 backup: ok, 4107 files saved
+    Jan 07 02:00:09 backup: ok, 4111 files saved
+    Jan 08 02:00:07 backup: ok, 4112 files saved
+    Jan 09 02:00:03 backup: ok, 4114 files saved
+    Jan 10 02:00:05 backup: ok, 4117 files saved
+    Jan 11 02:00:07 backup: ok, 4118 files saved
+    Jan 12 02:00:03 backup: ok, 4120 files saved
+    Jan 13 02:00:07 backup: ok, 4123 files saved
+    Jan 14 02:00:04 backup: ok, 4125 files saved
+    Jan 15 02:00:03 backup: ok, 4126 files saved
+    Jan 16 02:00:03 backup: ok, 4130 files saved
+    Jan 17 02:00:06 backup: ok, 4132 files saved
+    Jan 18 02:00:06 backup: ok, 4133 files saved
+    Jan 19 02:00:03 backup: ok, 4136 files saved
+    Jan 20 02:00:04 backup: ok, 4138 files saved
+    Jan 21 02:00:03 backup: ok, 4140 files saved
+    Jan 22 02:00:07 backup: ok, 4141 files saved
+    Jan 23 02:00:06 backup: ok, 4144 files saved
+    Jan 24 02:00:03 backup: ok, 4146 files saved
+    Jan 25 02:00:09 backup: ok, 4147 files saved
+    Jan 26 02:00:07 backup: ok, 4149 files saved
+    Jan 27 02:00:03 backup: ok, 4152 files saved
+    Jan 28 02:00:04 backup: ok, 4154 files saved
+    Jan 29 02:00:08 backup: ok, 4155 files saved
+    Jan 30 02:00:08 backup: ok, 4157 files saved
+    Jan 31 02:00:03 backup: ok, 4158 files saved
+  /tmp/workshop/february.log: |
+    Feb 01 02:00:03 backup: ok, 4160 files saved
+    Feb 02 02:00:07 backup: ok, 4161 files saved
+    Feb 03 02:00:07 backup: ok, 4164 files saved
+    Feb 04 02:00:06 backup: ok, 4166 files saved
+    Feb 05 02:00:03 backup: ok, 4168 files saved
+    Feb 06 02:00:04 backup: ok, 4169 files saved
+    Feb 07 02:00:03 backup: ok, 4172 files saved
+    Feb 08 02:00:07 backup: ok, 4174 files saved
+    Feb 09 02:00:09 backup: ok, 4176 files saved
+    Feb 10 02:00:04 backup: ok, 4177 files saved
+    Feb 11 02:00:05 backup: ok, 4180 files saved
+    Feb 12 02:00:06 backup: ok, 4182 files saved
+    Feb 13 02:00:04 backup: ok, 4184 files saved
+    Feb 14 02:00:07 backup: ok, 4186 files saved
+    Feb 15 02:00:03 backup: ok, 4188 files saved
+    Feb 16 02:00:07 backup: ok, 4189 files saved
+    Feb 17 02:00:05 backup: ok, 4192 files saved
+    Feb 18 02:00:07 backup: ok, 4194 files saved
+    Feb 19 02:00:09 backup: ok, 4196 files saved
+    Feb 20 02:00:08 backup: ok, 4198 files saved
+    Feb 21 02:00:04 backup: ok, 4199 files saved
+    Feb 22 02:00:03 backup: ok, 4202 files saved
+    Feb 23 02:00:07 backup: ok, 4204 files saved
+    Feb 24 02:00:07 backup: ok, 4206 files saved
+    Feb 25 02:00:08 backup: ok, 4208 files saved
+    Feb 26 02:00:04 backup: ok, 4210 files saved
+    Feb 27 02:00:05 backup: ok, 4212 files saved
+    Feb 28 02:00:04 backup: ok, 4214 files saved
+  /tmp/workshop/march.log: |
+    Mar 01 02:00:04 backup: ok, 4215 files saved
+    Mar 02 02:00:06 backup: ok, 4216 files saved
+    Mar 03 02:00:03 backup: ok, 4216 files saved
+    Mar 04 02:00:05 backup: ok, 4218 files saved
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /tmp/workshop/practice.txt: |
+    line one
+    line two
+    line three
+  /tmp/workshop/reports/01-disks.txt: |
+    61 percent
+  /tmp/workshop/reports/02-web.txt: |
+    quiet
+  /tmp/workshop/reports/03-mail.txt: |
+    quiet
+  /tmp/workshop/reports/04-keys.txt: |
+    The lock was changed on 15 February.
+  /tmp/workshop/reports/05-visits.txt: |
+    Four tries at /admin in four seconds.
+  /tmp/workshop/reports/06-backup.txt: |
+    See the logs.
+  /tmp/workshop/reports/07-power.txt: |
+    One restart, 3 January.
+teach: |
+  You counted the nights, and then the answer scrolled away. How do you keep it?
+
+  A command does not write to the screen. It writes to its **output**, and the screen is only where that normally leads. You can lead it somewhere else:
+
+  - `>` sends it to a file, and **empties the file first**
+  - `>>` adds it to the end of a file
+  - `|`, the **pipe**, feeds it into another command
+
+  The shell sets this up before the command starts, and the command does not notice. That is why it works with every command, even ones whose authors never thought of it. Small tools joined by pipes are the heart of the command line.
+steps:
+  - say: "Count the lines of the three logs again, and keep the answer in `counts.txt`. Type `wc -l january.log february.log march.log > counts.txt`."
+    keys: wc -l january.log february.log march.log > counts.txt<CR>
+    hint: Write the command as usual, then `>` and the name of the file. Tab helps with the names.
+    why: >-
+      Nothing on the screen, because the output went elsewhere. `wc` did not do that. The shell had opened the file before `wc` started.
+    goal: { files: { /tmp/workshop/counts.txt: { matches: '70 total' } } }
+  - say: Trust, but check. Look at what `counts.txt` holds.
+    recall: [cat]
+    keys: cat counts.txt<CR>
+    hint: It is a short file, so print all of it.
+    why: >-
+      What you would have seen is now in the file. You have the start of a report.
+    goal: { app: shell, ran: '^(cat|less|head|tail)\s', out: '70 total' }
+  - say: Add a line of your own below the numbers. Use `echo` with a few words, and `>>` so that what is there stays.
+    keys: echo "March stops on the 11th" >> counts.txt<CR>
+    hint: Type echo, your words in quotes, two greater-than signs, and the file name.
+    why: >-
+      `echo` and `>>` are the quickest way to add a line to a file. Plenty of people keep a log of their work like this.
+    goal: { files: { /tmp/workshop/counts.txt: { matches: '70 total\n[\s\S]*\S' } } }
+  - say: Now meet the danger, where it is safe. `practice.txt` has three lines. Send one `echo` into it with a single `>`.
+    keys: echo gone > practice.txt<CR>
+    hint: It is the same as the last step, with one greater-than sign and the file `practice.txt`.
+    why: >-
+      Three lines are gone, and nobody asked you. `>` empties the file **first**. So `head -n 5 notes.txt > notes.txt` does not shorten the file. It wipes it, because the shell has emptied it before `head` can read a line.
+    goal: { files: { /tmp/workshop/practice.txt: { matches: '^(?![\s\S]*line (one|two|three))[\s\S]*\S' } } }
+  - say: How many reports are in the folder `reports`? Do not count them by eye. Send the listing into the line counter with `ls reports | wc -l`.
+    keys: ls reports | wc -l<CR>
+    hint: The bar between the commands is the pipe. On many keyboards it shares a key with the backslash.
+    why: >-
+      `wc` was given no file, so it read what came through the pipe. `ls` helped too: when it writes to anything but a screen, it puts each name on a line of its own. Two small tools, and a question neither of them was made for.
+    goal: { ran: '^ls\b.*\|\s*wc\s+(-l|--lines)\s*$', out: '^\s*7\s*$' }
+  - say: Read all three logs as one long text, screen by screen. Print them together and pipe that into `less`. Look around, then leave.
+    keys: cat january.log february.log march.log | less<CR>q
+    hint: Print the files with `cat`, then a pipe, then `less` with no file name. The letter q leaves it.
+    why: >-
+      Any output that is too long for the screen can go into `less`: a long listing, the help of a command, anything. Just add `| less` at the end.
+    goal: { app: shell, ran: '\|\s*less\b' }
+  - say: Now build something new. Show **only the fifth line** of `march.log`. No command you know does that by itself, but two of them together can.
+    recall: [head-n, tail-n]
+    keys: head -n 5 march.log | tail -n 1<CR>
+    hint: The fifth line is the last of the first five.
+    why: >-
+      You made a tool that did not exist, out of two that did. This is the night when the number of files fell for the first time. Working this way, one small step after another, is most of what people mean by being good at the shell.
+    goal: { ran: '\|', out: '^Mar 05 [^\n]*\n?$(?![\s\S])' }
+more:
+  - kind: history
+    title: The garden hose
+    photo: mcilroy-ritchie
+    sources:
+      - { title: 'Doug McIlroy, memo of 11 October 1964', url: 'https://doc.cat-v.org/unix/pipes/' }
+      - { title: 'The Unix Oral History Project, The Origin of Pipes', url: 'https://dspinellis.github.io/oral-history-of-unix/frs122/unixhist/tools.htm' }
+      - { title: 'Dennis Ritchie, The Evolution of the Unix Time-sharing System', url: 'https://cseweb.ucsd.edu/~ricko/CSE80/Evolution_Unix_hist.html' }
+    body: |
+      In October 1964, before Unix existed, Doug McIlroy of Bell Labs wrote a memo. Programs, he said, should be coupled like lengths of garden hose: when you need to treat the data in another way, you screw in one more piece.
+
+      When Unix came he kept suggesting it, with one proposal after another. One day Ken Thompson said he would do it. McIlroy remembers that Thompson changed the existing programs to work with pipes in a single night, and that the next morning everybody was showing each other one-line commands.
+
+      Pipes went into Unix in 1972. The manual first mentions them in its third edition, of February 1973.
+  - kind: theory
+    title: Three streams
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+      - { title: stdin(3), url: 'https://man7.org/linux/man-pages/man3/stdin.3.html' }
+    body: |
+      Every program starts with three open connections, and each has a number:
+
+      - 0, **standard input**, where it reads. Normally your keyboard.
+      - 1, **standard output**, where its results go.
+      - 2, **standard error**, where its complaints go.
+
+      `>` and `|` redirect only number 1. That is why an error still shows up on your screen when you save the output of a command: it travels separately, so that it does not end up in your data unseen. To save the errors, write `2> errors.txt`.
+
+      The programs in a pipe run **at the same time**. Lines are handed on while the first program is still working.
+  - kind: pitfall
+    title: One sign or two
+    body: |
+      `>` and `>>` are one key press apart. One replaces, the other adds. If you are not sure whether a file exists, use `>>`. The worst that can happen is an extra line.
+
+      Another classic: `ls > ls.txt` lists `ls.txt` itself. The shell creates the file before `ls` looks at the folder. It is the same rule that wiped `practice.txt`.
+  - kind: expert
+    title: A guard rail, and a T-piece
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+      - { title: 'tee(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/tee.1.html' }
+    body: |
+      `set -o noclobber` makes `>` refuse to replace a file that exists. When you do mean it, `>|` goes through.
+
+      `tee` saves output **and** passes it on, like a T-piece in a pipe. `wc -l *.log | tee counts.txt` shows you the numbers and keeps them.
+
+      When a long pipe gives the wrong answer, do not stare at it. Run only the first command, look at what comes out, then add the next one. That is also the best way to build it in the first place.
