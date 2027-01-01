@@ -21,6 +21,7 @@ Before you send a change, run `mise run check`. It runs everything CI runs: type
 | --- | --- |
 | Report something wrong in a lesson | [Open an issue](https://github.com/harishkrishnan24/commandline-gym/issues/new/choose) with a link to a source. These come first. |
 | Write or improve a lesson or quest | [docs/LESSONS.md](docs/LESSONS.md). A lesson is one YAML file, no code needed. |
+| Plan a new track | [docs/CURRICULUM.md](docs/CURRICULUM.md). Start with what it must cover. |
 | Suggest a track or quest | [ROADMAP.md](ROADMAP.md), then open an idea |
 | Work on the app, the simulator or a theme | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 

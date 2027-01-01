@@ -67,6 +67,8 @@ These are requirements, and the tests check the first two.
 - **One new idea at a time.** If a step needs two things nobody has taught, split it.
 - **Let mistakes teach.** Where a mistake is common and safe here, let people meet it, such as quitting with unsaved changes.
 
+What each stage must cover is listed in the track's `curriculum.yaml`. See [CURRICULUM.md](CURRICULUM.md).
+
 ## The shape of a stage
 
 Every stage has the same shape, so learners always know what comes next. The build fails if a stage breaks these rules.

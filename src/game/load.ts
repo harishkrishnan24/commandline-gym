@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
+import { checkCurriculum } from './curriculum.ts'
 import type { Content, Goal, Lesson, Photo, Skill, Stage, Track } from './types.ts'
 import { REGIONS } from './types.ts'
 
@@ -99,6 +100,14 @@ export function loadContent(root: string): Content {
         if (taught.filter(x => x.skills.some(k => l.skills.includes(k))).length * 3 < taught.length * 2) errors.push(`${l.id}: must use skills from at least two thirds of its stage's lessons`)
       }
     }
+  }
+  // Coverage: every track, and every planned one with a curriculum.yaml, is compared with its references.
+  for (const d of readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)) {
+    if (d === 'joint') continue // joint quests only combine what the other tracks teach
+    const f = join(dir, d, 'curriculum.yaml')
+    if (!existsSync(f)) { errors.push(`${d}: needs a curriculum.yaml before any lessons, see docs/CURRICULUM.md`); continue }
+    const built = new Map((tracks.find(t => t.id === d)?.stages ?? []).map(s => [s.id, new Set(s.lessons.filter(l => l.kind === 'lesson').flatMap(l => l.skills))]))
+    errors.push(...checkCurriculum(d, yaml(f), built).errors)
   }
   const all = new Set(tracks.flatMap(t => t.stages.map(s => s.id)))
   for (const t of tracks) for (const s of t.stages) for (const n of s.needs) if (!all.has(n)) errors.push(`${s.id}: needs unknown stage "${n}"`)
