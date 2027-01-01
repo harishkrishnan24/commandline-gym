@@ -1,0 +1,227 @@
+/** Insert and Replace mode. */
+import { at, charAt, cls, inIndent, isWhite, type Pos } from './buffer.ts'
+import { charLen, colAt, indentLen, indentText, prevLen, vlen, vstart } from './cols.ts'
+import { advance, bckWord, downLines, fwdWord } from './motions.ts'
+import { command } from './normal.ts'
+import { textKeys } from '../keys.ts'
+import { regText } from './registers.ts'
+import { Fail, MAX, notYet, type Gen } from './types.ts'
+import type { Vim } from './vim.ts'
+
+interface Ins {
+  /** Ctrl-W and Ctrl-U stop here once. */
+  start: Pos
+  /** Only autoindent has been inserted on this line so far; Esc takes it away again. */
+  ai: boolean
+  /** The cursor was moved, so the next character starts a new insert. */
+  moved: boolean
+  /** Replace mode: what stood where the typed characters are now. */
+  over: string[] | null
+  from: number
+}
+export interface InsertOptions { count?: number; ai?: boolean; replace?: boolean; newline?: boolean }
+
+const edit = (v: Vim, l: string, col: number) => { v.buf.splice(v.cur.row, 1, [l], v.cur); v.cur.col = col }
+function type(v: Vim, st: Ins, s: string, eat = true) {
+  const l = v.line, { col } = v.cur
+  const n = st.over && eat && col < l.length ? charLen(l, col) : 0
+  if (st.over) { st.over.push(l.slice(col, col + n)); for (let i = 1; i < s.length; i++) st.over.push('') }
+  edit(v, l.slice(0, col) + s + l.slice(col + n), col + s.length)
+}
+/** Enter: split the line, copying the indent. */
+function newline(v: Vim, st: Ins) {
+  const l = v.line, { row, col } = v.cur, head = l.slice(0, col), ind = v.o.autoindent ? head.slice(0, indentLen(head)) : ''
+  const tail = v.o.autoindent ? l.slice(col).replace(/^[ \t]+/, '') : l.slice(col)
+  v.buf.splice(row, 1, [st.ai ? head.replace(/[ \t]+$/, '') : head, ind + tail], v.cur)
+  v.cur = { row: row + 1, col: ind.length }
+  st.ai = ind !== ''
+  st.over?.push('\n')
+}
+function backspace(v: Vim, st: Ins, mode: 'char' | 'word' | 'line') {
+  const l = v.line, ts = v.o.tabstop
+  let { col } = v.cur
+  st.ai = false
+  if (st.over) {
+    // Replace mode puts the old text back
+    if (col === 0) throw new Fail('There is nothing to go back over')
+    if (!st.over.length) { v.cur.col -= prevLen(l, col); return }
+    const o = st.over.pop()!
+    if (o !== '\n') edit(v, l.slice(0, col - 1) + o + l.slice(col), col - 1)
+    return
+  }
+  if (col === 0) {
+    if (v.cur.row === 0) throw new Fail('There is nothing before the cursor')
+    const up = v.buf.lines[v.cur.row - 1]
+    v.buf.splice(v.cur.row - 1, 2, [up + l], v.cur)
+    v.cur = { row: v.cur.row - 1, col: up.length }
+    return
+  }
+  if (mode === 'char') {
+    if (!inIndent(l, col)) return edit(v, l.slice(0, col - prevLen(l, col)) + l.slice(col), col - prevLen(l, col))
+    const sw = v.o.shiftwidth || ts, want = Math.floor((vstart(l, col, ts) - 1) / sw) * sw
+    let a = col
+    while (a > 0 && vstart(l, a, ts) > want) a--
+    const fill = ' '.repeat(want - vstart(l, a, ts))
+    return edit(v, l.slice(0, a) + fill + l.slice(col), a + fill.length)
+  }
+  const end = col, ind = indentLen(l), min = mode === 'line' && v.o.autoindent && ind < col ? ind : 0
+  let word = -1
+  do {
+    col -= prevLen(l, col)
+    if (mode === 'word') {
+      const k = cls(l[col])
+      if (word < 0) { if (k !== 0) word = k } else if (k !== word) { col++; break }
+    }
+  } while (col > min && !(v.cur.row === st.start.row && col === st.start.col))
+  edit(v, l.slice(0, col) + l.slice(end), col)
+}
+function tab(v: Vim, st: Ins) {
+  const l = v.line, ts = v.o.tabstop, s = vstart(l, v.cur.col, ts)
+  const by = inIndent(l, v.cur.col) ? v.o.shiftwidth || ts : v.o.softtabstop > 0 ? v.o.softtabstop : v.o.softtabstop < 0 ? v.o.shiftwidth || ts : ts
+  const n = by - (s % by)
+  if (v.o.expandtab || by !== ts) type(v, st, ' '.repeat(n)); else type(v, st, '\t')
+}
+function indent(v: Vim, dir: 1 | -1) {
+  const l = v.line, i = indentLen(l), now = vlen(l.slice(0, i), v.o.tabstop), sw = v.o.shiftwidth || v.o.tabstop
+  const to = dir === 1 ? Math.floor(now / sw + 1) * sw : Math.max(0, Math.ceil(now / sw - 1) * sw)
+  const t = indentText(to, v.o.expandtab, v.o.tabstop)
+  edit(v, t + l.slice(i), Math.max(0, v.cur.col + t.length - i))
+}
+
+function* key(v: Vim, st: Ins, k: string): Gen<boolean> {
+  if (k === '<Esc>' || k === '<C-c>') return true
+  const move = ARROWS[k]
+  if (move) {
+    if (!st.moved) { v.rec.pop(); v.rec.push('<Esc>'); v.rec = [] }
+    st.moved = true
+    v.buf.sync()
+    move(v)
+    if (k !== '<Up>' && k !== '<Down>') v.updateWant()
+    return false
+  }
+  if (k === '<C-o>') { yield* oneCommand(v, st); return false }
+  if (st.moved) {
+    st.moved = false; st.start = at(v.cur); st.ai = false
+    v.rec = [st.over ? 'R' : 'i', k]; st.from = 1
+    v.newDot()
+    v.buf.sync()
+  }
+  switch (k) {
+    case '<BS>': case '<C-h>': backspace(v, st, 'char'); break
+    case '<C-w>': v.buf.sync(); backspace(v, st, 'word'); break
+    case '<C-u>': v.buf.sync(); backspace(v, st, 'line'); break
+    case '<Del>': {
+      const l = v.line, { row, col } = v.cur
+      if (col < l.length) edit(v, l.slice(0, col) + l.slice(col + charLen(l, col)), col)
+      else if (row < v.buf.lines.length - 1) v.buf.splice(row, 2, [l + v.buf.lines[row + 1]], v.cur)
+      break
+    }
+    case '<CR>': case '<C-j>': newline(v, st); break
+    case '<Tab>': tab(v, st); st.ai = false; break
+    case '<C-t>': indent(v, 1); break
+    case '<C-d>': indent(v, -1); break
+    case '<C-e>': case '<C-y>': {
+      const other = v.buf.lines[v.cur.row + (k === '<C-e>' ? 1 : -1)] ?? '', c = other[colAt(other, vstart(v.line, v.cur.col, v.o.tabstop), v.o.tabstop)]
+      if (!c) throw new Fail('There is no character there to copy')
+      type(v, st, c); st.ai = false
+      break
+    }
+    case '<C-v>': {
+      const n = yield* v.key()
+      type(v, st, n === '<Esc>' ? '\x1b' : n === '<Tab>' ? '\t' : n === '<CR>' ? '\r' : n); st.ai = false
+      break
+    }
+    case '<C-r>': {
+      let r = yield* v.key()
+      if (r === '<C-r>' || r === '<C-o>') r = yield* v.key()
+      const reg = v.regs.get(r)
+      if (!reg) throw new Fail(`Register ${r} is empty`)
+      const keys = textKeys(regText(reg))
+      v.rec.splice(v.rec.lastIndexOf('<C-r>'), 2, ...keys)
+      const rec = v.rec
+      v.rec = []
+      for (const t of keys) yield* key(v, st, t)
+      v.rec = rec
+      break
+    }
+    case '<C-a>': {
+      const s = v.lastText
+      if (!s) throw new Fail('Nothing has been inserted yet', 'E29: No inserted text yet')
+      for (const t of textKeys(s)) yield* key(v, st, t)
+      break
+    }
+    default:
+      if (k.length > 2 || (k.length === 2 && k.charCodeAt(0) < 0xd800)) throw notYet(`${k} in Insert mode`)
+      type(v, st, k); st.ai = false
+      v.emit({ t: 'insert' })
+  }
+  return false
+}
+const ARROWS: Record<string, (v: Vim) => void> = {
+  '<Left>': v => { if (v.cur.col > 0) v.cur.col -= prevLen(v.line, v.cur.col); else throw new Fail('You are at the start of the line') },
+  '<Right>': v => { if (v.cur.col < v.line.length) v.cur.col += charLen(v.line, v.cur.col); else throw new Fail('You are at the end of the line') },
+  '<Up>': v => downLines(v, -1), '<Down>': v => downLines(v, 1),
+  '<Home>': v => { v.cur.col = 0 }, '<End>': v => { advance(v, MAX) },
+  '<C-Left>': v => { bckWord(v.buf, v.cur, 1, false, false) }, '<C-Right>': v => { fwdWord(v.buf, v.cur, 1, false, false) },
+  '<PageUp>': v => v.page(-1, 1), '<PageDown>': v => v.page(1, 1),
+}
+/** Ctrl-O: one Normal command, then back to Insert mode. */
+function* oneCommand(v: Vim, st: Ins): Gen {
+  const eol = v.cur.col >= v.line.length, row = v.cur.row, mode = v.ins
+  if (eol && v.cur.col > 0) v.cur.col--
+  if (!st.moved) { v.rec.pop(); v.rec.push('<Esc>') }
+  v.ins = ''; v.ctrlO = mode
+  v.updateWant()
+  do yield* command(v); while (v.visual && !v.done)
+  v.ins = mode; v.ctrlO = ''
+  const l = v.line
+  if (((eol && v.cur.row === row) || v.win.want > vstart(l, v.cur.col, v.o.tabstop)) && v.cur.col === l.length - 1) v.cur.col++
+  st.moved = true
+  v.rec = []
+}
+
+/** Insert until Esc. Returns the key that ended it. */
+export function* insert(v: Vim, o: InsertOptions = {}): Gen<string> {
+  const st: Ins = { start: at(v.cur), ai: !!o.ai, moved: false, over: o.replace ? [] : null, from: v.rec.length }
+  v.ins = o.replace ? 'R' : 'i'
+  v.clearMsg()
+  v.endCommand()
+  let end = ''
+  const first = at(v.cur)
+  const guard = function* (k: string): Gen<boolean> {
+    try { return yield* key(v, st, k) } catch (e) {
+      if (!(e instanceof Fail)) throw e
+      v.failed(e)
+      return false
+    }
+  }
+  while (!v.done) {
+    v.fixView()
+    end = yield* v.key()
+    if (yield* guard(end)) break
+  }
+  const keys = v.rec.slice(st.from, -1)
+  if (end === '<Esc>' && (o.count ?? 1) > 1 && !st.moved) {
+    const rec = v.rec, stop = v.queue.length
+    for (let i = 1; i < o.count!; i++) v.queue.unshift(...(o.newline ? ['<CR>'] : []), ...keys)
+    while (v.queue.length > stop) yield* guard(yield* v.key())
+    v.rec = rec
+  }
+  if (st.ai) { const l = v.line, a = l.slice(0, v.cur.col).replace(/[ \t]+$/, ''); edit(v, a + l.slice(v.cur.col).replace(/^[ \t]+/, ''), a.length) }
+  v.buf.marks.set('^', at(v.cur)); v.buf.marks.set('.', { row: v.cur.row, col: Math.max(0, v.cur.col - 1) })
+  v.buf.marks.set('[', first); v.buf.marks.set(']', at(v.cur))
+  v.lastText = keys.filter(k => k.length === 1 || k === '<CR>' || k === '<Tab>').map(k => (k === '<CR>' ? '\n' : k === '<Tab>' ? '\t' : k)).join('')
+  if (v.cur.col > 0) v.cur.col -= prevLen(v.line, v.cur.col)
+  v.ins = ''
+  v.updateWant()
+  v.clearMsg()
+  return end
+}
+/** o and O */
+export function* openLine(v: Vim, below: boolean, count: number): Gen {
+  const l = v.line, ind = v.o.autoindent ? l.slice(0, indentLen(l)) : '', row = v.cur.row + (below ? 1 : 0)
+  v.buf.splice(row, 0, [ind], v.cur)
+  v.cur = { row, col: ind.length }
+  yield* insert(v, { count, ai: ind !== '', newline: true })
+}
+void charAt; void isWhite
