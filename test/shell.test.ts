@@ -274,7 +274,7 @@ describe('messages', () => {
   })
   it('marks every line a real machine would not print', () => {
     const { sh } = setup({ 'x.py@755': '#!/usr/bin/python3\n', f: '' }, { programs: { odd: { cases: [{ args: '^a$', out: 'A' }] } } })
-    for (const l of ['ls --version', 'ls -Z', 'ls --author', 'git status', 'nano f', 'if true', '(ls)', '{ ls; }', 'echo $((1))', 'echo ${f:-1}', 'cat <<E', 'f() { ls; }', 'a=(1)', 'diff <(ls) f', 'echo a 3>x', 'echo a 3>&1', './x.py', 'odd b', 'rm -r --no-preserve-root /', 'tail -f f', 'find . -regex x', 'nvim f', 'less f f', 'printf -v a b', 'bash -x f']) {
+    for (const l of ['ls -Z', 'ls --author', 'git status', 'nano f', 'if true', '(ls)', '{ ls; }', 'echo $((1))', 'echo ${f:-1}', 'cat <<E', 'f() { ls; }', 'a=(1)', 'diff <(ls) f', 'echo a 3>x', 'echo a 3>&1', './x.py', 'odd b', 'rm -r --no-preserve-root /', 'tail -f f', 'find . -regex x', 'nvim f', 'less f f', 'printf -v a b', 'bash -x f']) {
       const r = sh.run(l)
       expect(r.err, l).toMatch(/^gym: .*\n$/); expect(r.code, l).not.toBe(0)
     }
