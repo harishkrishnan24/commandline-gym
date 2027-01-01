@@ -1,0 +1,135 @@
+kind: lesson
+title: Look around
+summary: See what is in a folder, including what is hidden, and read the long listing.
+skills: [ls, ls-a, ls-l]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    To whoever gets this machine next,
+
+    The server is called gym. It hosts a few small sites, and it saves a
+    copy of everything at 02:00 each night. Or it did.
+
+    Read first. Change later. That order has saved me more than once.
+
+    - Wren
+  .from-wren: |
+    You found the hidden one. Keep looking like that.
+  notes/disks.txt: |
+    Main disk 61 percent full. Nothing to worry about there.
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+    13 March. None again. No error either. I do not like that.
+  logs/backup.log: |
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  scripts/backup.sh@755: |
+    #!/bin/bash
+    # Saves everything, every night at 02:00.
+    echo "backup: starting"
+  scripts/check-backup.sh: |
+    #!/bin/bash
+    # Not finished. Should shout when a night is missing.
+teach: |
+  You know where you stand. Now, what is here?
+
+  `ls` lists the names in a folder. Give it a folder as an **argument** and it lists that one. Give it an **option** and it works differently. Options start with a dash:
+
+  - `-a` for *all*: show hidden names too
+  - `-l` for *long*: one line each, with details
+
+  So a full command has three parts: **what to run**, **how** and **on what**.
+
+  `ls -l notes`
+
+  Single-letter options can share one dash: `-l -a` and `-la` mean the same. Most commands follow this pattern, so you are learning more than one command here.
+steps:
+  - say: List what is in the folder you are standing in. Type `ls`.
+    keys: ls<CR>
+    hint: Two letters, short for "list".
+    why: >-
+      With no argument, `ls` uses the working directory. Here `logs`, `notes` and `scripts` are folders and the rest is a file. Colours help you tell them apart, where they are switched on.
+    goal: { ran: '^ls\s*$' }
+  - say: Look inside the `notes` folder without going there. Give its name to `ls`.
+    keys: ls notes<CR>
+    hint: The command, a space, then the folder's name.
+    why: >-
+      You did not move. `ls` looked where you pointed and came back. Looking before you go is a good habit on a machine you do not know.
+    goal: { ran: '^ls\s+(\./)?notes/?\s*$' }
+  - say: The first listing left something out. Add the option for *all*, `-a`.
+    keys: ls -a<CR>
+    hint: There is a space before the dash and none after it.
+    why: >-
+      Names that start with a dot are left out unless you ask. That keeps settings files out of your way. It is not a lock: anyone who types `-a` sees them, and now you have seen `.from-wren`. The entries `.` and `..` are this folder and the one above it, and you will use both soon.
+    goal: { ran: '^ls\s+(-a|--all)\s*$' }
+  - say: Names alone do not say much. Ask for the long listing with `-l`.
+    keys: ls -l<CR>
+    hint: The letter is a small L, for "long".
+    why: |
+      Read one line from left to right:
+
+      `-rw-r--r-- 1 {user} {user} 287 Mar 14 09:20 readme-first.txt`
+
+      The first character is the type: `-` for a file, `d` for a folder. The next nine are permissions. Then come the number of links, the owner, the group, the **size in bytes**, the time of the last change, and the name.
+    goal: { ran: '^ls\s+-l\s*$' }
+  - say: Combine the two. Show details for everything here, hidden names included.
+    keys: ls -la<CR>
+    hint: Put both letters behind one dash. The order does not matter.
+    why: >-
+      `-la`, `-al` and `-l -a` are the same request. This is the version most people type first on a strange machine, because it hides nothing.
+    goal: { ran: '^ls(?=.*\s-\w*l)(?=.*\s(-\w*a|--all))' }
+  - say: Wren left two scripts in `scripts`. Only one of them is ready to run. Find out which from here, using the details of that folder.
+    keys: ls -l scripts<CR>
+    hint: Use the option for details, then name the folder. Compare the first column of the two lines.
+    why: >-
+      One line starts `-rwxr-xr-x`, the other `-rw-r--r--`. The letters stand for read, write and execute, and **x** is what allows a file to run as a program. The unfinished script does not have it. Wren was careful about that.
+    goal: { ran: '^ls(?=.*\s-\w*l).*\s(\./|~/)?scripts/?\s*$' }
+more:
+  - kind: theory
+    title: Reading the nine letters
+    sources:
+      - { title: 'ls: what information is listed, GNU coreutils manual source', url: 'https://github.com/coreutils/coreutils/blob/v9.4/doc/coreutils.texi' }
+    body: |
+      Take `-rwxr-xr-x` apart:
+
+      `-` `rwx` `r-x` `r-x`
+
+      First the type. Then three groups of three: what the **owner** may do, what members of the **group** may do, and what **everyone else** may do. A dash means "not allowed".
+
+      So this file can be changed only by its owner, but anyone may read it and run it. (The user `root` can get past these limits.) On a folder, `x` has another meaning: you may pass through it to reach what is inside.
+  - kind: history
+    title: Why the names are so short
+    photo: teletype
+    sources:
+      - { title: 'Eric Raymond, The Art of Unix Programming, chapters 1 and 2', url: 'https://cdn.nakamotoinstitute.org/docs/taoup.pdf' }
+      - { title: 'Multics commands', url: 'https://multicians.org/multics-commands.html' }
+      - { title: 'Teletype Model 33, Wikipedia', url: 'https://en.wikipedia.org/wiki/Teletype_Model_33' }
+    body: |
+      Screens were rare when Unix began. People worked at printing terminals such as the Teletype Model 33, which put every letter on a roll of paper, at ten characters a second at best.
+
+      On such a machine a long name costs you twice: once to type it and once to wait for it. In his history of Unix style, Eric Raymond traces both its short commands and its sparse replies back to the Teletype. That includes the custom that a command with nothing new to say prints nothing.
+
+      The name `ls` itself is older than Unix. On Multics, the system its makers had used before, the command was `list`, and `ls` was its short form.
+  - kind: history
+    title: Hidden files were an accident
+    sources:
+      - { title: 'Rob Pike, A Lesson in Shortcuts (archived copy)', url: 'https://tookmund.com/2022/03/rob-pike-shortcuts' }
+    body: |
+      Rob Pike, who worked at Bell Labs, tells it like this. When the entries `.` and `..` appeared in early Unix, they also appeared in the output of `ls`. To leave them out, Ken Thompson or Dennis Ritchie added a small test. It was a shortcut. It did not compare the whole name, only the first character, and skipped anything that began with a dot.
+
+      So any other file with such a name vanished from view too, and programs began to drop their settings into everybody's home folder that way. Pike is fairly sure that nobody meant to invent hidden files, and he counts it as a mistake.
+  - kind: pitfall
+    title: Forgetting the space
+    body: |
+      `ls-l` gives `ls-l: command not found`. The shell splits on spaces, so without one it looks for a program whose name is `ls-l`.
+
+      The opposite slip is `ls - l`, where the dash and the letter become two arguments, and `ls` looks for two files with those names.
+  - kind: expert
+    title: What is new here?
+    sources:
+      - { title: 'ls(1), Ubuntu manual', url: 'https://manpages.ubuntu.com/manpages/noble/en/man1/ls.1.html' }
+    body: |
+      `ls -ltr` is worth learning as one word. `-t` sorts by time, `-r` reverses the order, so the file that changed **last** ends up at the bottom, right above your prompt. When something has just broken, that is where to look.
+
+      To see the line for a folder itself, and not its contents, add `-d`: `ls -ld notes`.

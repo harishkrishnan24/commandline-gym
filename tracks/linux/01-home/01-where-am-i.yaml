@@ -1,0 +1,96 @@
+kind: lesson
+title: Where am I?
+summary: Meet the shell, read its prompt, and learn how it cuts a line into words.
+skills: [pwd, whoami, echo]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    To whoever gets this machine next,
+
+    The server is called gym. It hosts a few small sites, and it saves a
+    copy of everything at 02:00 each night. Or it did.
+
+    Read first. Change later. That order has saved me more than once.
+
+    - Wren
+teach: |
+  You have a screen with a blinking cursor and no buttons. What now?
+
+  You are talking to a **shell**, a program with a simple loop: read a line, do what it says, print the result, wait again. The **prompt** means it is waiting:
+
+  `{user}@gym:~$`
+
+  That is who you are, which machine you are on, which folder you are in (`~` is short for your home folder) and `$`, the sign of an ordinary user.
+
+  The shell is always standing in one folder, the **working directory**. Commands work there unless you point them elsewhere. So on any strange machine the first two questions are: where am I, and who am I?
+
+  Type a command, then press Enter to run it.
+steps:
+  - say: Ask the shell which folder it is standing in. Type `pwd` and press Enter.
+    keys: pwd<CR>
+    hint: The name stands for "print working directory". Type the three letters, then press Enter.
+    why: >-
+      `/home/{user}` is a **path**. Read it from the left: start at the top of the machine, go into `home`, then into `{user}`. The prompt shortened all of that to `~`.
+    goal: { ran: '^pwd\s*$' }
+  - say: Now ask which user you are. Type `whoami`.
+    keys: whoami<CR>
+    hint: It is the question itself, written as one word.
+    why: >-
+      The commands you run act as this user, and are allowed what this user is allowed. People who look after servers switch between accounts, so they check this before doing anything that matters.
+    goal: { ran: '^whoami\s*$' }
+  - say: Make a mistake on purpose. Type `PWD` in capitals and read what comes back.
+    keys: PWD<CR>
+    hint: Hold Shift, type the same three letters as in the first step, and press Enter.
+    why: >-
+      The first word on a line names the command, and to Linux `PWD` and `pwd` are different names. Nothing was harmed: the shell looked, found no such command, and said so. Error messages here are short, but they tell you what went wrong, so read them. (On a Mac this may print your folder after all, because a Mac's disk normally ignores the difference between capitals and small letters in file names.)
+    goal: { ran: '^PWD\s*$', code: 127 }
+  - say: The words after the command name are its **arguments**, the things it works on. `echo` prints its arguments. Type `echo hello wren`.
+    keys: echo hello wren<CR>
+    hint: Three words with spaces between them. The first is the command.
+    why: >-
+      That is the shape of almost every line you will ever type: a command, then arguments. `echo` looks useless now. It will become your tool for seeing what the shell really passes to a command.
+    goal: { ran: '^echo\s+\S+' }
+  - say: Use `echo` again, but put several spaces between two words. Guess what it prints before you press Enter.
+    keys: echo hello     wren<CR>
+    hint: Type echo, a word, five spaces, and another word.
+    why: >-
+      The extra spaces are gone. `echo` never saw them. The **shell** cut your line into words wherever there was space, then handed `echo` a list: `hello`, `wren`. This one idea explains a great deal of what comes later, including why file names with spaces cause trouble.
+    goal: { ran: '^echo\s+[^\s"'']+\s{2,}[^\s"'']+', out: '^\S+( \S+)+$' }
+more:
+  - kind: theory
+    title: Terminal, shell, command
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      Three different programs are at work, and it helps to keep them apart.
+
+      - The **terminal** draws characters and sends your key presses on. It knows nothing about files.
+      - The **shell** reads lines, splits them into words and starts other programs. Yours is `bash`. Others are `zsh` and `fish`.
+      - A **command** is often a separate program. The shell starts it, waits for it to finish, and prints the prompt again. A few commands, such as `cd`, are part of the shell itself.
+
+      So when something goes wrong you can ask whose message it is. `command not found` comes from the shell, which could not find a program to start. `No such file or directory` usually comes from a command that did start, and then could not find what you named.
+  - kind: pitfall
+    title: Typing the dollar sign
+    body: |
+      Instructions often show commands like this:
+
+      `$ whoami`
+
+      The `$` stands for the prompt and is not part of the command. If you copy it you get `$: command not found`. By the same custom, `#` is the prompt of **root**, the user who may do anything, so a command shown after it is meant to run with full power. Slow down when you see one.
+  - kind: expert
+    title: Every command reports back
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      When a command ends it gives the shell a number, its **exit status**. Zero means success. Anything else means some kind of failure, and 127 is the shell's own number for "command not found".
+
+      You can print the last one with `echo $?`. Scripts depend on it: that number is how one program knows whether another one worked.
+  - kind: history
+    title: Why it is called a shell
+    sources:
+      - { title: 'Louis Pouzin, The Origin of the Shell', url: 'https://multicians.org/shell.html' }
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      In the early 1960s Louis Pouzin worked at the computer center of MIT. He wrote RUNCOM, a program that ran a list of commands from a file, so that long jobs could run overnight while he was at home. When a new system called Multics was being designed, he wrote a paper on how its command language could work, and needed a name for the idea. By his own account it was the end of 1964 or the beginning of 1965, and the word he chose was **shell**.
+
+      Yours has a pun in its name. Stephen Bourne wrote the shell that came with the Seventh Edition of Unix. `bash` is the Bourne-Again Shell.

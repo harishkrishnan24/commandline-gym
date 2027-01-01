@@ -1,0 +1,109 @@
+kind: lesson
+title: Paths
+summary: One tree, two ways to name a place in it.
+skills: [path-root, path-dot]
+start: { app: shell, cwd: "~/notes" }
+files:
+  notes/disks.txt: |
+    Main disk 61 percent full. Nothing to worry about there.
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+    13 March. None again. No error either. I do not like that.
+  /var/log/backup.log: |
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /var/log/web.log: |
+    Mar 12 08:14:51 GET /index.html 200
+  /home/wren/notice.txt: |
+    Back in a few days. The machine can look after itself until then.
+    - Wren
+  /home/wren/.for-the-next-admin: |
+    You looked for what a plain listing leaves out. Good.
+  /home/wren/archive/: null
+teach: |
+  Somebody tells you, "The file is in `log`." Which `log`? From where?
+
+  Everything on a Linux machine hangs from one tree. Its top is called `/`, the **root**. There are no drive letters. Other disks appear as folders somewhere in the same tree.
+
+  There are two ways to name a place in it:
+
+  - An **absolute** path starts with `/` and gives directions from the top. `/var/log` is the same place for everyone.
+  - A **relative** path does not, and gives directions from where you stand. `log` works only if you are in the right folder.
+
+  The first character tells you which one you are reading. In both kinds, `..` means up one level and `.` means right here.
+steps:
+  - say: Look at the top of the tree from where you are. List the folder `/`.
+    keys: ls /<CR>
+    hint: The command for listing, a space, and a single slash.
+    why: >-
+      These few folders hold the whole machine. `home` is for people, `etc` for settings, `var` for data that keeps changing, such as logs, `usr` for installed programs, and `tmp` for temporary files, which may be deleted without notice.
+    goal: { ran: '^ls\s+(-\w+\s+)*/\s*$' }
+  - say: Programs on this machine write their logs in `/var/log`. Go there, using the path exactly as written.
+    keys: cd /var/log<CR>
+    hint: Start with the slash. Without it the shell would look for a folder called `var` inside `notes`.
+    why: >-
+      You crossed from one branch of the tree to another in one step. The path began at the top, so your starting point did not matter.
+    goal: { cwd: /var/log }
+  - say: Without leaving `/var/log`, list your own `notes` folder by its absolute path. It begins with `/home/{user}`.
+    keys: ls /home/{user}/notes<CR>
+    hint: List /home/{user}/notes. The first slash is the top of the tree, the others separate names.
+    why: >-
+      `~/notes` would have worked as well, and now you can see why: the shell turns `~` into `/home/{user}`, which makes an absolute path. `ls` never sees the tilde.
+    goal: { ran: '^ls\s+(-\w+\s+)*(/home/{user}|~)/notes/?\s*$' }
+  - say: Now go to `/home` with a **relative** path. Climb from `/var/log` with `..` until you reach the top, then go down into `home`.
+    keys: cd ../../home<CR>
+    hint: You are two levels deep, so you need two lots of `..` before `home`, with slashes between them.
+    why: >-
+      `..` took you to `/var`, the next `..` to `/`, and `home` took you down again. From here `/home` would have been shorter. Relative paths pay off when two places are close together.
+    goal: { ran: '^cd\s+(\./)?\.\./\.\./home/?\s*$', cwd: /home }
+  - say: A moment ago you stood beside a folder called `log`. Try `cd log` from here and read the answer.
+    keys: cd log<CR>
+    hint: Type it just as it is written. It is supposed to fail.
+    why: >-
+      From `/var` the same words would have worked. A relative path is only half an address. The other half is where you stand. When you see `No such file or directory` for something you know exists, check where you are before you check your spelling.
+    goal: { ran: '^cd\s+log/?\s*$', code: 1 }
+  - say: Your folder has a neighbour. List Wren's home, `wren`, and write the path so that it starts with `.` for "here".
+    keys: ls ./wren<CR>
+    hint: A dot, a slash, and the folder's name, with no spaces between them.
+    why: >-
+      `./wren` and `wren` lead to the same place, so the dot looks pointless. It matters in two cases you will meet later: telling a command to copy something *here*, and running a program that sits in the folder you are in.
+    goal: { ran: '^ls\s+(-\w+\s+)*\./wren/?\s*$' }
+  - say: That listing looks too tidy for Wren. Check whether their folder holds anything that a plain listing leaves out.
+    recall: [ls-a]
+    keys: ls -a wren<CR>
+    hint: Names that start with a dot are hidden. There is an option for showing all of them.
+    why: >-
+      There it is: `.for-the-next-admin`. You cannot open it yet, but you know its exact address, `/home/wren/.for-the-next-admin`, and that is good from anywhere on the machine.
+    goal: { ran: '^ls\s', out: '\.for-the-next-admin' }
+more:
+  - kind: theory
+    title: How the system follows a path
+    sources:
+      - { title: path_resolution(7), url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html' }
+    body: |
+      The system reads a path one name at a time. For `/var/log` it opens the root folder, looks up `var`, opens that, and looks up `log`. If the path does not begin with `/`, it starts in the working directory instead. That is the only difference between the two kinds.
+
+      From this you can work out the odd cases:
+
+      - `/var//log` is fine. Extra slashes are ignored.
+      - `/var/log/../log` is fine too. It goes in, out, and in again.
+      - `/..` is `/`. The root is its own parent, so you cannot climb out of the tree.
+  - kind: pitfall
+    title: The missing first slash
+    body: |
+      `cd var/log` and `cd /var/log` differ by one character and by everything in meaning. The first looks for `var` inside the folder you are in.
+
+      With `cd` you get an error and no harm is done. With commands that create or remove things, the wrong kind of path works on the wrong place. Look at the first character before you press Enter.
+  - kind: expert
+    title: Which one should I use?
+    body: |
+      Typing by hand, most people use whichever is shorter. In anything that will run later or somewhere else, such as a scheduled job or a settings file, use **absolute** paths. Such a job does not start where you happen to be standing now, so a relative path that worked when you tried it can fail at night.
+
+      Inside a project that other people will copy to their own machines it is the other way round. Relative paths keep working wherever the whole tree lands.
+  - kind: history
+    title: Unix before paths
+    sources:
+      - { title: 'Dennis Ritchie, The Evolution of the Unix Time-sharing System', url: 'https://cseweb.ucsd.edu/~ricko/CSE80/Evolution_Unix_hist.html' }
+    body: |
+      Unix was born in 1969 on a computer called the PDP-7. It had folders but no path names. Dennis Ritchie explains that a file name was one plain name, without any `/`, and was looked up in the current directory. To reach a file elsewhere you relied on links that had been set up in advance.
+
+      Full path names arrived when the system moved to its next computer, the PDP-11. Somebody had to think of them first.

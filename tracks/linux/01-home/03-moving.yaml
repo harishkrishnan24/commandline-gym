@@ -1,0 +1,112 @@
+kind: lesson
+title: Move around
+summary: Go into folders, back out, home, and back to where you just were.
+skills: [cd, cd-up, tilde, cd-dash, cd-home]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    Read first. Change later.
+    - Wren
+  notes/disks.txt: |
+    Main disk 61 percent full. Nothing to worry about there.
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+    13 March. None again. No error either. I do not like that.
+  logs/backup.log: |
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  logs/archive/january.log: |
+    Jan 31 02:00:03 backup: ok, 4158 files saved
+  logs/archive/february.log: |
+    Feb 28 02:00:04 backup: ok, 4214 files saved
+  scripts/backup.sh@755: |
+    #!/bin/bash
+    # Saves everything, every night at 02:00.
+teach: |
+  You could do everything from one spot by naming folders. But when you have work to do in a place, it is easier to stand there. Names get shorter, and you see what is around you.
+
+  `cd` means *change directory*. It moves the shell, and every command after it starts from the new place.
+
+  Picture the folders as a tree. Three short names cover most movement:
+
+  - `..` is the folder above this one
+  - `~` is your home folder
+  - `-` is wherever you were before
+
+  When `cd` works it normally prints nothing. That is the custom here: **silence means success**. Watch the prompt instead. It always shows where you are.
+steps:
+  - say: Go into the `notes` folder. Type `cd notes` and watch the prompt change.
+    keys: cd notes<CR>
+    hint: The command, a space, then the folder's name.
+    why: >-
+      No message, but the prompt now ends in `~/notes`. Plain names now mean things in this folder.
+    goal: { cwd: '/home/{user}/notes' }
+  - say: Go back up one level with `cd ..`
+    keys: cd ..<CR>
+    hint: There is a space between the command and the two dots.
+    why: >-
+      You saw `..` in the output of `ls -a`. Every folder has it, and it means the parent, so `cd ..` is not a special case: it is `cd` with an ordinary folder name.
+    goal: { cwd: '/home/{user}' }
+  - say: Go two levels down in one move, into `archive` inside `logs`. Put a `/` between the names.
+    keys: cd logs/archive<CR>
+    hint: Write the folders in the order you would pass through them, with a slash between them.
+    why: >-
+      A path is a list of directions, and `cd` follows all of it at once. You can climb the same way: `cd ../..` goes up two levels.
+    goal: { cwd: '/home/{user}/logs/archive' }
+  - say: The prompt shortens your location. Get the shell to print the full path of where you stand.
+    recall: [pwd]
+    keys: pwd<CR>
+    hint: It was the first command you learned. Three letters, for "print working directory".
+    why: >-
+      When you need to tell somebody else where a file is, give them this full form. `~` means a different folder for every person.
+    goal: { ran: '^pwd\s*$' }
+  - say: Jump straight to `scripts` in your home folder. Start the path with `~`, so it does not matter where you are now.
+    keys: cd ~/scripts<CR>
+    hint: A tilde, a slash, then the folder's name.
+    why: >-
+      `~` is replaced by `/home/{user}` before `cd` even starts. You gave directions from a fixed point, so there was no need to climb out of `logs/archive` first.
+    goal: { cwd: '/home/{user}/scripts' }
+  - say: You want to check the archive once more. Return to the folder you were in just before this one, without typing its name.
+    keys: cd -<CR>
+    hint: The argument is one character, a dash.
+    why: >-
+      The shell remembers one previous folder, and `cd -` swaps it with the present one. Run it again and you are back in `scripts`. It prints the path because you did not say where you were going. Use it whenever you work in two places at once.
+    goal: { ran: '^cd\s+-\s*$', cwd: '/home/{user}/logs/archive' }
+  - say: Go home the shortest way there is. Use `cd` with nothing after it.
+    keys: cd<CR>
+    hint: Two letters and Enter.
+    why: >-
+      With no argument, `cd` goes home from anywhere on the machine. If you are ever lost, this always works.
+    goal: { ran: '^cd(\s+~/?)?\s*$', cwd: '/home/{user}' }
+more:
+  - kind: theory
+    title: Every program has a place
+    sources:
+      - { title: 'chdir(2)', url: 'https://man7.org/linux/man-pages/man2/chdir.2.html' }
+    body: |
+      The working directory does not belong to the screen, or to you. It belongs to a running program. Each program has its own, and a new program starts out with a copy of the one that started it.
+
+      That is why `ls` lists the right folder without being told: the shell started it, so it begins where the shell stands. It is also why two terminal windows can be in two places at once, and why a script that moves around does not move you.
+  - kind: history
+    title: The day chdir stopped working
+    sources:
+      - { title: 'Dennis Ritchie, The Evolution of the Unix Time-sharing System', url: 'https://cseweb.ucsd.edu/~ricko/CSE80/Evolution_Unix_hist.html' }
+    body: |
+      Dennis Ritchie recorded this in his history of early Unix. At first `chdir`, as `cd` was then called, was an ordinary program. Then Unix learned to start every command as a separate process. The new system came up, everybody was pleased, and then they found that `chdir` no longer did anything.
+
+      After much reading of code the reason became clear. The command was doing its job. It changed the working directory of **its own process**, which then ended, and the shell that had started it never moved.
+
+      The cure was to make it part of the shell itself. `cd` still is.
+  - kind: pitfall
+    title: "cd.. and other near misses"
+    body: |
+      - `cd..` without the space gives `command not found`. The shell looks for a program with that name.
+      - `cd readme-first.txt` gives `Not a directory`. You can only stand in a folder. To see a file, you read it.
+      - `cd Notes` gives `No such file or directory`, because the folder is called `notes`. Capitals count in file names too. (A Mac's disk normally forgives this. Linux does not.)
+  - kind: expert
+    title: Going out and coming back
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      `cd -` holds one place. When you need more, `pushd /some/folder` moves you and keeps the old place on a stack, and `popd` brings you back to it.
+
+      Many people never need them. They open a second terminal, or pair `cd -` with the history search you will meet in lesson 5.

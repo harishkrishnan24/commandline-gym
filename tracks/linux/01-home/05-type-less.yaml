@@ -1,0 +1,106 @@
+kind: lesson
+title: Type less
+summary: Let the shell finish names, bring back old lines, and edit them in place.
+skills: [sh-tab, sh-up, sh-ctrl-a, sh-ctrl-e, sh-ctrl-w, sh-ctrl-u, sh-ctrl-r]
+start: { app: shell, cwd: "~" }
+files:
+  nightly-backup-reports/january/summary.txt: |
+    31 nights, 31 reports.
+  nightly-backup-reports/march/summary.txt: |
+    11 nights so far.
+  server-inventory/machines.txt: |
+    gym
+  server-room-photos/door.txt: |
+    The photo is gone. The lock was changed in February.
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+teach: |
+  Wren liked long folder names. Typing them in full is slow, and one wrong letter spoils the line. People who seem to fly through a terminal mostly type very little.
+
+  - **Tab** finishes a name for you. If several names fit, it fills in the part they share, and another press or two shows the choices.
+  - **Up** brings back earlier lines. You can change one and run it again.
+  - **Ctrl a** and **Ctrl e** jump to the start and the end of the line.
+  - **Ctrl w** rubs out one word to the left. **Ctrl u** rubs out everything to the left.
+  - **Ctrl r** searches the lines you have run.
+
+  Enter works from anywhere in the line. You need not go to the end first.
+steps:
+  - say: List the folder `nightly-backup-reports` without typing its name. Type `ls ni`, press Tab, then Enter.
+    keys: ls ni<Tab><CR>
+    hint: Two letters are enough, because only one name here starts with them.
+    why: >-
+      Tab is more than a shortcut. It reads the real names from the disk, so a name it completes is a name that exists. If Tab does nothing, look again: you may be in the wrong folder, or have a letter wrong.
+    goal: { ran: '^ls\s+(-\w+\s+)*(\./)?nightly-backup-reports/?\s*$' }
+  - say: Two names here begin with `server-`. Type `ls se` and press Tab. It stops where they differ. Add the next letter of `server-inventory` and press Tab again.
+    keys: ls se<Tab>i<Tab><CR>
+    hint: After the first Tab the line reads `ls server-`. Type i, press Tab, then Enter.
+    why: >-
+      Tab goes as far as it can be certain and then waits for you. When you do not know what comes next, press Tab twice more and the shell lists every name that still fits.
+    goal: { ran: '^ls\s+(-\w+\s+)*(\./)?server-inventory/?\s*$' }
+  - say: You want the first listing again. Press Up until that line is back, then press Enter.
+    keys: <Up><Up><CR>
+    hint: One press brings back the last line, a second press the one before it.
+    why: >-
+      The shell keeps your past lines in order, newest first. Down goes the other way if you overshoot. Rather than typing a command again, go and fetch it.
+    goal: { ran: '^ls\s+(-\w+\s+)*(\./)?nightly-backup-reports/?\s*$' }
+  - say: Bring that line back and change both ends. Press Up, then Ctrl a, and type `echo ` with a space. Then press Ctrl e, type `march` and press Enter.
+    keys: <Up><C-a>echo <C-e>march<CR>
+    hint: Ctrl a jumps to the start and Ctrl e to the end. The line should read `echo ls nightly-backup-reports/march`.
+    why: >-
+      With `echo` in front, the shell prints the line and does not run it. That is a habit worth having for commands that could do damage, and Ctrl a is how you add it and take it away again.
+    goal: { ran: '^echo\s+ls\s+nightly-backup-reports/march/?\s*$' }
+  - say: Bring the line back once more. Rub out the long path with Ctrl w and put `server-inventory` in its place. Let Tab do the typing.
+    keys: <Up><C-w>se<Tab>i<Tab><CR>
+    hint: After Up, the cursor is at the end. One Ctrl w takes the whole path. Then type se, Tab, i, Tab.
+    why: >-
+      Ctrl w deletes back to the last **space**, so a path goes in one press, slashes and all. What it deletes is kept: Ctrl y puts it back.
+    goal: { ran: '^echo\s+ls\s+server-inventory/?\s*$' }
+  - say: Start typing any long command, then think again. Clear the line with Ctrl u without running it. Then find out which user you are.
+    recall: [whoami]
+    keys: ls server-room<C-u>whoami<CR>
+    hint: Ctrl u clears everything before the cursor. The command you need asks "who am I" as one word.
+    why: >-
+      Ctrl u is faster than holding Backspace. Ctrl c also abandons a line, and gives you a fresh prompt below it.
+    goal: { ran: '^whoami\s*$' }
+  - say: Somewhere above is a line about the `march` reports. Find it without pressing Up. Press Ctrl r, type `march`, and press Enter when it appears.
+    keys: <C-r>march<CR>
+    hint: The prompt changes while you search. Type the word, check the line it shows, then press Enter.
+    why: >-
+      Ctrl r finds the newest line that contains what you type, anywhere in it. Press Ctrl r again for an older match, or Ctrl g to give up. Bash saves your history when you leave, so this normally works on lines from last week too.
+    goal: { ran: 'nightly-backup-reports/march' }
+more:
+  - kind: theory
+    title: One editor for many programs
+    sources:
+      - { title: readline(3), url: 'https://man7.org/linux/man-pages/man3/readline.3.html' }
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      Bash does not do this line editing alone. It uses a library called **Readline**, and other programs that read lines from you can use the same one. That is why Ctrl a, Ctrl w and Ctrl r often work in places that have nothing to do with the shell.
+
+      The default keys are modelled on the editor Emacs. If you prefer the keys of Vi, `set -o vi` switches the shell over. You will understand why some people do that after the Neovim track.
+  - kind: history
+    title: Where Tab completion comes from
+    sources:
+      - { title: "tcsh(1), section The T in tcsh", url: 'https://manpages.debian.org/bookworm/tcsh/tcsh.1.en.html' }
+    body: |
+      Completing names is older than bash. TENEX, a system made in 1972 for a large computer called the PDP-10, could complete commands for the person typing, and so could its successor TOPS-20.
+
+      The creator of `tcsh` admired this and built a version of the C shell that could do it too. The **t** at the front of `tcsh` is for TENEX.
+  - kind: pitfall
+    title: Ctrl s seems to freeze everything
+    body: |
+      In many terminals Ctrl s means "stop output", and the screen appears to hang. Nothing is broken. Press **Ctrl q** to let it run again.
+
+      It is an easy key to hit by mistake, and it catches nearly everybody once. Now it will not catch you.
+  - kind: expert
+    title: A few more keys that pay off
+    sources:
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      - **Alt .** inserts the last word of the previous command. Make a folder, then type `cd` and press Alt `.` to go into it.
+      - **Ctrl l** clears the screen and keeps the line you are typing.
+      - **Ctrl k** deletes from the cursor to the end, the opposite of Ctrl u.
+      - `history` prints the numbered list of past lines.
+      - `!!` stands for the whole previous line.
+
+      On a Mac, Alt may need to be set up as a Meta key in the settings of the terminal first.

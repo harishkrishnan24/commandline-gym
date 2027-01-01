@@ -1,0 +1,182 @@
+kind: lesson
+title: Read what you find
+summary: Print short files, page through long ones, and check what a file is first.
+skills: [cat, file, less]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    To whoever gets this machine next,
+
+    The server is called gym. It hosts a few small sites, and it saves a
+    copy of everything at 02:00 each night. Or it did.
+
+    I made this account for you and left things where you can find them.
+    Read first. Change later. That order has saved me more than once.
+
+    - Wren
+  notes/disks.txt: |
+    Main disk 61 percent full. Nothing to worry about there.
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+    13 March. None again. No error either. I do not like that.
+  notes/journal.txt: |
+    JOURNAL, kept by Wren
+    =====================
+
+    3 January
+    New year, same machine. Updated everything. One restart, no trouble.
+
+    9 January
+    Somebody asked me why the server is called gym. "Because you get
+    better by turning up." They did not laugh. I thought it was good.
+
+    17 January
+    Web logs are noisy but fine. Wrote a small script to count visits.
+
+    25 January
+    Tried to restore one file from a backup, just to see that I could.
+    It worked. A backup you have never restored is only a hope.
+
+    2 February
+    Disk at 58 percent. I would like to be warned at 80. Made a note.
+
+    8 February
+    Quiet week. Sorted my scripts. Threw nothing away.
+
+    15 February
+    The lock on the server room was changed. Nobody told me until I
+    stood in front of the door. Got the new key the same afternoon.
+
+    21 February
+    Started on check-backup.sh. It should say something when a night is
+    missing. It is surprising how little we look at things that work.
+
+    28 February
+    28 nights, 28 lines. I like a log with one line for each night. You
+    can check a whole month by counting.
+
+    4 March
+    All well. 4218 files in the last run.
+
+    7 March
+    The number of files saved went down. Only by a few. People do tidy
+    up, so perhaps it is nothing.
+
+    9 March
+    Down again. I asked around. Nobody has tidied anything.
+
+    11 March
+    3907. That is three hundred fewer than a week ago.
+
+    12 March
+    No line in the log for last night. Not an error. No line at all.
+
+    13 March
+    Nothing again. The backup did not fail. Nothing started it.
+
+    15 March
+    I have stopped asking around. I will look first and talk later.
+    From now on I keep copies, and not all of them in one place.
+
+    18 March
+    Made an account for whoever comes after me. I hope they read.
+
+    19 March
+    If you are that person: good. Do not change anything yet. Find out
+    what the machine has been trying to tell us.
+  mystery: |
+    #!/bin/bash
+    # Says hello. Useful for testing and for nothing else.
+    echo "hello from gym"
+  /var/log/backup.log: |
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+teach: |
+  You have been looking at names. Now open the files.
+
+  `cat` prints a file and returns to the prompt. That is right for anything that fits on a screen. A long file rushes past and leaves you looking at its last lines.
+
+  `less` opens a file in a **pager**, the same one that shows manual pages. You read one screen at a time, go back, search with `/`, and leave with `q`. It never changes the file.
+
+  And if you do not know what a file holds? The name is no proof. Linux does not use the ending of a name to decide what a file is. `file` looks at the contents and tells you.
+steps:
+  - say: Read the note Wren left at the top of your home folder. Type `cat readme-first.txt`.
+    keys: cat readme-first.txt<CR>
+    hint: You need not type the whole name. `cat re` and Tab will do.
+    why: >-
+      `cat` wrote the contents to the screen and ended. The file is as it was. Look at the last words of the first paragraph: "Or it did."
+    goal: { ran: '^cat\s+(\./|~/)?readme-first\.txt\s*$' }
+  - say: Wren kept several notes. Print `notes/disks.txt` and `notes/march.txt` with one `cat`.
+    keys: cat notes/disks.txt notes/march.txt<CR>
+    hint: Give both paths, separated by a space, as you did with two folders and `ls`.
+    why: >-
+      The second file follows the first with no gap and no heading. That is where the name comes from: `cat` is short for con**cat**enate, to chain together. Showing one file is just a chain with one link.
+    goal: { ran: '^cat\s+\S+\s+\S+', out: 'Main disk[\s\S]*12 March|12 March[\s\S]*Main disk' }
+  - say: There is a file here called `mystery`, with nothing in its name to say what it is. Ask before you open it. Type `file mystery`.
+    keys: file mystery<CR>
+    hint: The command is the word `file`, and its argument is the name.
+    why: >-
+      It is a shell script, and it is plain text, so it is safe to print. `file` knew because the first line begins with `#!`. Files that are not text, such as pictures and compiled programs, show up as garbage if you print them.
+    goal: { ran: '^file\s+(\./|~/)?mystery\s*$' }
+  - say: Wren's journal is too long for one screen. Open `notes/journal.txt` with `less`.
+    keys: less notes/journal.txt<CR>
+    hint: It is used the same way as `cat`.
+    why: >-
+      Space shows the next screen and `b` the one before. `G` jumps to the end and `g` to the beginning. These are the keys you used in the manual, because `man` normally shows its pages with `less`.
+    goal: { app: pager }
+  - say: Find out when the backup first worried Wren. Search for `went down`, read around it, and then leave.
+    keys: /went down<CR>q
+    hint: Type a slash, the words, and Enter. When you have read enough, press the key that quits.
+    why: >-
+      7 March. First the number of files fell, and only then did the backup stop. Wren saw both before anybody else did. Reading to the end of a file like this is worth the minute it takes.
+    goal: { app: shell }
+  - say: Compare that with what the machine itself wrote. Its own record is the file `backup.log`, in the folder where Linux keeps logs. Print it without leaving home.
+    recall: [path-root]
+    keys: cat /var/log/backup.log<CR>
+    hint: You need a path that starts from the top of the tree. You visited the folder in the lesson on paths. It is inside `/var`.
+    why: >-
+      The journal and the log agree. The last line is from 11 March, and after that there is nothing, not even an error. When something has gone wrong, compare two sources before you believe either.
+    goal: { ran: '^cat\s', out: 'Mar 11 02:00:07 backup: ok, 3907 files saved\s*$' }
+more:
+  - kind: theory
+    title: A file is only bytes
+    sources:
+      - { title: file(1), url: 'https://man7.org/linux/man-pages/man1/file.1.html' }
+    body: |
+      To Linux, a file is a row of bytes with a name. The system does not record whether those bytes are a letter, a picture or a program. Meaning is added by whatever opens it.
+
+      So `.txt` is a hint for people and for some programs, not a rule. Rename a picture to `notes.txt` and it is still a picture. `file` does what you would do: it looks inside. Many formats begin with a fixed pattern, and it has a long list of them.
+  - kind: history
+    title: More, and then less
+    photo: adm3a
+    sources:
+      - { title: 'Dan Halbert, The Early History of the more Command', url: 'https://www.danhalbert.org/more.html' }
+      - { title: less(1), url: 'https://man7.org/linux/man-pages/man1/less.1.html' }
+    body: |
+      In 1978 Dan Halbert was a new graduate student at Berkeley. The program there that showed output one screen at a time rang the bell after each page. But the terminals, many of them ADM-3As, beeped so much that most of their bells had been disconnected, so nobody could tell when it was waiting.
+
+      He wrote a replacement that printed `--More--` at the bottom, and named it `more`. He called that daring, because it was so long for a Unix command and a real English word besides.
+
+      `less`, by Mark Nudelman, came later. It is like `more`, but it can also go backwards.
+  - kind: pitfall
+    title: The screen fills with nonsense
+    body: |
+      If you `cat` something that is not text, some of its bytes may be taken as instructions by your terminal. Your prompt can turn into strange symbols. The file is unharmed and so is the machine.
+
+      Type `reset` and press Enter, even if you cannot see what you type.
+
+      The other surprise is `cat` with no file name. It seems to hang, but it is waiting for you to type. Press Ctrl c to get out.
+  - kind: expert
+    title: Living in less
+    sources:
+      - { title: less(1), url: 'https://man7.org/linux/man-pages/man1/less.1.html' }
+    body: |
+      - `?word` searches backwards.
+      - `&word` shows only the lines that match.
+      - `-N` switches line numbers on, and `-S` stops long lines from wrapping. You can type both while you read.
+      - `F` waits at the end of the file and shows new lines as they arrive. Ctrl c stops it.
+
+      `less` also opens very large files quickly, because it does not need to read a file to the end before it shows you the beginning.

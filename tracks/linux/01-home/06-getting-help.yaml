@@ -1,0 +1,141 @@
+kind: lesson
+title: Get help without leaving
+summary: Ask what a command is, read a manual page, and understand its first lines.
+skills: [type, which, help-flag, man, pager-search, pager-quit, ls-h]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    Read first. Change later.
+    - Wren
+  logs/web.log: |
+    Mar 12 08:14:51 GET /index.html 200
+    Mar 12 08:14:52 GET /style.css 200
+    Mar 12 08:15:10 GET /about.html 200
+    Mar 12 08:15:44 GET /contact.html 200
+    Mar 12 08:16:02 GET /index.html 200
+    Mar 12 08:16:03 GET /style.css 200
+    Mar 12 08:19:37 GET /news.html 200
+    Mar 12 08:21:15 GET /index.html 200
+    Mar 12 08:21:16 GET /style.css 200
+    Mar 12 08:24:40 GET /news/spring.html 200
+    Mar 12 08:25:01 GET /admin 403
+    Mar 12 08:25:02 GET /admin 403
+    Mar 12 08:25:03 GET /admin 403
+    Mar 12 08:25:04 GET /admin 403
+    Mar 12 08:31:58 GET /index.html 200
+    Mar 12 08:31:59 GET /style.css 200
+    Mar 12 08:40:12 GET /about.html 200
+    Mar 12 08:44:30 GET /index.html 200
+    Mar 12 08:44:31 GET /style.css 200
+    Mar 12 08:52:09 GET /contact.html 200
+    Mar 12 08:58:47 GET /index.html 200
+    Mar 12 08:58:48 GET /style.css 200
+    Mar 12 09:02:20 GET /news.html 200
+    Mar 12 09:07:33 GET /index.html 200
+    Mar 12 09:07:34 GET /style.css 200
+    Mar 12 09:11:05 GET /about.html 200
+    Mar 12 09:15:26 GET /index.html 200
+    Mar 12 09:15:27 GET /style.css 200
+    Mar 12 09:20:18 GET /contact.html 200
+    Mar 12 09:22:41 GET /news/spring.html 200
+  logs/backup.log: |
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  notes/march.txt: |
+    12 March. No line in the backup log for last night.
+teach: |
+  Nobody remembers every option. Experienced people look them up, often several times a day, without leaving the terminal.
+
+  Each question has its tool:
+
+  - What *is* this command? `type`
+  - Where is its program? `which`
+  - Which options does it take, briefly? `--help`
+  - Everything about it? `man`, the manual
+
+  A manual page opens with a **synopsis**, a pattern of what you may type:
+
+  `ls [OPTION]... [FILE]...`
+
+  Square brackets mean you can leave it out. Three dots mean you can repeat it. A word in capitals stands for something you choose. So `ls` alone is allowed, and so are many options and many files.
+steps:
+  - say: Ask the shell what `cd` is. Type `type cd`.
+    keys: type cd<CR>
+    hint: The command is `type`, and its argument is the name you wonder about.
+    why: >-
+      `cd` is a **builtin**: the shell does this job itself. It has to, because a separate program could only change its own working directory and not the shell's.
+    goal: { ran: '^type\s+(-a\s+)?cd\s*$' }
+  - say: Now find the program file behind `ls`. Type `which ls`.
+    keys: which ls<CR>
+    hint: It works like `type`, with the name as the argument.
+    why: >-
+      `ls` is an ordinary file in `/usr/bin`, a program like any other. The shell found it by searching a list of folders. `which cd` prints nothing here, because there is no such program.
+    goal: { ran: '^which\s+(-a\s+)?ls\s*$' }
+  - say: Ask `ls` itself for a summary of its options. Give it the option `--help`.
+    keys: ls --help<CR>
+    hint: Two dashes, then the word, with no space between them.
+    why: >-
+      Most GNU commands answer `--help`. Two dashes introduce an option spelled as a whole word, and many short options have such a long form. The `ls` on a Mac comes from BSD and has no `--help`. The manual works on both.
+    goal: { ran: '^ls\s+--help\s*$' }
+  - say: Open the full manual page for `ls`. Type `man ls`. It fills the screen, and you stay in it until the next step.
+    keys: man ls<CR>
+    hint: The command is short for "manual". Its argument is the command you want to read about.
+    why: >-
+      You are in a **pager**, a program for reading. It shows one screen at a time. Space goes forward, `b` goes back, and the arrow keys move by a line.
+    goal: { app: pager }
+  - say: Sizes in bytes are hard to read. Find the option for readable ones. Type `/human` and Enter to search, read that entry, then press `q` to leave.
+    keys: /human<CR>q
+    hint: A slash starts the search and Enter runs it. The single letter q, for quit, brings back the prompt.
+    why: >-
+      Searching beats scrolling. `n` takes you to the next match and `N` to the one before. People get stuck in a pager because nothing on the screen says how to leave. Now you know: `q`.
+    goal: { app: shell }
+  - say: Use what you found. Show the details of the `logs` folder with readable sizes.
+    keys: ls -lh logs<CR>
+    hint: You know the option for details. The manual gave you -h for the sizes. They can share a dash.
+    why: >-
+      `1.1K` is easier to take in than `1068`, and far more so when the numbers grow to ten digits. The manual also said that `-h` works together with `-l`. Small notes like that save a lot of guessing.
+    goal: { ran: '^ls(?=.*\s-\w*l)(?=.*\s(-\w*h|--human-readable)).*\s(\./|~/)?logs/?\s*$' }
+  - say: The synopsis ended in `[FILE]...`, and those three dots are a promise. Show what is in `logs` and `notes` with a single command.
+    recall: [ls]
+    keys: ls logs notes<CR>
+    hint: Use the plain listing command and give it both names, with a space between them.
+    why: >-
+      You worked that out from the synopsis alone, without an example. Most commands that take a file take several. When there is more than one folder, `ls` prints a heading for each.
+    goal: { ran: '^ls\s', out: '^logs:[\s\S]*^notes:|^notes:[\s\S]*^logs:' }
+more:
+  - kind: theory
+    title: The numbers behind the names
+    sources:
+      - { title: man(1), url: 'https://man7.org/linux/man-pages/man1/man.1.html' }
+    body: |
+      At the top of a manual page you see `LS(1)`. The number is the **section** of the manual:
+
+      - 1: commands anyone can run
+      - 5: file formats, such as settings files
+      - 8: commands for administrators
+
+      It matters when one name appears twice. `man passwd` is about the command that changes a password. `man 5 passwd` is about the file that lists the users.
+  - kind: history
+    title: The first manual
+    sources:
+      - { title: "Unix Programmer's Manual, first edition", url: 'https://www.nokia.com/bell-labs/about/dennis-m-ritchie/1stEdman.html' }
+    body: |
+      The first *Unix Programmer's Manual* is dated 3 November 1971. It was typed on a Teletype. No computer copy of it survived, so Dennis Ritchie later had a paper copy scanned and corrected by hand, and put the result online.
+
+      What you read with `man` is the descendant of that paper manual.
+  - kind: pitfall
+    title: Reading it from top to bottom
+    body: |
+      A manual page is a reference, not a lesson. Reading it from the first line to the last is tiring and little of it stays.
+
+      Read the synopsis. Search for the word you care about with `/`. If a page has examples, they tend to be near the end, and `G` takes you there.
+
+      For a builtin such as `cd`, `man cd` may find nothing useful. Use `help cd`, which asks the shell itself.
+  - kind: expert
+    title: When you do not know the name
+    sources:
+      - { title: man(1), url: 'https://man7.org/linux/man-pages/man1/man.1.html' }
+      - { title: Bash Reference Manual, url: 'https://tiswww.case.edu/php/chet/bash/bashref.html' }
+    body: |
+      `man -k copy` searches the one-line descriptions of all pages for a word. It is the way in when you know what you want but not what it is called.
+
+      `type -a ls` lists **everything** the shell knows by that name, in the order it would be chosen. When a command behaves strangely, that often explains it: an alias, or a second copy of the program, got there first. Trust `type` over `which` here, since `which` only looks for program files.

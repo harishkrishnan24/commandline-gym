@@ -1,0 +1,135 @@
+kind: quest
+title: What Wren left behind
+summary: Follow the trail Wren laid for somebody who knows how to look.
+skills: [cd, cd-up, cd-home, ls-a, ls-l, path-root, cat, less, man, sh-tab]
+start: { app: shell, cwd: "~" }
+files:
+  readme-first.txt: |
+    Read first. Change later.
+    - Wren
+  /home/wren/notice.txt: |
+    Back in a few days. The machine can look after itself until then.
+    - Wren
+  /home/wren/.for-the-next-admin: |
+    You looked for what a plain listing leaves out. Good.
+
+    I kept my own copies of the backup log, because I no longer trust that
+    the original will stay as it is. They are in archive, in a folder
+    called .quiet. Three of the copies are plain. One has grown.
+
+    - Wren
+  /home/wren/archive/old-sites.txt: |
+    Nothing here. Keep looking.
+  /home/wren/archive/.quiet/copy-a.log: |
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+  /home/wren/archive/.quiet/copy-b.log: |
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /home/wren/archive/.quiet/copy-c.log: |
+    Mar 05 02:00:03 backup: ok, 4216 files saved
+    Mar 06 02:00:09 backup: ok, 4209 files saved
+    Mar 07 02:00:06 backup: ok, 4190 files saved
+    Mar 08 02:00:04 backup: ok, 4151 files saved
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+    The log ends here, so I went to look at the backups themselves.
+    They are in /var/backups/nightly. See how large each one is.
+    Then read the one file there that is not a backup. W.
+  /home/wren/archive/.quiet/copy-d.log: |
+    Mar 09 02:00:05 backup: ok, 4097 files saved
+    Mar 10 02:00:08 backup: ok, 4010 files saved
+    Mar 11 02:00:07 backup: ok, 3907 files saved
+  /var/backups/nightly/mar-07.tar: |
+    [backup of 4190 files, shortened for this machine] ##################
+  /var/backups/nightly/mar-08.tar: |
+    [backup of 4151 files, shortened for this machine] ##############
+  /var/backups/nightly/mar-09.tar: |
+    [backup of 4097 files, shortened for this machine] ##########
+  /var/backups/nightly/mar-10.tar: |
+    [backup of 4010 files, shortened for this machine] ######
+  /var/backups/nightly/mar-11.tar: |
+    [backup of 3907 files, shortened for this machine] ##
+  /var/backups/nightly/to-whoever-counts.txt: |
+    So you can count. Then you have seen it too. The last night that was
+    saved is 11 March, and every backup here is smaller than the one
+    before it.
+
+    A job that breaks usually leaves an error. This one left nothing, as
+    if nobody had asked it to run.
+
+    I am not writing down what I think. I have been wrong before, and
+    every account on this machine can read this folder.
+
+    What I was working on is in /tmp/workshop. Yes, /tmp. No backup covers
+    it, so no copy of it turns up where I do not expect one. It may also
+    be gone after the next restart. Do not wait too long.
+
+    Read first. Change later.
+
+    - Wren
+teach: |
+  You have seen that Wren hid a file in their home folder, next to yours. Time to read it.
+
+  From here on nobody tells you which command to use. Each task names a result, and any way of reaching it is fine. If you get lost, the prompt says where you are, and you know the shortest way home.
+
+  Wren wrote for one kind of reader: somebody who looks before they act.
+steps:
+  - say: Go to Wren's home folder. It is right beside yours.
+    keys: cd ../wren<CR>
+    hint: Home folders all sit in `/home`. Go up one level and down again, or write the path from the top.
+    why: >-
+      `../wren` and `/home/wren` both lead here. You can choose now, because you know what each one means.
+    goal: { cwd: /home/wren }
+  - say: The notice here is for everybody. The real message is for somebody who looks closer. Find it, read it, and go to the folder it names.
+    keys: ls -a<CR>cat .for-the-next-admin<CR>cd archive/.quiet<CR>
+    hint: A plain listing leaves out names that start with a dot. Show all of them, print the one you have seen before, and follow its directions. The folder it names is hidden as well.
+    why: >-
+      A hidden folder can be entered like any other, as long as you know its name. Tab completes hidden names too, once you have typed the dot.
+    goal: { cwd: /home/wren/archive/.quiet }
+  - say: Four copies of one log, and Wren says that one of them has grown. List them **sorted by size, largest first**. You have not been shown how. You have been shown where to look it up.
+    keys: ls -lS<CR>
+    hint: Open the manual page of the listing command and search it for `size`. One option, a capital letter, sorts by it.
+    why: >-
+      `-S` sorts by size and `-l` shows the sizes. Nobody taught you that one. From now on, "I do not know the option" is a matter of a minute.
+    goal: { out: 'copy-c\.log[\s\S]*copy-a\.log[\s\S]*copy-d\.log[\s\S]*copy-b\.log' }
+  - say: Read the largest copy. Its last lines are not log lines. Go where they send you.
+    keys: cat copy-c.log<CR>cd /var/backups/nightly<CR>
+    hint: Print the file, then change to the path it gives. That path starts from the top of the tree.
+    why: >-
+      Wren wrote an absolute path, because they could not know where you would be standing when you read it.
+    goal: { cwd: /var/backups/nightly }
+  - say: These are the backups. Show how large each one is, and watch what happens to the size from night to night.
+    keys: ls -l<CR>
+    hint: The long listing has the size in bytes, just before the date.
+    why: >-
+      Every night the backup was a little smaller, and after 11 March there was none. The log said "ok" each time. A message that says "ok" tells you only what the program checked.
+    goal: { cwd: /var/backups/nightly, out: '^-\S+\s.*\s\d\S*\s.*mar-11\.tar' }
+  - say: One file here is not a backup. Wren meant it for you. Read it to the end.
+    keys: cat to-whoever-counts.txt<CR>
+    hint: It is the only name that does not end in `.tar`. Tab can finish it for you.
+    why: >-
+      Now you know as much as Wren was willing to write down: the backups shrank, then stopped, and nothing complained. And you know where Wren kept the rest.
+    goal: { app: shell, ran: '^(cat|less|more|head|tail|nl)\s(.*to-whoever-counts\.txt|.*to\S*\*|(.*[\s/])?\*(\.txt)?\s*$)' }
+  - say: That is enough for one day. Go back to your own home folder, and leave everything here as you found it.
+    keys: cd<CR>
+    hint: One command, with nothing after it, goes home from anywhere.
+    why: >-
+      You crossed the machine, read what you needed, and changed nothing. Wren would approve. Next stop: the workshop in `/tmp`, before a restart takes it away.
+    goal: { cwd: '/home/{user}' }
+more:
+  - kind: theory
+    title: What a log can and cannot tell you
+    body: |
+      A log records what a program did. It cannot record that the program never started, because then there is nobody to write the line. So a job that **stops running** looks exactly like a quiet night.
+
+      That is why careful people check for the presence of good news and not only for the absence of bad. Wren's rule was one line for each night. Count the lines and you know. In the next stage you will do that count yourself.
+  - kind: expert
+    title: How an expert reads a strange machine
+    body: |
+      What you did here is close to the real thing. People who take over a server usually begin by reading: who am I, where am I, what is in the home folders, what do the logs say, and when does the story in them stop?
+
+      Two habits help. Keep a file of what you find, with dates. And change nothing until you can explain what you see, because every change you make also changes the evidence.

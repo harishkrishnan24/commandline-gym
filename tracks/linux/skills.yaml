@@ -1,0 +1,59 @@
+# Stage 1: finding your way
+- { id: pwd, keys: pwd, kind: shell, name: Where am I, about: "Prints the full path of the working directory, the folder every relative path is measured from." }
+- { id: whoami, keys: whoami, kind: shell, name: Who am I, about: "Prints the user you are acting as, which decides what you are allowed to read and change." }
+- { id: echo, keys: echo, kind: shell, name: Print words, about: "Prints the words it was given, which makes it the simplest way to see what the shell hands to a command." }
+- { id: ls, keys: ls, kind: shell, name: List a folder, about: "Lists the names in a folder: the one you name, or the working directory if you name none." }
+- { id: ls-a, keys: ls -a, kind: shell, name: List hidden names too, about: "Includes names that start with a dot, which ls leaves out by habit and not for security." }
+- { id: ls-l, keys: ls -l, kind: shell, name: List with details, about: "Shows one entry per line with its type, permissions, owner, size in bytes and time of last change." }
+- { id: cd, keys: cd, kind: shell, name: Change folder, about: "Moves the shell to another folder and prints nothing when it works." }
+- { id: cd-up, keys: cd .., kind: shell, name: Go up one level, about: "Moves to the parent, because every folder holds an entry called .. that points at the folder above it." }
+- { id: cd-dash, keys: cd -, kind: shell, name: Go back, about: "Returns to the folder you were in before the last cd and prints its path." }
+- { id: cd-home, keys: cd, kind: shell, name: Go home, about: "With no argument, cd takes you to your home folder from anywhere." }
+- { id: tilde, keys: "~", kind: shell, name: Home in a path, about: "At the start of a word, the shell replaces ~ with the full path of your home folder before the command runs." }
+- { id: path-root, keys: /, kind: shell, name: Absolute path, about: "A path that starts with / is followed from the top of the tree, so it means the same place wherever you stand." }
+- { id: path-dot, keys: ./, kind: shell, name: This folder, about: "A single dot is the folder you are standing in, for when a command needs to be told the word here." }
+- { id: sh-tab, keys: <Tab>, kind: action, name: Complete the name, about: "Finishes a command or file name as far as it is certain; a second press lists the choices that remain." }
+- { id: sh-up, keys: <Up>, kind: action, name: Previous command, about: "Steps back through the lines you have run so you can edit one and run it again." }
+- { id: sh-ctrl-a, keys: <C-a>, kind: action, name: Start of line, about: "Jumps to the start of the line you are typing, where the command name is." }
+- { id: sh-ctrl-e, keys: <C-e>, kind: action, name: End of line, about: "Jumps to the end of the line you are typing, where the last argument is." }
+- { id: sh-ctrl-w, keys: <C-w>, kind: action, name: Rub out a word, about: "Deletes back to the previous space, so a whole path goes in one press." }
+- { id: sh-ctrl-u, keys: <C-u>, kind: action, name: Rub out to the start, about: "Deletes from the cursor to the start of the line, which clears it all when you are at the end." }
+- { id: sh-ctrl-r, keys: <C-r>, kind: action, name: Search past commands, about: "Finds the most recent line containing what you type next; press it again to go further back." }
+- { id: type, keys: type, kind: shell, name: What kind of command, about: "Tells you what the shell would run for a name: a builtin, an alias, a function or a program file." }
+- { id: which, keys: which, kind: shell, name: Where the program is, about: "Prints the path of the program file that would run for a name, and nothing for shell builtins." }
+- { id: help-flag, keys: --help, kind: shell, name: Short help, about: "Makes most commands print a summary of their options and exit without doing anything else." }
+- { id: man, keys: man, kind: shell, name: Read the manual, about: "Opens the full manual page for a command in a pager, offline and matched to the version you have." }
+- { id: pager-search, keys: /, kind: search, name: Search in the pager, about: "In man and less, / followed by text and Enter jumps to the next match, and n goes to the one after." }
+- { id: pager-quit, keys: q, kind: action, name: Leave the pager, about: "Closes man or less and gives you the prompt back." }
+- { id: ls-h, keys: ls -lh, kind: shell, name: Readable sizes, about: "With -l, prints sizes as 1.2K or 34M in place of a raw count of bytes." }
+- { id: cat, keys: cat, kind: shell, name: Print files, about: "Writes the contents of each file you name to the screen, one after another." }
+- { id: less, keys: less, kind: shell, name: Page through a file, about: "Shows a file one screen at a time and lets you move both ways and search, without changing it." }
+- { id: file, keys: file, kind: shell, name: What is in this file, about: "Looks at the contents of a file, not at its name, and reports what kind of data it holds." }
+
+# Stage 2: working with files
+- { id: mkdir, keys: mkdir, kind: shell, name: Make a folder, about: "Creates each folder you name, and fails if its parent is missing or the name is taken." }
+- { id: mkdir-p, keys: mkdir -p, kind: shell, name: Make a whole path, about: "Creates any missing parents too, and is content if the folder already exists." }
+- { id: touch, keys: touch, kind: shell, name: Create or refresh a file, about: "Sets a file's times to now, and creates an empty file if there was none." }
+- { id: quotes, keys: '"…"', kind: shell, name: Quote a name, about: "Keeps spaces inside quotes from splitting a name into several arguments." }
+- { id: backslash, keys: '\ ', kind: shell, name: Escape one character, about: 'A backslash takes away the special meaning of the next character, so "\ " is a plain space inside a name.' }
+- { id: cp, keys: cp, kind: shell, name: Copy files, about: "Copies a file to a new name, or copies one or more files into a folder when the last argument is a folder." }
+- { id: cp-r, keys: cp -r, kind: shell, name: Copy a folder, about: "Copies a folder and everything below it, which cp refuses to do unless you ask." }
+- { id: cp-i, keys: cp -i, kind: shell, name: Ask before copying over, about: "Asks before replacing a file that already exists; without it cp replaces silently." }
+- { id: mv, keys: mv, kind: shell, name: Move or rename, about: "Gives a file or folder a new name, a new place, or both; the contents are untouched." }
+- { id: mv-i, keys: mv -i, kind: shell, name: Ask before moving over, about: "Asks before a move replaces a file that already has the target name." }
+- { id: rm, keys: rm, kind: shell, name: Remove files, about: "Removes files at once, with no bin to fetch them back from." }
+- { id: rm-r, keys: rm -r, kind: shell, name: Remove a folder, about: "Removes a folder and everything inside it, hidden files included." }
+- { id: rm-i, keys: rm -i, kind: shell, name: Ask before removing, about: "Asks about each file in turn, and keeps every one you do not answer y to." }
+- { id: rmdir, keys: rmdir, kind: shell, name: Remove an empty folder, about: "Removes a folder only if nothing is in it, so it can never destroy a file." }
+- { id: head, keys: head, kind: shell, name: Read the start, about: "Prints the first ten lines of a file." }
+- { id: tail, keys: tail, kind: shell, name: Read the end, about: "Prints the last ten lines of a file, which in a log are the newest." }
+- { id: head-n, keys: head -n 5, kind: shell, name: First n lines, about: "Prints as many lines from the start as the number after -n." }
+- { id: tail-n, keys: tail -n 5, kind: shell, name: Last n lines, about: "Prints as many lines from the end as the number after -n." }
+- { id: wc-l, keys: wc -l, kind: shell, name: Count lines, about: "Counts the lines in each file, and adds a total when there are several." }
+- { id: glob-star, keys: "*", kind: shell, name: Any run of characters, about: "The shell replaces a word containing * with every matching name; * stands for any characters, or none, but by default not a dot at the start of a name." }
+- { id: glob-question, keys: "?", kind: shell, name: Exactly one character, about: "In a pattern, ? matches one character, no more and no fewer." }
+- { id: glob-set, keys: "[1-3]", kind: shell, name: One character from a set, about: "In a pattern, brackets match one character out of those listed or in the range." }
+- { id: braces, keys: "{a,b}", kind: shell, name: Write out variations, about: "The shell writes the word once for each item in the braces, whether or not such files exist." }
+- { id: redirect-out, keys: ">", kind: shell, name: Save output, about: "Sends a command's output to a file, emptying the file first if it already exists." }
+- { id: redirect-append, keys: ">>", kind: shell, name: Add output to the end, about: "Sends a command's output to the end of a file and keeps what was there." }
+- { id: pipe, keys: "|", kind: shell, name: Connect two commands, about: "Feeds the output of the command on the left into the command on the right while both run." }
