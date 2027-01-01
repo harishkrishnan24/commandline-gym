@@ -1,4 +1,6 @@
-export interface FNode { type: 'f' | 'd' | 'l'; mode: number; mtime: number; text: string; kids: Map<string, FNode>; target?: string }
+export interface FNode { type: 'f' | 'd' | 'l'; mode: number; mtime: number; text: string; kids: Map<string, FNode>; target?: string
+  /** Set when it differs from what the path suggests; see Fs.owner. */
+  owner?: string }
 const mk = (type: FNode['type'], mode: number, text = ''): FNode => ({ type, mode, mtime: Date.now(), text, kids: new Map() })
 export class FsError extends Error {}
 
@@ -11,14 +13,28 @@ export class Fs {
     for (const d of [this.home, '/tmp', '/etc', '/usr/bin', '/var/log']) this.mkdirp(d)
     this.write('/etc/hostname', 'gym\n')
     for (const [p, c] of Object.entries(files)) this.seed(p, c)
+    // Filling a folder changes its time, so the times asked for are set once everything is in place.
+    for (const p of Object.keys(files)) { const s = seedSpec(p); if (s.time !== undefined) this.get(this.resolve(this.home, s.path))!.mtime = s.time }
   }
-  /** A trailing "/" or null content makes a directory; "path@755" sets the mode. */
+  /** A trailing "/" or null content makes a directory. "path@644,wren,2026-03-11T02:00" sets mode, owner and time (UTC), each optional. */
   seed(p: string, c: string | null) {
-    const m = /^(.*)@([0-7]{3})$/.exec(p)
-    const path = this.resolve(this.home, m ? m[1] : p)
-    if (c === null || p.endsWith('/')) this.mkdirp(path)
+    const s = seedSpec(p), path = this.resolve(this.home, s.path)
+    if (c === null || s.path.endsWith('/')) this.mkdirp(path)
     else { this.mkdirp(dirname(path)); this.write(path, c) }
-    if (m) this.get(path)!.mode = parseInt(m[2], 8)
+    const n = this.get(path)!
+    if (s.mode !== undefined) n.mode = s.mode
+    if (s.owner) n.owner = s.owner
+    if (s.time !== undefined) n.mtime = s.time
+  }
+  /** Who owns a path: homes belong to their user, /tmp's contents to the learner, the rest to root. An owner set on a folder covers what is in it. */
+  owner(path: string): string {
+    const parts = path.split('/').filter(Boolean)
+    let n: FNode | undefined = this.root, o = this.root.owner ?? 'root'
+    parts.forEach((s, i) => {
+      n = n?.kids.get(s)
+      o = n?.owner ?? (i !== 1 ? o : parts[0] === 'home' ? s : parts[0] === 'tmp' ? this.user : o)
+    })
+    return o
   }
   resolve(cwd: string, p: string): string {
     if (p === '~' || p.startsWith('~/')) p = this.home + p.slice(1)
@@ -93,11 +109,24 @@ export class Fs {
     if (n?.type === 'd') for (const k of this.list(p)) yield* this.walk(p === '/' ? '/' + k : p + '/' + k)
   }
 }
-/** Same order as `ls` in a UTF-8 locale: letters first, case and leading dots mostly ignored. */
+/** Splits "path@mode,owner,time". An @ that is not followed by exactly those belongs to the name. */
+export function seedSpec(p: string): { path: string; mode?: number; owner?: string; time?: number } {
+  const at = p.lastIndexOf('@')
+  if (at < 1) return { path: p }
+  const out: ReturnType<typeof seedSpec> = { path: p.slice(0, at) }
+  for (const part of p.slice(at + 1).split(',')) {
+    const time = /^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?)?$/.test(part) ? Date.parse(part.includes('T') ? part + 'Z' : part) : NaN
+    if (/^[0-7]{3,4}$/.test(part) && out.mode === undefined) out.mode = parseInt(part, 8)
+    else if (!Number.isNaN(time) && out.time === undefined) out.time = time
+    else if (/^[a-z_][\w-]*$/i.test(part) && out.owner === undefined) out.owner = part
+    else return { path: p }
+  }
+  return out
+}
+const collator = new Intl.Collator('en-US')
+/** Same order as `ls` in en_US.UTF-8 with glibc 2.28 or later: punctuation, digits, then letters; "a" before "A". */
 export function cmpName(a: string, b: string): number {
-  const f = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
-  const x = f(a), y = f(b)
-  return x < y ? -1 : x > y ? 1 : a < b ? -1 : a > b ? 1 : 0
+  return collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0)
 }
 export const dirname = (p: string) => p.replace(/\/+$/, '').replace(/\/?[^/]*$/, '') || (p.startsWith('/') ? '/' : '.')
 export const basename = (p: string) => p.replace(/\/+$/, '').replace(/^.*\//, '') || '/'

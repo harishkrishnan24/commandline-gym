@@ -70,6 +70,7 @@ files:
     Mar 09 02:00:05 backup: ok, 4097 files saved
     Mar 10 02:00:08 backup: ok, 4010 files saved
     Mar 11 02:00:07 backup: ok, 3907 files saved
+  /srv/backup/@755,{user}: null # the folder and its files belong to the learner
   /srv/backup/nightly.conf: |
     # nightly.conf
     # Read by the scheduler and by the backup program.

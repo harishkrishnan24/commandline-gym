@@ -8,7 +8,7 @@ title: Look around
 summary: See what is in a folder, including what is hidden.
 skills: [ls, ls-a]      # ids from tracks/<track>/skills.yaml
 start: { app: shell, cwd: ~ }      # or { app: nvim, open: notes.txt, cursor: [1, 1] }
-files:                  # relative to ~ unless the path starts with /. null makes a folder. "run.sh@755" sets the mode.
+files:                  # relative to ~ unless the path starts with /. null makes a folder. See "Mode, owner and time" below.
   notes.txt: |
     first line
   projects/: null
@@ -35,6 +35,23 @@ more:                   # optional reading
 ```
 
 `{user}` in any text, path or pattern becomes the learner's chosen name. The home folder is `/home/{user}`.
+
+## Mode, owner and time of files
+
+A path in `files` can end in `@` and then a mode, an owner and a time, separated by commas. Every part is optional.
+
+```yaml
+files:
+  scripts/backup.sh@755: ...                       # mode only
+  notes.txt@644,wren,2026-03-11T02:00: ...         # mode, owner and time
+  old.log@2025-11-30: ...                          # time only
+  /srv/backup/@755,{user}: null                    # a folder that the learner may change
+```
+
+- **Mode** is octal. Without it, files are 644 and folders 755.
+- **Owner** also becomes the group. Without it, `/home/wren` and everything in it belongs to `wren`, `/tmp/...` to the learner, and the rest of the machine to `root`. An owner set on a folder also covers what is in it, unless an entry says otherwise. As on a real machine, the learner can read other people's files when the mode allows it, but can only create, move or delete things in folders they may write to.
+- **Time** is the last change, in UTC, as `YYYY-MM-DD` or `YYYY-MM-DDThh:mm`. Without it, the file was changed when the lesson started. `ls -l` shows the time of day for files changed in the last six months, and the year for older ones, so a fixed date will look different as it gets older.
+- Leave the suffix out of `goal`: paths there are plain.
 
 ## Goals
 
