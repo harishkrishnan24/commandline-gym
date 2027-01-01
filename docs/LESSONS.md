@@ -72,6 +72,7 @@ This is the most important rule in the project.
 - Try every command in the real program before you teach it.
 - If you can't confirm something, leave it out. Don't soften it with "probably" or "it is said".
 - Say when behaviour depends on a setting, a version or the system (GNU and BSD tools differ).
+- Don't write "on Ubuntu" or "on Linux" when you mean GNU. The simulator follows GNU coreutils 9.4, as in Ubuntu 24.04. Since 25.10, Ubuntu takes most of these commands from uutils, and since 26.10 all of them ([release notes](https://documentation.ubuntu.com/release-notes/26.10/)).
 - Facts are reviewed by someone who did not write them.
 
 ## Built on how people remember
