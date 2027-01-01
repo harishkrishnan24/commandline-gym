@@ -12,7 +12,7 @@ import { Bulbs, Medal } from './bits.tsx'
 import { DIRS, moveFocus, useKeys, useTitle } from './hooks.ts'
 import { go } from './router.ts'
 import { useSave } from './store.ts'
-import { takeSurge } from './surge.ts'
+import { nextSurge, surgeShown } from './surge.ts'
 import { sound } from './sound.ts'
 
 const SOON: Partial<Record<RegionId, string>> = { etc: 'Permissions and configuration', proc: 'Processes and signals', bin: 'Shell scripting', root: 'The final repair' }
@@ -20,7 +20,7 @@ export function MapPage({ stageId, openPalette, openSettings, openKeys }: { stag
   const save = useSave(), { Map } = scenes[save.settings.theme], box = useRef<HTMLDivElement>(null), g = useRef(false)
   const [surge, setSurge] = useState<RegionId | null>(null)
   useTitle('')
-  useEffect(() => { const r = takeSurge(); if (!r) return; const a = setTimeout(() => { setSurge(r); sound.play('power') }, 500), b = setTimeout(() => setSurge(null), 3200); return () => { clearTimeout(a); clearTimeout(b) } }, [])
+  useEffect(() => { const r = nextSurge(); if (!r) return; const a = setTimeout(() => { surgeShown(); setSurge(r); sound.play('power') }, 500), b = setTimeout(() => setSurge(null), 2800); return () => { clearTimeout(a); if (nextSurge()) clearTimeout(b) } }, [])
   const next = nextLesson(content, save), rusty = rustyLessons(content, save), watts = totalWatts(content, save), up = uptime(save.days)
   const at = next?.stage.region ?? allStages(content).filter(s => save.lessons[quest(s).id]).at(-1)?.region ?? 'home'
   const regions = useMemo<RegionView[]>(() => REGIONS.map(r => {
