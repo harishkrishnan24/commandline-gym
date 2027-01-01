@@ -1,0 +1,16 @@
+# Tool versions for everyone, including CI. Install mise (https://mise.jdx.dev), then run: mise install
+[tools]
+node = "26.15.1"     # current LTS
+neovim = "0.12.2"    # the editor the simulator is compared with
+
+[tasks.setup]
+description = "Install packages"
+run = "npm ci"
+
+[tasks.dev]
+description = "Start the app at http://localhost:5173"
+run = "npm run dev"
+
+[tasks.check]
+description = "Everything CI runs: types, tests, comparison with real bash and Neovim, licences, build"
+run = "npm run check"
