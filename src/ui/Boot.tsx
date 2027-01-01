@@ -9,7 +9,7 @@ import { setSave, setSetting, useSave } from './store.ts'
 import { reducedMotion } from './hooks.ts'
 
 const LINES: [string, string, 'ok' | 'bad' | ''][] = [
-  ['keyboard', 'ok', 'ok'], ['screen', 'ok', 'ok'], ['last admin', 'wren, not seen lately', 'bad'], ['nightly backup', 'never ran', 'bad'],
+  ['keyboard', 'ok', 'ok'], ['screen', 'ok', 'ok'], ['last admin', 'wren, not seen lately', 'bad'], ['nightly backup', 'silent since 11 March', 'bad'],
   ['lamps lit', `0 of ${allLessons(content).length * 3}`, 'bad'],
 ]
 const LOOKS: Record<Theme, [string, string]> = {
