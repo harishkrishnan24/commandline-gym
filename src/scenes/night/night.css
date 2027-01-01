@@ -1,0 +1,204 @@
+/* Night map */
+.n-map { position: relative; width: 100%; overflow: hidden; container-type: inline-size; background: #123238; }
+.n-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.n-fade, .n-lit, .n-aurora { transition: opacity 1.2s ease; }
+.n-lit { opacity: var(--lit); }
+.n-map [data-depth] { transition: transform .35s ease-out; }
+.n-frame { fill: none; stroke: #ffd27a; stroke-width: 4; opacity: 0; transition: opacity .2s; }
+.n-frame.is-here { opacity: .8; animation: n-breath 2.4s ease-in-out infinite alternate; }
+.n-room[data-hot] .n-frame { opacity: 1; animation: none; stroke: #fff1d6; }
+
+.n-spot { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; border-radius: 1cqw; -webkit-tap-highlight-color: transparent; }
+.n-spot:focus-visible { outline: 3px solid #fff1d6; outline-offset: 4px; box-shadow: 0 0 0 4px #0d2529; z-index: 2; }
+.n-tag { position: absolute; left: 2.6%; bottom: 4%; display: inline-flex; align-items: center; gap: .5em; padding: .28em .62em .3em .5em; border-radius: .5em; background: #0d2529; color: #fff1d6; font: 400 clamp(11.5px, 1.24cqw, 17px)/1.25 var(--font-mono, monospace); white-space: nowrap; transition: transform .2s; }
+.n-t .n-tag { font-size: clamp(11px, 3.1cqw, 17px); }
+.n-tag svg { flex: none; width: .8em; height: .8em; color: #9fd8c0; }
+.is-locked .n-tag, .is-soon .n-tag { color: #a3c9c7; background: #0a1d20; }
+.is-locked .n-tag svg, .is-soon .n-tag svg { color: #78a5a5; }
+.is-open .n-tag { background: #ffd27a; color: #2b1a10; }
+.is-open .n-tag svg { color: #a83f29; }
+.n-spot:is(:hover, :focus) .n-tag { transform: translateY(-3px) scale(1.06); }
+.n-screen .n-tag { left: 50%; bottom: auto; top: 9%; translate: -50% 0; font-size: clamp(13px, 1.9cqw, 26px); }
+.n-t .n-screen .n-tag { font-size: clamp(13px, 4cqw, 22px); }
+
+/* Ambient */
+.n-twinkle { animation: n-twinkle 4.5s ease-in-out infinite alternate; }
+.n-ribbon { animation: n-ribbon 13s ease-in-out infinite alternate; }
+.n-drift { animation: n-drift 70s ease-in-out infinite alternate; }
+.n-drift.n-far { animation-duration: 110s; animation-direction: alternate-reverse; }
+.n-meteor { opacity: 0; animation: n-meteor 13s ease-in 3s infinite; }
+.n-beacon { animation: n-beacon 2.6s ease-in-out infinite; }
+.n-smoke { transform-box: fill-box; transform-origin: center; animation: n-smoke 6s ease-out infinite; }
+.n-smoke.n-late { animation-delay: -3s; }
+.n-dish { animation: n-dish 12s ease-in-out infinite alternate; }
+.n-wires .n-pulse { animation: n-pulse 4.4s linear infinite; }
+.n-bulb { transition: opacity 1s; }
+.n-hail { animation: n-hail 2.8s ease-in-out infinite alternate; }
+.n-fly { animation: n-fly 9s ease-in-out infinite; }
+.n-moth { animation: n-moth 7s ease-in-out infinite; }
+.n-wing { transform-box: fill-box; transform-origin: center; animation: n-wing .22s ease-in-out infinite alternate; }
+.n-a-hopbird { animation: n-hopbird 7s ease-in-out infinite; }
+
+/* The keeper */
+.n-bob { animation: n-idle 2.8s ease-in-out infinite alternate; }
+.n-lantern { animation: n-swing 2.8s ease-in-out infinite alternate; transform-origin: 6px -31px; }
+.n-who[data-going] .n-bob { animation: n-step .28s ease-in-out infinite alternate; }
+.n-who[data-going] .n-leg-a { animation: n-legs .28s ease-in-out infinite alternate; }
+.n-who[data-going] .n-leg-b { animation: n-legs .28s ease-in-out infinite alternate-reverse; }
+.n-leg-a { transform-origin: -4px -8px; }
+.n-leg-b { transform-origin: 5px -8px; }
+
+/* Repaired rooms */
+.n-room.is-rusty .n-lit { animation: n-rust 5.5s linear infinite; }
+.is-repaired .n-a-sway { animation: n-sway 4s ease-in-out infinite alternate; }
+.is-repaired .n-a-flicker { animation: n-flicker 5s steps(1) infinite; }
+.is-repaired .n-a-blink, .n-a-caret { animation: n-blink 1.3s steps(1) infinite; }
+.n-a-steam { opacity: .7; }
+.is-repaired .n-a-steam { animation: n-steam 2.8s ease-out infinite; }
+.is-repaired .n-a-steam.n-late { animation-delay: -1.4s; }
+.is-repaired .n-a-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: n-breathe 2.3s ease-in-out infinite alternate; }
+.is-repaired .n-a-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: n-tail 3.4s ease-in-out infinite alternate; }
+.is-repaired .n-a-zzz { animation: n-zzz 4.6s ease-in-out infinite; }
+.is-repaired .n-a-crane { animation: n-crane 8s ease-in-out infinite; }
+.is-repaired .n-a-hoist { animation: n-hoist 8s ease-in-out infinite; }
+.is-repaired .n-a-crate { animation: n-crate 8s ease-in-out infinite; }
+.n-a-roll { transform-box: fill-box; transform-origin: center; }
+.is-repaired .n-a-roll { animation: n-spin 2.4s linear infinite; }
+.is-repaired .n-a-press { animation: n-press 3.4s ease-in-out infinite; }
+.is-repaired .n-a-hop { animation: n-hop 3.4s steps(1) infinite; }
+.is-repaired .n-a-cart { animation: n-cart 9s cubic-bezier(.5, 0, .3, 1) infinite; }
+.is-repaired .n-a-hand { transform-origin: 214px 30px; animation: n-spin 12s linear infinite; }
+.is-repaired .n-a-reel { animation: n-spin 4s linear infinite; }
+.is-repaired .n-a-reel.n-slow { animation-duration: 7s; }
+.is-repaired .n-a-paper { animation: n-paper 3.2s linear infinite; }
+.is-repaired .n-a-peer { animation: n-peer 5s ease-in-out infinite alternate; }
+.is-repaired .n-a-needle { animation: n-needle 3.1s ease-in-out infinite alternate; }
+.is-repaired .n-a-needle.n-late { animation-duration: 4.3s; }
+.is-repaired .n-a-wave { animation: n-wave 1.6s linear infinite; }
+.is-repaired .n-a-switch { animation: n-switch 5s ease-in-out infinite; }
+.n-a-lever { transform-box: fill-box; transform-origin: 50% 100%; }
+.is-repaired .n-a-lever { animation: n-lever 4.4s ease-in-out infinite; }
+.is-repaired .n-a-gear { animation: n-spin 12s linear infinite; }
+.is-repaired .n-a-gear.n-back { animation: n-spin 8s linear infinite reverse; }
+.is-repaired .n-a-gear.n-fast { animation-duration: 6s; }
+.is-repaired .n-a-piston { animation: n-piston 1.5s ease-in-out infinite alternate; }
+.is-repaired .n-a-puff { transform-box: fill-box; transform-origin: center; animation: n-puff 3s ease-out infinite; }
+.is-repaired .n-a-puff.n-late { animation-delay: -1.5s; }
+.is-repaired .n-a-swing { animation: n-swing 3s ease-in-out infinite alternate; }
+.is-repaired .n-a-swing.n-late { animation-delay: -1.4s; }
+.is-repaired .n-a-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: n-fire .7s ease-in-out infinite alternate; }
+.is-repaired .n-a-hammer { animation: n-hammer 1.8s cubic-bezier(.7, 0, .9, .5) infinite; }
+.n-a-sparks { opacity: 0; transform-origin: 104px 107px; }
+.is-repaired .n-a-sparks { animation: n-sparks 1.8s linear infinite; }
+.is-repaired .n-a-sun { transform-box: fill-box; transform-origin: center; animation: n-sun 5s ease-in-out infinite alternate; }
+.is-repaired .n-a-cloud { animation: n-drift 30s ease-in-out infinite alternate; }
+.is-repaired .n-a-flight { animation: n-flight 14s linear infinite; }
+
+@keyframes n-breath { from { opacity: .45 } to { opacity: .95 } }
+@keyframes n-twinkle { from { opacity: .35 } to { opacity: 1 } }
+@keyframes n-ribbon { from { transform: translate(-24px, 8px) } to { transform: translate(24px, -14px) } }
+@keyframes n-drift { from { transform: translateX(-40px) } to { transform: translateX(60px) } }
+@keyframes n-meteor { 0% { opacity: 0; transform: translate(120px, -42px) } 1% { opacity: 1 } 6% { opacity: 0; transform: translate(-200px, 70px) } 100% { opacity: 0 } }
+@keyframes n-beacon { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+@keyframes n-smoke { from { transform: translate(0, 0) scale(.5); opacity: 0 } 25% { opacity: .5 } to { transform: translate(34px, -86px) scale(2); opacity: 0 } }
+@keyframes n-dish { from { transform: rotate(-9deg) } to { transform: rotate(13deg) } }
+@keyframes n-pulse { 0% { transform: none; opacity: 0 } 8%, 90% { opacity: 1 } 100% { transform: translateY(var(--run)); opacity: 0 } }
+@keyframes n-hail { from { opacity: .66 } to { opacity: 1 } }
+@keyframes n-fly { 0%, 100% { opacity: 0; transform: translate(0, 0) } 20% { opacity: 1 } 50% { opacity: .25; transform: translate(26px, -30px) } 75% { opacity: 1; transform: translate(-12px, -46px) } }
+@keyframes n-moth { 0%, 100% { transform: translate(0, 0) } 20% { transform: translate(-18px, 12px) } 45% { transform: translate(8px, 22px) } 70% { transform: translate(16px, 2px) } }
+@keyframes n-wing { from { transform: scaleX(1) } to { transform: scaleX(.35) } }
+@keyframes n-hopbird { 0%, 62%, 76%, 90%, 100% { transform: translate(0, 0) } 65% { transform: translate(7px, -7px) } 68% { transform: translate(13px, 0) } 72% { transform: translate(6px, -7px) } 84% { transform: rotate(-9deg) } }
+@keyframes n-idle { from { transform: translateY(0) } to { transform: translateY(-1.2px) } }
+@keyframes n-step { from { transform: translateY(0) rotate(1deg) } to { transform: translateY(-3.5px) rotate(3deg) } }
+@keyframes n-legs { from { transform: rotate(-27deg) } to { transform: rotate(27deg) } }
+@keyframes n-swing { from { transform: rotate(-4deg) } to { transform: rotate(4deg) } }
+@keyframes n-rust { 0%, 54%, 62%, 72%, 100% { opacity: var(--lit) } 57% { opacity: calc(var(--lit) * .5) } 59% { opacity: calc(var(--lit) * .85) } 66% { opacity: calc(var(--lit) * .38) } }
+@keyframes n-sway { from { transform: rotate(-3deg) } to { transform: rotate(4deg) } }
+@keyframes n-flicker { 0%, 46%, 52%, 100% { opacity: 1 } 44% { opacity: .78 } 50% { opacity: .86 } }
+@keyframes n-blink { 50% { opacity: 0 } }
+@keyframes n-steam { 0% { opacity: 0; transform: translateY(5px) } 35% { opacity: .9 } 100% { opacity: 0; transform: translate(3px, -13px) } }
+@keyframes n-breathe { from { transform: scale(1, 1) } to { transform: scale(1.03, 1.1) } }
+@keyframes n-tail { 0%, 55% { transform: rotate(0) } 100% { transform: rotate(16deg) } }
+@keyframes n-zzz { 0% { opacity: 0; transform: translate(0, 8px) } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(14px, -20px) } }
+@keyframes n-crane { 0%, 18% { transform: translateX(0) } 40%, 62% { transform: translateX(52px) } 86%, 100% { transform: translateX(0) } }
+@keyframes n-hoist { 0%, 6% { transform: translateY(-34px) } 14% { transform: translateY(4px) } 20%, 40% { transform: translateY(-34px) } 48%, 52% { transform: translateY(4px) } 60%, 100% { transform: translateY(-34px) } }
+@keyframes n-crate { 0%, 14% { transform: translate(0, 0) } 20% { transform: translate(0, -38px) } 40% { transform: translate(52px, -38px) } 48%, 62% { transform: translate(52px, 0); opacity: 1 } 78% { transform: translate(0, 0) } 100% { transform: translate(0, 0) } }
+@keyframes n-spin { to { transform: rotate(360deg) } }
+@keyframes n-press { 0%, 12%, 100% { transform: translateY(0) } 5% { transform: translateY(5px) } }
+@keyframes n-hop { 0% { transform: translate(14px, 0) } 25% { transform: translate(22px, 6px) } 50% { transform: translate(6px, 6px) } 75% { transform: translate(10px, 12px) } }
+@keyframes n-cart { 0%, 6% { transform: translate(40px, 94px) } 22%, 32% { transform: translate(110px, 94px) } 48%, 60% { transform: translate(180px, 94px) } 88%, 100% { transform: translate(40px, 94px) } }
+@keyframes n-paper { to { transform: translateY(32px) } }
+@keyframes n-peer { from { transform: translate(-6px, 4px) } to { transform: translate(40px, -4px) rotate(8deg) } }
+@keyframes n-needle { from { transform: rotate(-48deg) } 40% { transform: rotate(10deg) } to { transform: rotate(46deg) } }
+@keyframes n-wave { to { transform: translateX(20px) } }
+@keyframes n-switch { 0%, 40%, 100% { transform: translateY(0) } 50%, 90% { transform: translateY(11px) } }
+@keyframes n-lever { 0%, 40%, 100% { transform: rotate(-18deg) } 50%, 90% { transform: rotate(18deg) } }
+@keyframes n-piston { from { transform: translateY(-6px) } to { transform: translateY(8px) } }
+@keyframes n-puff { from { transform: translateY(0) scale(.6); opacity: 0 } 25% { opacity: 1 } to { transform: translate(-10px, -58px) scale(2.1); opacity: 0 } }
+@keyframes n-fire { from { transform: scale(1, 1) } to { transform: scale(.93, 1.12) skewX(3deg) } }
+@keyframes n-hammer { 0%, 100% { transform: rotate(-42deg) } 38% { transform: rotate(-3deg) } 46% { transform: rotate(-9deg) } 56% { transform: rotate(-3deg) } }
+@keyframes n-sparks { 0%, 37% { opacity: 0; transform: scale(.4) } 39% { opacity: 1 } 52%, 100% { opacity: 0; transform: scale(1.35) } }
+@keyframes n-sun { from { transform: scale(1) } to { transform: scale(1.05) } }
+@keyframes n-flight { from { transform: translate(-90px, 20px) } 50% { transform: translate(260px, -18px) } to { transform: translate(620px, 24px) } }
+
+/* Surge: about 2.2 s, everything rests invisible */
+.n-surge > *, .n-surge g > [class^="n-s-"] { opacity: 0; }
+.n-surge > g:not([class]) { opacity: 1; }
+.n-surge { pointer-events: none; }
+.n-s-veil { animation: n-s-veil 2.2s ease-out both; }
+.n-s-sky { animation: n-s-sky 1.9s .5s ease-out both; }
+.n-s-bloom { animation: n-s-bloom 1.5s ease-out both; }
+.n-s-ring { animation: n-s-ring 1.5s cubic-bezier(.15, .55, .4, 1) both; }
+.n-s-flash { animation: n-s-flash .95s ease-out both; }
+.n-s-column { animation: n-s-column 1.2s cubic-bezier(.3, .7, .3, 1) both; }
+.n-s-glimpse { animation: n-s-glimpse 1.3s ease-out both; }
+.n-s-rays { animation: n-s-rays 1.9s .35s ease-out both; }
+.n-s-pop { animation: n-s-pop .8s ease-out both; }
+.n-s-spark { animation: n-s-spark 1.5s cubic-bezier(.2, .6, .4, 1) both; }
+.n-s-comet { animation: n-s-comet .8s ease-out both; }
+@keyframes n-s-veil { 0%, 100% { opacity: 0 } 10%, 45% { opacity: .38 } }
+@keyframes n-s-sky { 0%, 100% { opacity: 0 } 45% { opacity: 1 } }
+@keyframes n-s-bloom { 0% { opacity: 0; transform: scale(.2) } 14% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.7) } }
+@keyframes n-s-ring { 0% { opacity: 1; transform: scale(.04) } 100% { opacity: 0; transform: scale(1.5) } }
+@keyframes n-s-flash { 0%, 100% { opacity: 0 } 12% { opacity: .7 } 45% { opacity: 0 } }
+@keyframes n-s-column { 0% { opacity: 0; transform: scaleY(0) } 30% { opacity: .95 } 55% { opacity: .9; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+@keyframes n-s-glimpse { 0%, 100% { opacity: 0 } 12%, 55% { opacity: 1 } }
+@keyframes n-s-rays { 0% { opacity: 0; transform: rotate(-10deg) scale(.3) } 35% { opacity: .9; transform: rotate(0) scale(1) } 100% { opacity: 0; transform: rotate(16deg) scale(1.1) } }
+@keyframes n-s-pop { 0% { opacity: 0; transform: scale(.2) } 25% { opacity: 1; transform: scale(1.5) } 100% { opacity: 0; transform: scale(1) } }
+@keyframes n-s-spark { 0% { opacity: 0; transform: scale(.3) } 12% { opacity: 1; transform: scale(1) } 70% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.5) } }
+@keyframes n-s-comet { 0% { opacity: 0; transform: translate(-60px, 23px) } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(150px, -56px) } }
+
+.n-map[data-paused] *, .n-strip[data-paused] * { animation-play-state: paused !important; }
+:root[data-motion="off"] :is(.n-map, .n-strip) * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.n-map, .n-strip) * { animation: none !important; transition: none !important; } }
+
+/* Night strip: always scaled by height, centred, so narrow screens see the keeper and the device */
+.n-strip { position: relative; width: 100%; height: var(--strip-h, clamp(120px, 19vw, 250px)); overflow: hidden; background: #2a5257; }
+.n-strip > svg { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1280 / 250; translate: -50% 0; overflow: visible; display: block; }
+.n-hide { opacity: 0; }
+.n-strip [data-p="tap"] { opacity: 0; }
+.n-strip [data-p], .n-strip .n-lamp { transform-box: fill-box; transform-origin: 50% 100%; }
+.n-strip [data-p="arm"] { transform-box: view-box; }
+.n-strip [data-p="burst"], .n-strip .n-lamp { transform-origin: center; }
+.n-strip [data-p="party"], .n-strip [data-p="spark"] { transform-box: view-box; transform-origin: 0 0; }
+.n-night { opacity: calc(.52 - var(--pr) * .3); transition: opacity .9s; }
+.n-cone { opacity: calc(.5 + var(--pr) * .4); transition: opacity .9s; }
+.n-strip.m-win .n-night { opacity: 0; }
+.n-strip.m-win .n-cone { opacity: 1; }
+.n-lamp-on, .n-on, .n-feed, .n-cheer { opacity: 0; transition: opacity .3s; }
+.n-lamp.on .n-lamp-on { opacity: 1; }
+.n-strip.m-win :is(.n-on, .n-feed, .n-cheer) { opacity: 1; }
+.n-strip.m-win :is(.n-off, .n-work, [data-p="arm"]) { opacity: 0; }
+.n-tilt { transform: rotate(7deg); transform-box: fill-box; transform-origin: 50% 100%; transition: transform .5s; }
+.n-strip.m-win .n-tilt { transform: none; }
+.n-run-spin, .n-run-wheel { transform-box: fill-box; transform-origin: center; }
+.n-strip.m-win .n-run-spin { animation: n-spin 1.4s linear infinite; }
+.n-strip.m-win .n-run-wheel { animation: n-spin 5s linear infinite; }
+.n-strip.m-win .n-run-box { animation: n-run-box 3.3s linear infinite; }
+.n-strip.m-win .n-run-paper { animation: n-run-paper 2.6s linear infinite; }
+.n-strip.m-win .n-run-cart { animation: n-run-cart 4s ease-in-out infinite; }
+.n-strip.m-win .n-key { animation: n-press 1.5s ease-in-out infinite; }
+.n-strip.m-win .n-glowup { animation: n-hail 1.8s ease-in-out infinite alternate; }
+@keyframes n-run-box { 0% { transform: translateX(0); opacity: 0 } 12% { opacity: 1 } 88% { opacity: 1 } 100% { transform: translateX(118px); opacity: 0 } }
+@keyframes n-run-paper { to { transform: translateY(64px) } }
+@keyframes n-run-cart { 0%, 100% { transform: translateX(-4px) } 50% { transform: translateX(76px) } }

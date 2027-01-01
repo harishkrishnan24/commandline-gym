@@ -1,0 +1,13 @@
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource/fragment-mono/latin-400.css';
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #123238; --ink: #fff1d6; --ink-soft: #cfe3dc; --panel: #1a4248; --panel-2: #0f2a30; --line: #3f7075;
+  --accent: #ffd27a; --on-accent: #2b1a10; --hot: #ff7d5c; --on-hot: #2b0f08; --ok: #9fd8c0; --bad: #ffab91;
+  --term-bg: #0a1d20; --term-ink: #e9f1e6; --term-dim: #8fb5b2; --term-cursor: #ffd27a; --term-sel: #6b2f25; --term-match: #ffd27a; --term-status: #1d4a50; --term-status-ink: #e9f1e6;
+  --syn-comment: #85ada9; --syn-string: #9fd8c0; --syn-kw: #ff9a7c; --syn-num: #ffd27a; --syn-fn: #8ccbe0; --syn-key: #f6c48e; --syn-dir: #8ccbe0; --syn-exe: #9fd8c0; --syn-link: #e8b3cc;
+  --k-motion: #8ccbe0; --k-operator: #ff8f70; --k-object: #ffd27a; --k-action: #9fd8c0; --k-mode: #e8b3cc; --k-count: #f6c48e; --k-char: #fff1d6; --k-ex: #c9b8f0; --k-search: #b8dd8c; --k-shell: #a9d6d2;
+  --font-head: 'Figtree Variable', 'Segoe UI', sans-serif; --font-ui: 'Figtree Variable', 'Segoe UI', sans-serif; --font-mono: 'Fragment Mono', Menlo, Consolas, monospace;
+  --head-weight: 800; --radius: 18px; --radius-sm: 11px; --shadow: 0 14px 34px rgb(4 16 19 / .38); --border: 0 solid transparent;
+}
