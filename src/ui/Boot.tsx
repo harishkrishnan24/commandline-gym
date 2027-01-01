@@ -19,7 +19,7 @@ export function Boot() {
   const save = useSave(), [shown, setShown] = useState(() => (reducedMotion() ? LINES.length + 1 : 0)), [name, setName] = useState(''), [step, setStep] = useState<'login' | 'look'>('login')
   const input = useRef<HTMLInputElement>(null), ok = cleanName(name)
   useEffect(() => { if (shown > LINES.length) { input.current?.focus(); return } const t = setTimeout(() => setShown(s => s + 1), shown ? 260 : 700); return () => clearTimeout(t) }, [shown])
-  const roll = () => { setName(coolName()); sound.play('motion'); input.current?.focus() }
+  const roll = () => { setName(coolName()); sound.play('move'); input.current?.focus() }
   const login = () => { if (!ok) { input.current?.focus(); return } setName(ok); sound.play('step'); setStep('look') }
   const start = () => { sound.play('power'); setSave(s => ({ ...s, name: ok })) }
 
@@ -51,7 +51,7 @@ export function Boot() {
         {shown > LINES.length && (
           <form onSubmit={e => { e.preventDefault(); login() }}>
             <label htmlFor="login">gym login:</label>
-            <input id="login" ref={input} value={name} maxLength={24} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-describedby="login-help" onChange={e => { setName(e.target.value); sound.play('type') }} />
+            <input id="login" ref={input} value={name} maxLength={24} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-describedby="login-help" onChange={e => { setName(e.target.value); sound.play('insert') }} />
             <p id="login-help">{name && ok !== name ? (ok ? <>The machine will call you <strong>{ok}</strong></> : 'Start with a letter') : 'Pick any name. It becomes your user name on this machine, and it stays in your browser.'}</p>
             <div className="a-row"><Button type="submit" size="lg" disabled={!ok}>Log in</Button><Button type="button" variant="quiet" size="lg" onClick={roll}>Roll me a cool name</Button></div>
           </form>

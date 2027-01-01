@@ -14,7 +14,7 @@ import { Button, IconButton, Segmented } from './kit/controls.tsx'
 import { Icon } from './kit/Icon.tsx'
 import { Keycap } from './kit/Keycap.tsx'
 import { Accordion, Drawer, toast } from './kit/overlays.tsx'
-import { Markdown } from './markdown.tsx'
+import { Md } from './markdown.tsx'
 import { Replay } from './Replay.tsx'
 import { go } from './router.ts'
 import { sound } from './sound.ts'
@@ -28,7 +28,7 @@ export const moreBody = (m: More, user: string) => {
   return (
     <>
       {p && <figure className="a-photo"><img src={'./photos/' + p.file} alt={p.alt} width={p.width} height={p.height} loading="lazy" /><figcaption>{p.caption}. Photo: <a href={p.source} target="_blank" rel="noreferrer">{p.credit}</a>, {p.license}, resized</figcaption></figure>}
-      <Markdown vars={{ user }}>{m.body}</Markdown>
+      <Md text={m.body} vars={{ user }} />
       {!!m.sources?.length && <p className="a-sources">Check it yourself: {m.sources.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>)}</p>}
     </>
   )
@@ -141,17 +141,17 @@ function Player({ lesson, stage }: { lesson: Lesson; stage: ReturnType<typeof al
           {out ? <Win out={out} lesson={lesson} session={s} stageId={stage.id} following={following} onAgain={restart} /> : (
             <>
               <h1>{s.lesson.title}</h1>
-              {why && <div className="a-why" key={s.step}><strong>Solved.</strong> <Markdown vars={{ user }}>{why}</Markdown></div>}
-              {s.step === 0 ? <Markdown vars={{ user }}>{s.lesson.teach}</Markdown> : <details className="a-teach"><summary>Read the lesson again</summary><Markdown vars={{ user }}>{s.lesson.teach}</Markdown></details>}
+              {why && <div className="a-why" key={s.step}><strong>Solved.</strong> <Md text={why} vars={{ user }} /></div>}
+              {s.step === 0 ? <Md text={s.lesson.teach} vars={{ user }} /> : <details className="a-teach"><summary>Read the lesson again</summary><Md text={s.lesson.teach} vars={{ user }} /></details>}
               {step && (
                 <section className="a-task" aria-live="polite" key={'t' + s.step}>
                   <h2>{lesson.kind === 'quest' ? 'Task' : 'Step'} {s.step + 1} of {n}{step.recall?.length ? <em>From memory</em> : null}</h2>
-                  <Markdown vars={{ user }}>{step.say}</Markdown>
+                  <Md text={step.say} vars={{ user }} />
                   {s.help === 'guided' && !s.recalling && <Script keys={s.solution} at={s.progress} />}
                   {s.help === 'guided' && s.recalling && <Button size="sm" variant="quiet" onClick={() => { s.show(); bump(); term.current?.focus() }}>Show me the key</Button>}
                   {s.help === 'tips' && (
                     <div className="a-tips">
-                      {tip >= 1 && <div className="a-tip"><Markdown vars={{ user }}>{step.hint}</Markdown></div>}
+                      {tip >= 1 && <div className="a-tip"><Md text={step.hint} vars={{ user }} /></div>}
                       {tip >= 2 && <Script keys={parseKeys(step.keys)} at={-1} />}
                       <div className="a-row">
                         {tip === 0 && <Button size="sm" variant="quiet" onClick={() => { setTip(1); term.current?.focus() }}>Give me a tip</Button>}

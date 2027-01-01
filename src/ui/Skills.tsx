@@ -10,7 +10,7 @@ import { useSave } from './store.ts'
 import { useTitle } from './hooks.ts'
 
 export default function Skills() {
-  const save = useSave(), [key, setKey] = useState<string | null>(null)
+  const save = useSave(), [keys, setKeys] = useState<string[]>([])
   useTitle('Skills')
   const skills = content.skills.map(s => ({ ...s, m: mastery(save.skills[s.id]), met: !!save.skills[s.id] }))
   const map = useMemo(() => {
@@ -21,14 +21,14 @@ export default function Skills() {
     }
     return out
   }, [save.skills])
-  const shown = key ? skills.filter(s => parseKeys(s.keys).slice(0, 2).includes(key) && (s.track === 'neovim' || s.kind !== 'shell')) : []
+  const shown = skills.filter(s => (s.track === 'neovim' || s.kind !== 'shell') && parseKeys(s.keys).slice(0, 2).some(k => keys.includes(k)))
   const strong = skills.filter(s => s.m >= 0.6).length
   return (
     <main className="a-page">
       <Top title="Your keyboard"><p>{strong} of {skills.length} skills strong</p></Top>
       <p className="a-lede">Keys glow as you use them well, and dim when you leave them alone. Choose a key to see what it does.</p>
-      <Keyboard mastery={map} selected={key} onSelect={k => setKey(k === key ? null : k)} />
-      <div className="a-keyinfo" aria-live="polite">{key && (shown.length ? <ul>{shown.map(s => <Card key={s.id} s={s} />)}</ul> : <p>No lesson has used this key yet.</p>)}</div>
+      <Keyboard mastery={map} selected={keys[0]} onSelect={k => setKeys(k[0] === keys[0] ? [] : k)} />
+      <div className="a-keyinfo" aria-live="polite">{keys.length > 0 && (shown.length ? <ul>{shown.map(s => <Card key={s.id} s={s} />)}</ul> : <p>No lesson has used this key yet.</p>)}</div>
       {content.tracks.filter(t => skills.some(s => s.track === t.id)).map(t => (
         <section key={t.id}><h2>{t.title}</h2><ul className="a-cards">{skills.filter(s => s.track === t.id).map(s => <Card key={s.id} s={s} />)}</ul></section>
       ))}

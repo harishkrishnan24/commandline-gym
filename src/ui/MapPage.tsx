@@ -34,7 +34,7 @@ export function MapPage({ stageId, openPalette, openSettings, openKeys }: { stag
   useKeys(e => {
     const d = DIRS[e.key], els = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-region]') ?? [])]
     if (g.current) { g.current = false; const to = ({ s: 'skills', p: 'profile', r: 'repair', m: '' } as Record<string, string>)[e.key]; if (to !== undefined) { go(to); return } }
-    if (d) { e.preventDefault(); moveFocus(d, els()); sound.play('motion') }
+    if (d) { e.preventDefault(); moveFocus(d, els()); sound.play('move') }
     else if (e.key === 'g') g.current = true
     else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button,a')) cont()
   }, !stageId)

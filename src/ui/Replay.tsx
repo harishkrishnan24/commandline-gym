@@ -5,7 +5,7 @@ import type { Lesson } from '../game/types.ts'
 import { Button } from './kit/controls.tsx'
 import { Dialog } from './kit/overlays.tsx'
 import { Keycap } from './kit/Keycap.tsx'
-import { Markdown } from './markdown.tsx'
+import { Md } from './markdown.tsx'
 import { Terminal } from './terminal/index.ts'
 import { useSave } from './store.ts'
 
@@ -23,7 +23,7 @@ function Body({ lesson, yours }: { lesson: Lesson; yours: [string, number][] }) 
   return (
     <div className="a-replay">
       <ol className="a-steps" aria-label="Steps">{steps.map((s, i) => { const d = s.yours.length - s.short.length; return <li key={i}><button aria-pressed={i === step} onClick={() => pick(i)}>Step {i + 1}<small>{d > 0 ? `${d} more` : d < 0 ? `${-d} fewer` : 'same'}</small></button></li> })}</ol>
-      <Markdown vars={{ user }}>{cur.say}</Markdown>
+      <Md text={cur.say} vars={{ user }} />
       <div className="a-two">
         {(['You', 'Short solution'] as const).map((name, i) => { const keys = i ? cur.short : cur.yours; return (
           <section key={name} aria-label={name}><h3>{name} <small>{Math.min(pos, keys.length)} of {keys.length} keys</small></h3>

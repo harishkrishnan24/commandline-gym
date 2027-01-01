@@ -19,7 +19,7 @@ export default function Certificate({ id }: { id: string }) {
     ...recs.map(({ s, r }) => { const a = `  ${s.title} `, b = ` ${medalName(r!.bulbs)}  `; return a + '.'.repeat(Math.max(3, W - a.length - b.length)) + b }), '',
     center(`${n} lessons and quests, finished ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`), '', center('Printed by your own browser. A record of practice,'), center('not an exam.'), ''] : []
   const [shown, setShown] = useState(() => (reducedMotion() ? 99 : 0)), svg = useRef<SVGSVGElement>(null)
-  useEffect(() => { if (shown >= lines.length) return; const k = setTimeout(() => { setShown(shown + 1); sound.play('type') }, 130); return () => clearTimeout(k) }, [shown, lines.length])
+  useEffect(() => { if (shown >= lines.length) return; const k = setTimeout(() => { setShown(shown + 1); sound.play('insert') }, 130); return () => clearTimeout(k) }, [shown, lines.length])
   if (!t || !ready) return <main className="a-page"><Top title="Certificate" /><p className="a-lede">{t ? `Beat every quest in ${t.title} to print this certificate.` : 'There is no track with that name.'}</p></main>
   const H = lines.length * 24 + 60, save_ = async () => {
     try {
