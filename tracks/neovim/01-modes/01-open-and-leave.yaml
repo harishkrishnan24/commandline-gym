@@ -93,7 +93,7 @@ more:
 
       A common slip is typing `:q` while entering text. You then see the letters `:q` in the file. Press `Esc` first, and the colon becomes a command again.
 
-      Another is pressing `Ctrl-Z`. That does not close Neovim. It suspends it, and you are back at the prompt with the editor still waiting. Type `fg` in the shell to return to it.
+      Another is pressing `Ctrl-Z` in Normal mode. That does not close Neovim. It suspends it, and you are back at the prompt with the editor still waiting. Type `fg` in the shell to return to it.
     sources:
       - { title: "Neovim manual: suspending", url: "https://neovim.io/doc/user/starting/#CTRL-Z" }
   - kind: history

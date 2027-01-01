@@ -20,7 +20,7 @@ teach: |
   - `k` up
   - `l` right
 
-  They sit side by side on the **home row**, the row where your fingers rest when you type. The arrow keys work too, but your hand has to leave, find them and come back, every time.
+  On most keyboards they sit side by side on the **home row**, the row where your fingers rest when you type. The arrow keys work too, but your hand has to leave, find them and come back, every time.
 
   To remember them: `h` is the leftmost key and goes left, `l` is the rightmost and goes right. The letter `j` has a hook that hangs down.
 
@@ -32,7 +32,7 @@ steps:
     keys: jjj
     hint: Your right index finger is already on the key.
     why: >-
-      Each press moves one line. The numbers on the left show where you are.
+      Each press moves one line. The numbers on the left show where you are. A fresh Neovim hides them until you type `:set number`.
     goal: { cursor: "|egret" }
   - say: Move right along the name with `l` until you are on its last letter, the `t`.
     keys: llll
@@ -77,14 +77,14 @@ more:
     body: |
       The ADM-3A was a screen terminal from Lear Siegler. It had no separate arrow keys. Instead the arrows were printed on the H, J, K and L keys, and holding Ctrl with one of them moved the cursor.
 
-      The introduction to `vi` by Bill Joy and Mark Horton, written at Berkeley, tells readers that these letters move the cursor and points out that they are labelled with arrows on an ADM-3A. The terminal is a museum piece now. The keys are still the same.
+      The introduction to `vi` by Bill Joy and Mark Horton, written at Berkeley, tells readers that these letters move the cursor and mentions the arrows printed on those keys of an ADM-3A. The terminal is a museum piece now. The keys are still the same.
     sources:
       - { title: "ADM-3A Operator's Manual (1979), pages 1-6 and 3-2", url: "https://vt100.net/lsi/adm3a-om.pdf" }
       - { title: "Joy and Horton: An Introduction to Display Editing with Vi, section 1.5", url: "https://docs-archive.freebsd.org/44doc/usd/12.vi/paper-1.html" }
   - kind: theory
     title: Why not just use the mouse?
     body: |
-      It is not about speed alone. A mouse click says "there", and only once. A key can be repeated, counted, recorded and combined with other keys. Every motion you learn from here on can later be joined to a command such as "delete" or "copy", and the mouse cannot take part in that.
+      It is not about speed alone. A mouse click says "there", and the next one has to be aimed all over again. A key can be repeated, counted, recorded and combined with other keys. Every motion you learn from here on can later be joined to a command such as "delete" or "copy", and your hands never leave the keyboard.
   - kind: pitfall
     title: Caps Lock
     body: |

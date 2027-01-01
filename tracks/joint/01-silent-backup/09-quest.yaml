@@ -205,7 +205,7 @@ more:
   - kind: theory
     title: Silence is not success
     body: |
-      Most monitoring waits for something bad to be reported. A job that never starts reports nothing, so it slips through.
+      Monitoring often waits for something bad to be reported. A job that never starts reports nothing, so it slips through.
 
       The cure is to turn the question round. Do not ask "did anything fail?". Ask "did I hear the good news today?". If the line "backup: ok" is missing by 03:00, that absence should raise the alarm. Wren had begun a script that would do just that.
   - kind: expert

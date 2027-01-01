@@ -133,7 +133,7 @@ more:
     body: |
       Bill Joy wrote `vi` at night, on a terminal at home that was connected through a modem at 300 baud. That is roughly thirty characters a second, so filling a screen of 24 long lines takes about a minute.
 
-      He later gave this as the reason for "all these funny commands". The editor was tuned so that you could feel productive while the screen was being painted more slowly than you could think. A command that names a place draws one new screen. Travelling there line by line draws everything in between. Screens are fast now, but your attention still pays for every line that rushes past.
+      He later gave this as the reason for "all these funny commands". The editor was optimized, he said, "so that you could edit and feel productive when it was painting slower than you could think". A command that names a place draws one new screen. Travelling there line by line draws everything in between. Screens are fast now, but your attention still pays for every line that rushes past.
     sources:
       - { title: "The Register: Bill Joy's greatest gift to man, the vi editor (2003)", url: "https://www.theregister.com/2003/09/11/bill_joys_greatest_gift/" }
   - kind: theory
@@ -147,10 +147,11 @@ more:
     body: |
       `Ctrl-d` with a number in front does not repeat. `10 Ctrl-d` scrolls ten lines, and from then on **every** `Ctrl-d` and `Ctrl-u` in that window scrolls ten lines, until the window changes size.
 
-      Classic Vim moves the cursor to the first character of the text when you use `G` or `gg`. Neovim keeps the column you were in. The option `startofline` decides it. So after a big jump, `^` may be needed in one and not in the other.
+      With default settings, classic Vim moves the cursor to the first character of the text when you use `G` or `gg`, and Neovim keeps the column you were in. The option `startofline` decides it. So after a big jump, `^` may be needed in one and not in the other.
     sources:
       - { title: "Neovim manual: scrolling down", url: "https://neovim.io/doc/user/scroll/#CTRL-D" }
       - { title: "Neovim manual: startofline", url: "https://neovim.io/doc/user/options/#'startofline'" }
+      - { title: "Vim manual: options, startofline", url: "https://vimhelp.org/options.txt.html#%27startofline%27" }
   - kind: expert
     title: Jump and come back
     body: |

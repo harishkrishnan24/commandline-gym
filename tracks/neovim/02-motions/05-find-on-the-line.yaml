@@ -75,7 +75,7 @@ more:
     body: |
       Why have both `f` and `t`? Because of what comes next. Motions decide how far an operator reaches.
 
-      Take `quiet=true)`. If you delete as far as `f)` goes, the bracket is deleted as well. If you delete as far as `t)` goes, it stays. In the next stage you will use `t` most of the time, precisely because it stops early.
+      Take `quiet=true)`. If you delete as far as `f)` goes, the bracket is deleted as well. If you delete as far as `t)` goes, it stays. In the next stage you will often want `t`, precisely because it stops early.
     sources:
       - { title: "Neovim manual: f and t", url: "https://neovim.io/doc/user/motion/#f" }
   - kind: pitfall
@@ -84,6 +84,8 @@ more:
       If the character is not on the line in that direction, the cursor does not move. Usually you have already passed it, or it is on the next line. `f` never leaves the line. To look through the whole file you search, which is the next lesson.
 
       Case counts, too. `fn` will not stop on an `N`.
+    sources:
+      - { title: "Neovim manual: f", url: "https://neovim.io/doc/user/motion/#f" }
   - kind: expert
     title: Reading a line for its rare characters
     body: |

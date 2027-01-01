@@ -2,5 +2,5 @@ region: nvim
 title: Modes
 summary: Open a file, change it, take it back, save it and leave. Learn why one keyboard is enough.
 story: >-
-  Wren kept everything in plain text: letters, lists, settings, scripts. Some of it is finished and some of it stops in the middle of a line. To repair any of it you need an editor that is there on almost every server, and that works when nothing else does. Wren used Neovim. Their own settings for it are still here, half done.
+  Wren kept everything in plain text: letters, lists, settings, scripts. Some of it is finished and some of it stops in the middle of a line. To repair any of it you need an editor that runs in a terminal, because a terminal is all you have here. Wren used Neovim. Their own settings for it are still here, half done.
 needs: []

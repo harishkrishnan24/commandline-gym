@@ -16,7 +16,7 @@ files:
 teach: |
   Wren typed this list in a hurry. Nearly every line has one small thing wrong with it: a letter too many, a wrong one, a capital.
 
-  You could enter Insert mode for each, but a one-character repair does not need a visit. Normal mode has keys that **do** something and leave you where you were:
+  You could enter Insert mode for each, but a one-character repair does not need a visit. Normal mode has keys that **do** something and leave you in Normal mode:
 
   - `x` deletes the character under the cursor
   - `r` replaces it with the next key you press
@@ -79,6 +79,8 @@ more:
       Many commands work like this, and it is the beginning of a grammar. In the next stage you will meet `f`, which also takes one key. After that come commands that take a whole **motion** as their second part.
 
       Changed your mind after `r`? Press `Esc` and nothing happens.
+    sources:
+      - { title: "Neovim manual: r", url: "https://neovim.io/doc/user/change/#r" }
   - kind: pitfall
     title: J when you meant j
     body: |

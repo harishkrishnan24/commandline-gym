@@ -83,6 +83,8 @@ more:
       Most good motions are of the second kind. They also keep working when the text changes, and that will matter when you record a series of keys and play it back on other lines.
 
       Two you know already belong here. `A` is `$` followed by `a`. `I` is `^` followed by `i`.
+    sources:
+      - { title: "Neovim manual: left-right motions", url: "https://neovim.io/doc/user/motion/#left-right-motions" }
   - kind: pitfall
     title: Where is the zero?
     body: |

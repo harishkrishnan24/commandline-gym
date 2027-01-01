@@ -42,7 +42,7 @@ programs:
 teach: |
   Neovim reads its settings from `~/.config/nvim/init.lua` when it starts. This one is Wren's. They were in the middle of it when they stopped, and as it stands Neovim could only report errors.
 
-  You do not need to know Lua, the language it is written in. Each line sets one option, and each fault is small: something missing, something extra, something in the wrong case.
+  You do not need to know Lua, the language it is written in. Each line changes one setting, and each fault is small: something missing, something extra, something in the wrong case.
 
   Wren also left a small checker called `check-config`. Type its name in the shell, and it lists what is wrong. Use it before and after.
 
@@ -58,7 +58,7 @@ steps:
     keys: nvim .config/nvim/init.lua<CR>
     hint: You are in your home folder, so the path can start with the dot.
     why: >-
-      Most programs on Unix work like this: their settings are a text file, and any editor will do.
+      Many programs on Unix work like this: their settings are a text file, and any editor will do.
     goal: { app: nvim, open: .config/nvim/init.lua }
   - say: Before you touch anything, keep a copy of it as `init.orig` in your home folder.
     keys: ":w init.orig<CR>"
@@ -86,7 +86,7 @@ steps:
     keys: jI<Esc>~
     hint: Only one letter is in the wrong case, at the start of the line. Going into Insert mode there and straight out again is one way to travel.
     why: >-
-      Any route is fine. `I` followed by `Esc` is a trick that people use until they know the motion for it, which comes in the next stage.
+      Any route is fine. `I` followed by `Esc` is a trick that works until you know the motion for it, which comes in the next stage.
     goal: { buffer: '^vim\.o\.wrap = false$' }
   - say: 'Neovim forgets its undo history when it closes. Change that: add the setting `vim.o.undofile = true` on a line of its own.'
     keys: ovim.o.undofile = true<Esc>

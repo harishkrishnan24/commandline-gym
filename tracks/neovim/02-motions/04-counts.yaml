@@ -21,7 +21,7 @@ teach: |
   - `3w` three words on
   - `8x` delete eight characters
 
-  A count works with nearly every command, and it always reads the same way: **how many, then what**.
+  A count works with nearly every command, and it nearly always reads the same way: **how many, then what**.
 
   This is relative thinking. With `42G` you named an address. With `4j` you say "four from here". It is the natural choice when you can see the target and it is near.
 
@@ -78,7 +78,7 @@ more:
     body: |
       So far a complete command is a count and a motion, or a count and an action: `3w`, `8x`.
 
-      The count is always optional and means one if you leave it out. In the next stage a second part joins in front of the motion, and you will write things like `d3w`: delete, three, words. You can read such a command aloud, and that is the sign of a grammar and not of a list of shortcuts.
+      You can leave the count out, and for most commands that means one. `G` is an exception you know: without a number it goes to the last line. In the next stage a second part joins in front of the motion, and you will write things like `d3w`: delete, three, words. You can read such a command aloud, and that is the sign of a grammar and not of a list of shortcuts.
   - kind: pitfall
     title: A number you did not mean
     body: |

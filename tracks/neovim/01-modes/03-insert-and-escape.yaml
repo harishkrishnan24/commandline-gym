@@ -37,7 +37,7 @@ steps:
     keys: jjll
     hint: You are in Normal mode, so the four home row keys move you again.
     why: >-
-      A moment ago those keys would have typed `jjll` into the letter. The same keys, another mode.
+      A moment ago those keys would have typed `jjll` into the text. The same keys, another mode.
     goal: { cursor: "backup: |since" }
   - say: 'Make line 3 read `backup: silent since the 12th`.'
     keys: isilent <Esc>
@@ -71,7 +71,7 @@ more:
     title: Why Esc seems so far away
     photo: adm3a
     body: |
-      On today's keyboards `Esc` is a long stretch for such a frequent key. On the ADM-3A terminal it was not. Its keyboard has `Esc` directly left of `Q`, where you now find `Tab`. That was the terminal whose arrow markings explain `h`, `j`, `k` and `l`.
+      On today's keyboards `Esc` is a long stretch for such a frequent key. On the ADM-3A terminal it was not. Its keyboard has `Esc` directly left of `Q`, where you now find `Tab`. It is the same terminal that had arrows printed on `H`, `J`, `K` and `L`.
 
       The early introduction to `vi` tells readers to find the key near the upper left corner. It also calls it a fairly harmless key, one you can press whenever you are not sure what is going on. That advice still holds.
     sources:
@@ -86,7 +86,7 @@ more:
   - kind: expert
     title: Easier ways to press Esc
     body: |
-      `Ctrl-[` does exactly the same as `Esc`, and it needs no stretch. It works in Neovim without any setup.
+      `Ctrl-[` does the same as `Esc`, and it works in Neovim without any setup. On a US keyboard it is the easier reach. On some other layouts `[` is itself hard to type.
 
       Many people go further and turn Caps Lock into `Esc` or `Ctrl` in the settings of their operating system. Few other changes pay back as quickly.
     sources:

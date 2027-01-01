@@ -115,6 +115,8 @@ more:
 
       So `/10.0.0.5` also matches `10x0x0x5`. That is rarely a problem. But if a search finds nothing though you can see the text, put a `\` in front of the special character, or begin the pattern with `\V`, which makes nearly everything after it plain text.
 
+      A `/` needs care too, because it ends the pattern. To search for `/srv`, type `/\/srv`, or search backward with `?/srv`.
+
       Case counts as well, unless you change a setting.
     sources:
       - { title: "Neovim manual: magic and \\V", url: "https://neovim.io/doc/user/pattern/#%2Fmagic" }
@@ -122,7 +124,7 @@ more:
     title: Older than the screen
     photo: teletype
     body: |
-      `/` and `?` come from a time before `vi`. In `ed`, the standard Unix editor, `/text/` takes you to the next line that matches, and `?text?` to the previous one. There it was the natural way to move, because you could not see the file.
+      `/` and `?` come from a time before `vi`. In `ed`, the standard Unix editor, `/text/` takes you to the next line that matches, and `?text?` to the previous one. That suits an editor that does not show you the file.
 
       `ed` has another command that you may recognise. `g` applies something to every line that matches a **r**egular **e**xpression, and `p` prints a line. Written together that is `g/re/p`: print all lines that match.
     sources:
@@ -138,3 +140,4 @@ more:
     sources:
       - { title: "Neovim manual: search commands", url: "https://neovim.io/doc/user/pattern/" }
       - { title: "Neovim manual: default mappings", url: "https://neovim.io/doc/user/vim_diff/#default-mappings" }
+      - { title: "less(1)", url: "https://man7.org/linux/man-pages/man1/less.1.html" }

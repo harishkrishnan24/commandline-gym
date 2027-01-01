@@ -74,6 +74,8 @@ more:
       `A` is the same as going to the end of the line and pressing `a`. `I` is the same as going to the first character and pressing `i`. Vi packs a movement and a change of mode into one key, because people need the pair all the time.
 
       You will see this idea again. Common pairs get a key of their own, and the long way still works when you forget.
+    sources:
+      - { title: "Neovim manual: inserting text", url: "https://neovim.io/doc/user/insert/#inserting" }
   - kind: pitfall
     title: Walking while you are in Insert mode
     body: |

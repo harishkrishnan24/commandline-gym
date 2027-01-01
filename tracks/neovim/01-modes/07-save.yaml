@@ -1,6 +1,6 @@
 kind: lesson
 title: Save your work
-summary: Write to the disk, keep a copy under another name, and choose between four ways of saving and leaving.
+summary: Write to the disk, keep a copy under another name, and choose between three ways of saving and leaving at once.
 skills: [write, write-as, write-quit, exit-save, exit-save-keys]
 start: { app: nvim, open: checklist.txt, cursor: [2, 2] }
 files:
@@ -54,7 +54,7 @@ steps:
     keys: nvim checklist.bak<CR>A, copy<Esc>ZZ
     hint: Use the door that opens at the end of the line. Be back in Normal mode before you press the two capitals.
     why: >-
-      No colon and no Enter. Like all keys in Normal mode, `ZZ` acts at once, so there is no moment to read it over. Some people love that and some prefer the command.
+      No colon and no Enter. `ZZ` acts on the second key, so there is no moment to read it over. Some people love that and some prefer the command.
     goal: { app: shell, files: { checklist.bak: { matches: '^Morning checks, copy$' } } }
   - say: 'Start a diary. In a new file `diary.txt`, write `Backup silent since the 12th` and save it, but stay in the editor.'
     recall: [nvim, insert, esc]

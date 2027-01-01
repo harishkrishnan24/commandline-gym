@@ -128,7 +128,7 @@ steps:
     keys: /wt<CR>re
     hint: You can search for the faulty part of the word alone and land exactly on the wrong letter.
     why: >-
-      Searching for the two letters that are wrong puts the cursor on the repair itself. You do not always have to search for the whole word.
+      The `w` is the wrong letter, and searching for `wt` puts the cursor right on it. You do not always have to search for the whole word.
     goal: { buffer: '^  notes   = tells stork and egret when' }
   - say: "Checker: the last line of the file has a typing mistake at its end. It should say `run`."
     keys: G$x

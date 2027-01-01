@@ -1,6 +1,6 @@
 # Stage 1: modes
 - { id: nvim, keys: nvim file, kind: shell, name: Open a file, about: "Started from the shell with a file name, it reads that file into memory and shows you the copy." }
-- { id: quit, keys: ":q", kind: ex, name: Quit, about: "Closes the window, and with it Neovim if it was the last one, but refuses while you have changes that are not saved." }
+- { id: quit, keys: ":q", kind: ex, name: Quit, about: "Closes the window, and with it Neovim if it was the last one, but refuses to end Neovim while you have changes that are not saved." }
 - { id: quit-force, keys: ":q!", kind: ex, name: Quit and throw away, about: "Leaves without saving, so the file on disk stays as it was at the last write." }
 - { id: move-left, keys: h, kind: motion, name: Left, about: "Moves one character left and stops at the start of the line." }
 - { id: move-down, keys: j, kind: motion, name: Down, about: "Moves one line down and tries to keep the column you were in." }
@@ -43,7 +43,7 @@
 - { id: goto-line-ex, keys: ":{n}", kind: ex, name: "Go to line n, as a command", about: "An Ex command that is only a line number moves the cursor to that line." }
 - { id: half-page-down, keys: <C-d>, kind: motion, name: Half a screen down, about: "Scrolls down by half the height of the window and takes the cursor along, so half of what you were reading stays in view." }
 - { id: half-page-up, keys: <C-u>, kind: motion, name: Half a screen up, about: "Scrolls up by half the height of the window and takes the cursor along." }
-- { id: count, keys: "{n}", kind: count, name: Count, about: "A number typed before a motion or an action repeats it that many times." }
+- { id: count, keys: "{n}", kind: count, name: Count, about: "A number typed before a motion or an action usually repeats it that many times." }
 - { id: find-char, keys: "f{c}", kind: motion, name: Find a character, about: "Moves right along the line onto the next place where that character stands." }
 - { id: till-char, keys: "t{c}", kind: motion, name: Up to a character, about: "Moves right along the line and stops one place before the character." }
 - { id: find-char-back, keys: "F{c}", kind: motion, name: Find a character to the left, about: "Moves left along the line onto the nearest place where that character stands." }

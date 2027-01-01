@@ -97,9 +97,9 @@ more:
   - kind: pitfall
     title: Ctrl-Z and capital U
     body: |
-      In most programs `Ctrl-Z` is undo. Here, in a terminal, it suspends Neovim and drops you at the shell prompt. Nothing is lost. Type `fg` and press Enter to come back.
+      In most programs `Ctrl-Z` is undo. Here, in Normal mode, it suspends Neovim and drops you at the shell prompt. Nothing is lost. Type `fg` and press Enter to come back.
 
-      The other trap is `U`. It takes back all the latest changes **on one line**, and it counts as a new change itself. If something odd happens after you pressed it, press `u`.
+      The other trap is `U`. It puts the line you changed last back to how it was before you began on it, all in one go. And it is a new change itself. If something odd happens after you pressed it, press `u`.
     sources:
       - { title: "Neovim manual: undo commands", url: "https://neovim.io/doc/user/undo/" }
   - kind: expert
