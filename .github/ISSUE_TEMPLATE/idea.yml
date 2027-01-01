@@ -1,0 +1,26 @@
+name: Quest or track idea
+description: Suggest a quest, lesson or whole new track
+labels: [idea]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options: [Quest, Lesson, New track]
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does the learner solve?
+      description: Describe a realistic situation, such as "a log file is filling the disk".
+    validations: { required: true }
+  - type: textarea
+    id: skills
+    attributes:
+      label: Which commands or skills does it practise?
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes:
+      label: One way to solve it
+      description: Optional, but it makes the idea much quicker to build.
