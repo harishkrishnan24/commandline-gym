@@ -1,0 +1,137 @@
+/* Pixel map. Movement is stepped on purpose. */
+.px-map { position: relative; width: 100%; overflow: hidden; container-type: inline-size; background: #2f7fc1; }
+.px-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.px-lit { opacity: var(--lit); }
+.px-lit, .px-shade, .px-road { transition: opacity 1s steps(8); }
+.px-under { opacity: .35; }
+.px-chip[data-hot] { animation: px-hop .5s steps(4) infinite alternate; }
+
+.px-spot { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.px-spot:focus-visible { outline: 4px solid #fff6e0; outline-offset: 1px; box-shadow: 0 0 0 9px #20222e; z-index: 2; }
+.px-tag { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: inline-flex; align-items: center; gap: .35em; padding: .02em .4em .08em; color: #dfe6ec; background: #20222e; font: 400 clamp(15px, 1.66cqw, 25px)/1.15 var(--font-mono, monospace); white-space: nowrap; }
+.px-t .px-tag { font-size: clamp(14px, 4.1cqw, 24px); }
+.px-tag svg { flex: none; width: .55em; height: .55em; color: #b4bfd6; shape-rendering: crispEdges; }
+.is-repaired > .px-tag { background: #fff6e0; color: #20222e; box-shadow: 0 .16em 0 #20222e; }
+.is-repaired > .px-tag svg { color: #2c7d48; }
+.is-open > .px-tag { background: #f2c14b; color: #20222e; box-shadow: 0 .16em 0 #20222e; }
+.is-open > .px-tag svg { color: #a22c1c; }
+.px-spot:is(:hover, :focus) > .px-tag { background: #ffffff; color: #20222e; transform: translateY(-3px) scale(1.08); }
+
+/* Flip books */
+.px-f { animation: px-flip2 .5s steps(1) infinite; }
+.px-f2of2 { animation-delay: -.25s; }
+.px-slow.px-f { animation-duration: 1.8s; }
+.px-slow.px-f2of2 { animation-delay: -.9s; }
+.px-f1of4, .px-f2of4, .px-f3of4, .px-f4of4 { animation: px-flip4 .8s steps(1) infinite; }
+.px-f2of4 { animation-delay: -.6s; }
+.px-f3of4 { animation-delay: -.4s; }
+.px-f4of4 { animation-delay: -.2s; }
+.px-chip:not(.is-repaired) :is(.px-f, .px-smoke, .px-key, .px-crane, .px-cart, .px-paper, .px-slide, .px-hammer, .px-zap, .px-zzz, .px-tv) { animation: none; }
+
+/* Buildings at work */
+.px-smoke { animation: px-smoke 3.6s steps(12) infinite; }
+.px-tv { animation: px-blinky 3.1s steps(1) infinite; }
+.px-blink { animation: px-blinky 1.4s steps(1) infinite; }
+.px-key { animation: px-key 3s steps(1) infinite; }
+.px-crane { animation: px-crane 7s steps(20) infinite alternate; }
+.px-zzz { animation: px-zzz 3s steps(6) infinite; }
+.px-cart { animation: px-cart 6s steps(32) infinite alternate; }
+.px-paper { animation: px-paper 3.2s steps(16) infinite; }
+.px-slide { animation: px-slide 4s steps(4) infinite alternate; }
+.px-hammer { animation: px-hammer 1.2s steps(1) infinite; }
+.px-zap { opacity: 0; animation: px-zap 1.2s steps(1) infinite; }
+.px-chip.is-rusty .px-lit { animation: px-rust 4.5s steps(1) infinite; }
+.px-marker { animation: px-hop .7s steps(4) infinite alternate; }
+.px-fog { opacity: .85; animation: px-fog 9s steps(18) infinite alternate; }
+.px-fog.px-late1 { animation-direction: alternate-reverse; }
+
+/* World */
+.px-wave { animation: px-wave 5s steps(6) infinite alternate; }
+.px-wave.px-late1 { animation-delay: -1.7s; }
+.px-wave.px-late2 { animation-delay: -3.3s; }
+.px-foam { animation: px-foam 2.4s steps(3) infinite alternate; }
+.px-foam.px-late1 { animation-delay: -1.2s; }
+.px-sail { animation: px-sail 46s steps(92) infinite alternate; }
+.px-sail.px-late1 { animation-direction: alternate-reverse; }
+.px-bobble { animation: px-bob 1.6s steps(2) infinite alternate; }
+.px-leap { opacity: 0; animation: px-leap 9s linear infinite; }
+.px-cloud { animation: px-cloud 80s steps(160) infinite alternate; }
+.px-cloud.px-late1 { animation-direction: alternate-reverse; animation-duration: 64s; }
+.px-cloud.px-late2 { animation-delay: -30s; }
+.px-gull { transform: translateX(-20px); animation: px-gull 26s linear infinite; }
+.px-hopper { animation: px-hopper 8s steps(1) infinite; }
+.px-packet { animation-timing-function: linear; }
+
+/* Hero */
+.px-hero { animation: px-bob 1.1s steps(2) infinite alternate; }
+.px-who[data-going] .px-hero { animation: none; }
+.px-who[data-going] .px-h0 { opacity: 0; }
+.px-who[data-going] .px-h1 { animation: px-flip2 .24s steps(1) infinite; }
+.px-who[data-going] .px-h2 { animation: px-flip2 .24s steps(1) -.12s infinite; }
+
+@keyframes px-flip2 { 0% { opacity: 1 } 50%, 100% { opacity: 0 } }
+@keyframes px-flip4 { 0% { opacity: 1 } 25%, 100% { opacity: 0 } }
+@keyframes px-hop { from { transform: translateY(0) } to { transform: translateY(-4px) } }
+@keyframes px-bob { from { transform: translateY(0) } to { transform: translateY(-1px) } }
+@keyframes px-smoke { from { transform: translate(0, 2px); opacity: 0 } 15% { opacity: .95 } to { transform: translate(8px, -20px); opacity: 0 } }
+@keyframes px-blinky { 50%, 60% { opacity: 0 } }
+@keyframes px-key { 0%, 100% { transform: translateY(0) } 4%, 10% { transform: translateY(1px) } 11% { transform: translateY(0) } }
+@keyframes px-crane { 0%, 15% { transform: translateX(0) } 85%, 100% { transform: translateX(15px) } }
+@keyframes px-zzz { from { transform: translate(0, 2px); opacity: 0 } 30% { opacity: 1 } to { transform: translate(4px, -9px); opacity: 0 } }
+@keyframes px-cart { from { transform: translateX(0) } to { transform: translateX(32px) } }
+@keyframes px-paper { to { transform: translateY(16px) } }
+@keyframes px-slide { from { transform: translateY(0) } to { transform: translateY(4px) } }
+@keyframes px-hammer { 0%, 100% { transform: translateY(-3px) } 40% { transform: translateY(4px) } 65% { transform: translateY(0) } }
+@keyframes px-zap { 0%, 39% { opacity: 0 } 40% { opacity: 1 } 62% { opacity: 0 } }
+@keyframes px-rust { 0%, 58%, 66%, 76%, 100% { opacity: 1 } 60% { opacity: .35 } 70% { opacity: .55 } }
+@keyframes px-fog { from { transform: translateX(-4px) } to { transform: translateX(5px) } }
+@keyframes px-wave { from { opacity: .25; transform: translateX(-3px) } to { opacity: 1; transform: translateX(3px) } }
+@keyframes px-foam { from { opacity: 1 } to { opacity: .35 } }
+@keyframes px-sail { from { transform: translateX(-10px) } to { transform: translateX(36px) } }
+@keyframes px-leap { 0%, 80% { opacity: 0; transform: translate(0, 8px) } 82% { opacity: 1 } 88% { transform: translate(9px, -9px) } 95% { opacity: 1 } 97%, 100% { opacity: 0; transform: translate(18px, 8px) } }
+@keyframes px-cloud { from { transform: translateX(-30px) } to { transform: translateX(80px) } }
+@keyframes px-gull { from { transform: translate(-20px, 20px) } 50% { transform: translate(calc(var(--run) * .5), -8px) } to { transform: translate(var(--run), 14px) } }
+@keyframes px-hopper { 0%, 60%, 70%, 100% { transform: translateX(0) } 62% { transform: translate(2px, -2px) } 64% { transform: translate(4px, 0) } 67% { transform: translate(2px, -2px) } }
+
+/* Surge */
+.px-surge { pointer-events: none; }
+.px-surge [class^="px-s-"] { opacity: 0; }
+.px-s-road { animation: px-s-road 1.5s steps(10) both; }
+.px-s-ring { animation: px-s-ring .34s steps(1) both; }
+.px-s-white { animation: px-s-white .3s steps(3) both; }
+.px-s-wake { animation: px-s-wake 1.5s steps(14) both; }
+.px-s-coin { animation: px-s-coin 1.4s steps(18) both; }
+.px-s-bit { animation: px-s-bit .95s steps(12) both; }
+.px-s-pop { animation: px-s-white .35s steps(3) both; }
+@keyframes px-s-road { 0%, 100% { opacity: 0 } 15%, 65% { opacity: 1 } }
+@keyframes px-s-ring { 0% { opacity: 1 } 45% { opacity: .5 } 75%, 100% { opacity: 0 } }
+@keyframes px-s-white { 0% { opacity: 0 } 10%, 50% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes px-s-wake { 0% { opacity: 0; transform: translateY(0) } 8% { opacity: 1 } 20% { transform: translateY(-7px) } 34% { transform: translateY(0) } 44% { transform: translateY(-3px) } 54% { transform: translateY(0) } 75% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes px-s-coin { 0% { opacity: 0; transform: translate(0, 0) } 10% { opacity: 1 } 55% { transform: translate(var(--x), var(--y)) } 85% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.2), calc(var(--y) + 24px)) } }
+@keyframes px-s-bit { 0% { opacity: 0; transform: translate(0, 0) } 8% { opacity: 1 } 60% { opacity: 1; transform: translate(var(--x), var(--y)) } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 9px)) } }
+
+.px-map[data-paused] *, .px-strip[data-paused] * { animation-play-state: paused !important; }
+:root[data-motion="off"] :is(.px-map, .px-strip) * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.px-map, .px-strip) * { animation: none !important; transition: none !important; } }
+
+/* Pixel strip: scaled by height and centred */
+.px-strip { position: relative; width: 100%; height: var(--strip-h, clamp(120px, 19vw, 250px)); overflow: hidden; background: #343849; }
+.px-strip > svg { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 320 / 62; translate: -50% 0; overflow: visible; display: block; }
+.px-hide, .px-strip [data-p="tap"] { opacity: 0; }
+.px-night { opacity: calc(.5 - var(--pr) * .3); transition: opacity .8s steps(6); }
+.px-pool { opacity: calc(.35 + var(--pr) * .45); transition: opacity .8s steps(6); }
+.px-strip.m-win .px-night { opacity: 0; }
+.px-strip.m-win .px-pool { opacity: 1; }
+.px-lamp-on, .px-on, .px-cheer { opacity: 0; }
+.px-lamp.on .px-lamp-on, .px-strip.m-win :is(.px-on, .px-cheer) { opacity: 1; }
+.px-strip.m-win :is(.px-off, [data-p="arm"]) { opacity: 0; }
+.px-strip .px-lamp { transform-box: fill-box; transform-origin: center; }
+.px-strip :is([data-p="device"], [data-p="hero"]) { transform-box: fill-box; transform-origin: 50% 100%; }
+.px-strip.m-win .px-key { animation: px-key 1.4s steps(1) infinite; }
+.px-strip:not(.m-win) .px-key { animation: none; }
+.px-strip.m-win .px-run-cart { animation: px-run 3s steps(18) infinite alternate; }
+.px-strip.m-win .px-run-box { animation: px-run-box 2.7s steps(20) infinite; }
+.px-strip.m-win .px-run-wheel { animation: px-flip2 .4s steps(1) infinite; }
+.px-strip.m-win .px-run-wheel.px-b { animation-delay: -.2s; }
+@keyframes px-run { from { transform: translate(0, 0) } to { transform: translate(17px, 0) } }
+@keyframes px-run-box { 0% { transform: translateX(0); opacity: 0 } 10%, 88% { opacity: 1 } 100% { transform: translateX(24px); opacity: 0 } }
