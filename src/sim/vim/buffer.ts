@@ -9,6 +9,9 @@ export const at = (p: Pos): Pos => ({ row: p.row, col: p.col })
 interface Entry { top: number; size: number; old: string[]; wasEmpty: boolean }
 export interface UndoNode { seq: number; parent: UndoNode | null; redo: UndoNode | null; entries: Entry[]; cursor: Pos; time: number }
 
+/** `changed` counts the lines that were put back. */
+interface Step { pos: Pos; delta: number; changed: number; node: UndoNode }
+
 /** A file in memory. `lines` is never changed in place, so old versions can be kept for free. */
 export class Buf {
   id: number
@@ -80,7 +83,7 @@ export class Buf {
   touch(row: number, cursor: Pos) { if (this.lines[row] !== undefined) this.splice(row, 1, [this.lines[row]], cursor) }
 
   /** Undo or redo one step. Returns where the cursor goes; follows u_undoredo(). */
-  undo(): { pos: Pos; delta: number; node: UndoNode } | null {
+  undo(): Step | null {
     this.#open = false
     const n = this.node
     if (!n.parent) return null
@@ -88,7 +91,7 @@ export class Buf {
     this.node = n.parent
     return { ...r, node: n }
   }
-  redo(): { pos: Pos; delta: number; node: UndoNode } | null {
+  redo(): Step | null {
     this.#open = false
     const n = this.node.redo
     if (!n) return null
@@ -100,6 +103,7 @@ export class Buf {
     const before = this.empty ? 0 : this.lines.length
     let newl = MAXL, pos: Pos = { row: 0, col: 0 }, changedAt = MAXL
     const back: Entry[] = []
+    const changed = n.entries.reduce((k, e) => k + e.old.length, 0)
     for (let i = n.entries.length - 1; i >= 0; i--) {
       const e = n.entries[i], { top, old } = e
       if (top < newl) {
@@ -127,7 +131,7 @@ export class Buf {
       else pos.col = firstNonBlank(this.lines[pos.row])
     } else pos = { row: count - 1, col: 0 }
     this.marks.set('[', { row: Math.min(changedAt, count - 1), col: 0 })
-    return { pos, delta: (this.empty ? 0 : count) - before }
+    return { pos, changed, delta: (this.empty ? 0 : count) - before }
   }
 }
 const MAXL = Number.MAX_SAFE_INTEGER

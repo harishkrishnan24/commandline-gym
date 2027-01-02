@@ -1,6 +1,6 @@
 /** Normal and Visual mode: reading one command and running it. */
-import { at, charAt, eq, firstNonBlank, lt, type Pos } from './buffer.ts'
-import { charLen, indentLen, vend, vlen, vstart } from './cols.ts'
+import { at, eq, firstNonBlank } from './buffer.ts'
+import { charLen, indentLen, vstart } from './cols.ts'
 import { commentBlock } from './comment.ts'
 import { insert, openLine } from './insert.ts'
 import { motions, advance, downLines } from './motions.ts'
@@ -8,7 +8,7 @@ import { addNumber, blockNumbers } from './number.ts'
 import { objects } from './objects.ts'
 import { applyOp, blockInsert, clamp, join, motionRegion, operators, regionReg, remove, reselect, swapCase, visualRegion } from './operators.ts'
 import { needReg, put } from './put.ts'
-import { canWrite, isReg, regText, type Reg } from './registers.ts'
+import { isReg, regText, type Reg } from './registers.ts'
 import { commandLine, searchLine } from './cmdline.ts'
 import { exec } from './ex.ts'
 import { gn, repeatSearch, star, starText } from './search.ts'
@@ -49,10 +49,12 @@ const isDigit = (k: string, n: number) => (n > 0 ? /^[0-9]$/ : /^[1-9]$/).test(k
 
 /** One whole command, including any text typed in Insert mode that belongs to it. */
 export function* command(v: Vim): Gen {
-  const c: Cmd = { reg: '', count: 0, n: 1, op: '', incl: false, line: false, one: false, noAdj: false, start: null, force: '', vis: v.visual?.mode ?? '', want: true, moved: '', arg: '' }
+  const c: Cmd = { reg: '', count: 0, n: 1, op: '', incl: false, line: false, one: false, noAdj: false, start: null, force: '', vis: v.visual?.mode ?? '', want: true, old: v.win.want, arg: '' }
   v.beginCommand()
   let k = yield* v.key()
   v.started()
+  c.old = v.win.want
+  c.vis = v.visual?.mode ?? ''
   try {
     for (;;) {
       if (k === '"') {
@@ -79,7 +81,8 @@ export function* command(v: Vim): Gen {
   }
   if (v.done) return
   if (!v.visual) clamp(v)
-  if (c.want) v.updateWant()
+  if (c.want && !v.keepWant) v.updateWant()
+  v.keepWant = false
   v.settle()
 }
 function* run(v: Vim, c: Cmd, k: string): Gen {
@@ -128,10 +131,10 @@ function* operator(v: Vim, c: Cmd, op: string): Gen {
     const obj = objects.get(o)
     if (!obj) throw notYet(k + o)
     v.retok(k + o, 'object')
-    try { obj(v, c, k === 'a') } catch (e) { v.cur = from; throw e }
+    obj(v, c, k === 'a')
   } else {
     const name = yield* commandName(v, k, 'motion')
-    if (name === 'gc' && op === 'gc') {
+    if (name === 'gc') {
       v.retok('gc', 'object')
       const [a, z] = commentBlock(v)
       c.start = { row: a, col: 0 }; v.cur = { row: z, col: 0 }; c.line = true
@@ -194,7 +197,7 @@ const visual = (mode: 'v' | 'V' | '^V'): Run => (v, c) => {
   if (!c.count) return
   const s = v.visSize
   if (s) {
-    const size = { mode: s.mode, lines: s.lines * c.n, cols: s.lines <= 1 || s.mode === '^V' ? s.cols * c.n : s.cols }
+    const size = { mode: s.mode, lines: s.mode !== 'v' || s.lines > 1 ? s.lines * c.n : 1, cols: s.lines <= 1 || s.mode === '^V' ? s.cols * c.n : s.cols }
     reselect(v, size)
     c.want = false
   } else if (mode === 'V') v.cur.row = Math.min(v.buf.lines.length - 1, v.cur.row + c.n - 1)
@@ -203,17 +206,21 @@ const visual = (mode: 'v' | 'V' | '^V'): Run => (v, c) => {
 const swapEnds = (v: Vim) => { const s = v.visual!.start; v.visual!.start = at(v.cur); v.cur = at(s) }
 const putCmd = (dir: 1 | -1, o: Put = {}): Run => (v, c) => { const r = needReg(v, c.reg); v.setDot(c, false); put(v, c, r, dir, o) }
 const visualPut = (keep: boolean): Run => (v, c) => {
-  const reg = needReg(v, c.reg), mode = v.visual!.mode, name = c.reg
+  const reg = v.regs.get(c.reg), mode = v.visual!.mode, name = c.reg
   c.op = 'd'
   const r = visualRegion(v, c), start = at(r.start), end = at(r.end)
   v.setDot(c, true)
   c.reg = keep ? '_' : ''
+  v.quiet++
   remove(v, c, r)
+  v.quiet--
   clamp(v)
   c.reg = name
+  // Neovim deletes the selection even when there is nothing to put
+  if (!reg) needReg(v, name === '' ? '\0' : name)
   const all = v.buf.empty
   const dir = (mode !== 'V' && v.cur.col < start.col) || (mode === 'V' && v.cur.row < start.row) ? 1 : -1
-  put(v, c, reg, dir, { line: mode === 'V', split: mode === 'v', fwd: mode === '^V' && !keep && reg.type === 'V' ? end : undefined })
+  put(v, c, reg!, dir, { rows: r.block ? r.end.row - r.start.row + 1 : undefined, line: mode === 'V', split: mode === 'v', fwd: mode === '^V' && !keep && reg!.type === 'V' ? end : undefined })
   const last = v.buf.lines.length - 1
   if (all && v.buf.lines[last] === '') { v.buf.splice(last, 1, [], v.cur); clamp(v) }
   const a = v.buf.marks.get('['), z = v.buf.marks.get(']')
@@ -226,7 +233,7 @@ const blockEdit = (append: boolean): Run => function* (v, c) {
     const r = visualRegion(v, c)
     v.setDot(c, true)
     v.cur = append ? at(r.end) : at(r.start)
-    if (append) v.cur.col = mode === 'V' ? v.line.length : Math.min(v.line.length, v.cur.col + (r.incl ? charLen(v.line, v.cur.col) : 0))
+    if (append && (mode === 'v' || r.end.col)) v.cur.col = Math.min(v.line.length, v.cur.col + (r.incl ? charLen(v.line, v.cur.col) : 0))
     yield* insert(v, { count: c.n })
     return
   }
@@ -293,7 +300,7 @@ const repeat: Run = function* (v, c) {
     yield* command(v)
   })
 }
-const undo = (dir: 'undo' | 'redo'): Run => (v, c) => { c.want = true; for (let i = 0; i < c.n; i++) v.undo(dir, i === c.n - 1) }
+const undo = (dir: 'undo' | 'redo'): Run => (v, c) => { c.want = true; v.undo(dir, c.n) }
 
 // ---- Small edits
 const replaceChar: Run = function* (v, c) {
@@ -383,7 +390,7 @@ const NORMAL = new Map<string, Def>(Object.entries({
   r: d('action', replaceChar), '~': d('action', tilde), J: d('action', joinCmd(true)), gJ: d('action', joinCmd(false)),
   p: d('action', putCmd(1)), P: d('action', putCmd(-1)), gp: d('action', putCmd(1, { end: true })), gP: d('action', putCmd(-1, { end: true })),
   u: d('action', undo('undo')), '<C-r>': d('action', undo('redo')), U: d('action', v => v.undoLine()), '.': d('action', repeat),
-  '&': d('action', function* (v) { v.setDot(newDotCmd, false); yield* exec(v, '&&') }),
+  '&': d('action', function* (v) { v.setDot(newDotCmd, false); v.msg(':&&'); yield* exec(v, '&&') }),
   'g&': d('action', function* (v) { yield* exec(v, '%s//~/&') }),
   '<C-a>': d('action', (v, c) => { addNumber(v, c.n); v.setDot(c, false) }), '<C-x>': d('action', (v, c) => { addNumber(v, -c.n); v.setDot(c, false) }),
   v: d('mode', visual('v')), V: d('mode', visual('V')), '<C-v>': d('mode', visual('^V')), gv: d('mode', gv),
@@ -429,5 +436,3 @@ const VISUAL = new Map<string, Def>(Object.entries({
     yield* exec(v, `'<,'>normal @${k}`)
   }),
 } satisfies Record<string, Def>))
-
-void charAt; void lt; void vend; void vlen; void canWrite; type _P = Pos; export type { _P }

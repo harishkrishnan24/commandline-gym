@@ -1,19 +1,30 @@
 /** p and P. Follows do_put() in Vim's source. */
-import { at, firstNonBlank } from './buffer.ts'
+import { firstNonBlank } from './buffer.ts'
 import { blockPart, clamp } from './operators.ts'
-import { vlen, vstart } from './cols.ts'
-import { advance } from './motions.ts'
+import { colAt, vlen, vstart } from './cols.ts'
 import type { Reg } from './registers.ts'
 import { Fail, type Cmd, type Put } from './types.ts'
 import type { Vim } from './vim.ts'
 
 export const needReg = (v: Vim, name: string): Reg => {
   const r = v.regs.get(name)
+  if (name === '\0') name = ''
   if (!r) throw new Fail(name ? `Register ${name} is empty` : 'There is nothing to put yet: delete or yank something first', `E353: Nothing in register ${name || '"'}`)
   return r
 }
 export function put(v: Vim, c: Cmd, r: Reg, dir: 1 | -1, o: Put = {}) {
-  const b = v.buf, n = c.n, before = b.empty ? 0 : b.lines.length
+  const b = v.buf, n = c.n, before = b.lines.length
+  if (o.rows && r.type === 'v' && r.text.length === 1) {
+    // Over a block, one piece of text goes on every line of it
+    const s = r.text[0].repeat(n), { row, col } = v.cur, vc = vstart(v.line, col, v.o.tabstop)
+    for (let i = 0; i < o.rows && row + i < b.lines.length; i++) {
+      const l = b.lines[row + i], k = i ? (vlen(l, v.o.tabstop) < vc ? -1 : colAt(l, vc, v.o.tabstop)) : col + (dir === 1 && l !== '' ? 1 : 0)
+      if (k >= 0) b.splice(row + i, 1, [l.slice(0, k) + s + l.slice(k)], v.cur)
+    }
+    v.cur = { row, col: col + (dir === 1 && v.line !== '' ? 1 : 0) + s.length - 1 }
+    clamp(v)
+    return v.emit({ t: 'put' })
+  }
   const text = r.text, type = o.line ? 'V' : r.type
   let { row, col } = v.cur
   if (type === 'V') {
@@ -57,13 +68,7 @@ export function put(v: Vim, c: Cmd, r: Reg, dir: 1 | -1, o: Put = {}) {
     if (o.end) v.cur = end
     else v.cur = all.length === 1 ? { row, col: Math.max(col, end.col - 1) } : { row, col }
   }
-  clampEnd(v, o.end)
+  clamp(v) // gp at the end of a line: Normal mode pulls the cursor back
   v.moreLines(b.lines.length - before)
   v.emit({ t: 'put' })
-}
-function clampEnd(v: Vim, end?: boolean) {
-  // gp may leave the cursor just past the text; at the line end Normal mode pulls it back
-  void end
-  clamp(v)
-  void advance; void at
 }

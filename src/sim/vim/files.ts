@@ -1,5 +1,5 @@
 /** Opening and writing files. */
-import { at, firstNonBlank, type Buf } from './buffer.ts'
+import { firstNonBlank, type Buf } from './buffer.ts'
 import { FsError } from '../fs.ts'
 import { Fail, notYet } from './types.ts'
 import type { Vim } from './vim.ts'
@@ -80,4 +80,3 @@ export function readFile(v: Vim, row: number, name: string) {
   if (lines.length) { v.buf.splice(row, 0, lines, v.cur); v.cur = { row, col: 0 }; v.cur.col = firstNonBlank(v.line) }
   v.msg(`"${short}" ${sizes(lines.length, text)}`)
 }
-void at

@@ -48,6 +48,7 @@ export function visualRegion(v: Vim, c: Cmd): Region {
   const vis = v.visual!
   v.saveVisual()
   let start = at(vis.start), end = at(v.cur)
+  if (vis.mode === 'V') start.col = 0
   if (lt(end, start)) [start, end] = [end, start]
   const eol = v.win.want === MAX
   c.vis = vis.mode
@@ -82,7 +83,7 @@ export function blockPart(l: string, L: number, R: number, ts: number) {
   let pos = 0, i = 0
   const w = (k: number) => width(l.slice(k, k + charLen(l, k)), pos, ts)
   while (i < l.length && pos + w(i) <= L) { pos += w(i); i += charLen(l, i) }
-  if (i >= l.length) return { a: l.length, b: l.length, text: '', keep: '', short: true, cols: pos }
+  if (i >= l.length) return { a: l.length, b: l.length, text: '', keep: '', short: pos < L, cols: pos }
   const a = i
   let text = '', keep = 0
   if (pos < L) { const e = pos + w(i) - 1; keep = L - pos; text = ' '.repeat(Math.min(e, R) - L + 1); if (e > R) keep += e - R; pos = e + 1; i += charLen(l, i) }
@@ -142,7 +143,9 @@ export function remove(v: Vim, c: Cmd, r: Region, change = false): boolean {
   } else if (r.line) {
     if (change) {
       const keep = v.o.autoindent ? L[s.row].slice(0, indentLen(L[s.row])) : ''
-      b.splice(s.row, n, [keep], v.cur)
+      // The other lines go first, which decides where undo puts the cursor
+      if (n > 1) b.splice(s.row + 1, n - 1, [], { row: s.row + 1, col: v.cur.col })
+      b.splice(s.row, 1, [keep], v.cur)
       v.cur = { row: s.row, col: keep.length }
     } else {
       b.splice(s.row, n, [], v.cur)
@@ -162,7 +165,7 @@ export function remove(v: Vim, c: Cmd, r: Region, change = false): boolean {
 
 // ---- Changing lines in place
 /** Apply `f` to the characters of a region. */
-function mapText(v: Vim, r: Region, f: (s: string) => string) {
+function mapText(v: Vim, r: Region, f: (s: string) => string, report = true) {
   const L = v.buf.lines, s = r.line ? { row: r.start.row, col: 0 } : r.start
   const out = L.slice(s.row, r.end.row + 1).map((l, i) => {
     if (r.block) { const p = blockPart(l, r.block.l, r.block.r, v.o.tabstop); return l.slice(0, p.a) + f(l.slice(p.a, p.b)) + l.slice(p.b) }
@@ -171,7 +174,7 @@ function mapText(v: Vim, r: Region, f: (s: string) => string) {
   })
   if (out.some((l, i) => l !== L[s.row + i])) v.buf.splice(s.row, out.length, out, v.cur)
   v.buf.marks.set('[', at(s)); v.buf.marks.set(']', at(r.end))
-  if (out.length > 2) v.msg(`${out.length} lines changed`)
+  if (report && out.length > 2) v.msg(`${out.length} lines changed`)
 }
 export const swapCase = (s: string) => [...s].map(c => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())).join('')
 const rot13 = (s: string) => s.replace(/[a-z]/gi, c => String.fromCharCode(c.charCodeAt(0) + (c.toLowerCase() < 'n' ? 13 : -13)))
@@ -193,14 +196,14 @@ function shift(v: Vim, r: Region, dir: 1 | -1, times: number) {
     if (dir === 1) return l.slice(0, p.a) + indentText(to - from + by, v.o.expandtab, ts) + l.slice(e)
     return l.slice(0, p.a) + ' '.repeat(Math.max(0, to - from - by)) + l.slice(e)
   }), v.cur)
-  v.cur = r.block ? at(r.start) : { row: s, col: firstNonBlank(v.buf.lines[s]) }
+  v.cur = r.block ? at(r.start) : { row: s, col: 0 }
   v.buf.marks.set('[', { row: s, col: 0 }); v.buf.marks.set(']', { row: r.end.row, col: Math.max(0, v.buf.lines[r.end.row].length - 1) })
   if (n > 2) v.msg(`${n} lines ${dir === 1 ? '>' : '<'}ed ${times} time${times === 1 ? '' : 's'}`)
 }
 /** J and gJ: join `n` lines starting at `row`. */
 export function join(v: Vim, row: number, n: number, space: boolean) {
   const L = v.buf.lines
-  let out = L[row], col = 0, inComment = space && v.commentStart(out, true) >= 0
+  let out = L[row], col = 0, last = out.at(-1) ?? '', inComment = space && v.commentStart(out, true) >= 0
   for (let i = 1; i < n; i++) {
     let t = L[row + i]
     if (space) {
@@ -209,20 +212,20 @@ export function join(v: Vim, row: number, n: number, space: boolean) {
       t = t.replace(/^[ \t]+/, '')
       col = out.length
       if (t !== '' && t[0] !== ')' && out !== '') {
-        if (out.endsWith(' ')) { /* already separated */ } else if (!out.endsWith('\t')) out += ' '
+        if (last !== ' ' && last !== '\t') out += ' '
       }
+      last = t.at(-1) ?? ''
     } else col = out.length
     out += t
   }
   v.buf.splice(row, n, [out], v.cur)
   v.cur = { row, col: Math.min(col, Math.max(0, out.length - 1)) }
   v.buf.marks.set('[', { row, col: 0 }); v.buf.marks.set(']', { row, col: out.length })
-  v.lessLines(n - 1)
 }
 
 // ---- Running an operator
 export function* applyOp(v: Vim, c: Cmd, r: Region): Gen {
-  const want = v.win.want, b = v.buf
+  const want = c.old, b = v.buf
   if (c.op !== 'y') v.setDot(c, r.vis)
   const keepCol = () => { if (r.line && !r.endAdj) { advance(v, want); v.win.want = want; c.want = false } }
   switch (c.op) {
@@ -247,12 +250,12 @@ export function* applyOp(v: Vim, c: Cmd, r: Region): Gen {
       }
       break
     }
-    case '>': case '<': shift(v, r, c.op === '>' ? 1 : -1, r.vis ? c.n : 1); if (!r.vis || r.line) keepCol(); break
+    case '>': case '<': shift(v, r, c.op === '>' ? 1 : -1, r.vis ? c.n : 1); if (!r.block) { advance(v, want); v.win.want = want; c.want = false } break
     case 'gu': mapText(v, r, s => s.toLowerCase()); break
     case 'gU': mapText(v, r, upper); break
     case 'g~': mapText(v, r, swapCase); break
     case 'g?': mapText(v, r, rot13); break
-    case 'r': mapText(v, r, s => [...s].map(() => c.arg).join('')); break
+    case 'r': mapText(v, r, s => [...s].map(() => c.arg).join(''), false); break
     case 'gc': toggleComment(v, r.start.row, r.end.row); break
     case 'J': case 'gJ': {
       const n = Math.max(2, r.end.row - r.start.row + 1)
@@ -283,7 +286,7 @@ export function* blockInsert(v: Vim, c: Cmd, r: Region, append: boolean): Gen {
   }
   const first = place(v.line) ?? { l: v.line, col: v.line.length }
   const orig = b.lines.slice(row, row + rows)
-  b.splice(row, 1, [first.l], v.cur)
+  if (first.l !== v.line) b.splice(row, 1, [first.l], v.cur)
   v.cur = { row, col: first.col }
   const count = b.lines.length, len = first.l.length
   const done = yield* insert(v, { count: c.n })

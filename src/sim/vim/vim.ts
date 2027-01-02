@@ -62,8 +62,11 @@ export class Vim implements VimApi {
   /** :g and :normal collect their messages instead of showing each one. */
   quiet = 0
   printed: string[] | null = null
+  globalSubs: { subs: number; rows: number } | null = null
   /** Match shown while a search or a confirmed :s is being typed. */
   shown: Match | null = null
+  /** The command moved by lines and keeps the remembered column. */
+  keepWant = false
 
   // ---- Keys
   /** Keys waiting to be read: macros, dot and counts on inserts. */
@@ -227,7 +230,9 @@ export class Vim implements VimApi {
   }
   moreLines(n: number) { this.lessLines(-n) }
   searchMsg(s: Search, dir: 1 | -1, i: number, n: number, wrapped: boolean) {
-    const c = dir === 1 ? '/' : '?', text = c + s.pat + (s.off ? c + s.off : ''), count = `${wrapped ? 'W ' : ''}[${i}/${n > 99 ? '>99' : n}]`
+    const c = dir === 1 ? '/' : '?', off = /^(?:[+-]\d*|\d+)$/.test(s.off) ? s.off.replace(/^(?=\d)/, '+').replace(/^([+-])$/, '$11') : s.off.replace(/^b/, 's'), text = c + s.pat + (off ? c + off : '')
+    if (!i) return this.msg(text)
+    const count = `${wrapped ? 'W ' : ''}[${i}/${n > 99 ? '>99' : n}]`
     this.msg(text + ' '.repeat(Math.max(1, this.win.cols - 13 - text.length - count.length)) + count)
   }
   fileInfo() {
@@ -299,17 +304,23 @@ export class Vim implements VimApi {
   }
 
   // ---- Undo
-  undo(dir: 'undo' | 'redo', show = true) {
-    const r = this.buf[dir]()
+  undo(dir: 'undo' | 'redo', times = 1) {
+    let r: ReturnType<Buf['undo']> = null, d = 0, changed = 0
+    for (let i = 0; i < times; i++) {
+      const s = this.buf[dir]()
+      if (!s) break
+      r = s; d += s.delta; changed += s.changed
+    }
     if (!r) {
       this.msg(dir === 'undo' ? 'Already at oldest change' : 'Already at newest change')
       this.emit({ t: 'fail', why: dir === 'undo' ? 'There is nothing more to undo' : 'There is nothing more to redo' })
       return
     }
     this.cur = r.pos
-    const s = Math.floor((Date.now() - r.node.time) / 1000), d = r.delta
-    const what = d === 1 ? '1 more line' : d > 1 ? `${d} more lines` : d === -1 ? '1 line less' : d < -1 ? `${-d} fewer lines` : r.node.entries.length === 1 && r.node.entries[0].size === 1 ? '1 change' : `${r.node.entries.reduce((n, e) => n + e.size, 0)} changes`
-    if (show) { this.msg(`${what}; ${dir === 'undo' ? 'before' : 'after'} #${r.node.seq}  ${s < 100 ? `${s} second${s === 1 ? '' : 's'} ago` : new Date(r.node.time).toTimeString().slice(0, 8)}`); this.emit({ t: 'undo' }) }
+    const s = Math.floor((Date.now() - r.node.time) / 1000)
+    const what = d === 1 ? '1 more line' : d > 1 ? `${d} more lines` : d === -1 ? '1 line less' : d < -1 ? `${-d} fewer lines` : `${changed} change${changed === 1 ? '' : 's'}`
+    this.msg(`${what}; ${dir === 'undo' ? 'before' : 'after'} #${r.node.seq}  ${s < 100 ? `${s} second${s === 1 ? '' : 's'} ago` : new Date(r.node.time).toTimeString().slice(0, 8)}`)
+    this.emit({ t: 'undo' })
   }
   undoLine() {
     const u = this.buf.uline

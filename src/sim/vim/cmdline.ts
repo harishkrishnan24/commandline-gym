@@ -1,8 +1,6 @@
 /** The bottom line while typing a command or a search. */
-import { at } from './buffer.ts'
-import { basename, dirname } from '../fs.ts'
+import { at, lt } from './buffer.ts'
 import { exec } from './ex.ts'
-import { advance } from './motions.ts'
 import { regText } from './registers.ts'
 import { compile, doSearch, nextMatch, splitPat, wordUnder } from './search.ts'
 import { Fail, notYet, type Cmd, type Gen } from './types.ts'
@@ -82,12 +80,13 @@ function complete(v: Vim, c: CmdLine, insert: (s: string) => void) {
 export function* commandLine(v: Vim, c: Cmd): Gen {
   const init = v.visual ? "'<,'>" : c.count ? (c.count === 1 ? '.' : `.,.+${c.count - 1}`) : ''
   const wasVisual = !!v.visual
+  if (v.visual) { const s = at(v.visual.start); if (v.visual.mode === 'V') s.col = 0; v.saveVisual(); if (lt(s, v.cur)) v.cur = s }
   const text = yield* readLine(v, ':', init)
-  if (wasVisual) v.endVisual()
+  if (wasVisual) v.visual = null
   if (text === null) { v.toks = []; v.clearMsg(); return }
   v.retok(':' + text, 'ex')
   v.msg(':' + text)
-  if (!text.trim()) { v.clearMsg(); return }
+  if (!text.trim()) return
   v.addHistory(':', text)
   c.want = true
   yield* exec(v, text)
@@ -104,7 +103,7 @@ export function* searchLine(v: Vim, c: Cmd, type: '/' | '?'): Gen {
     if (!v.o.incsearch || !pat) return
     try {
       const m = nextMatch(v, compile(v, pat), from, dir)
-      if (m) { v.shown = m.m; v.cur = { row: m.m.row, col: m.m.col }; v.hl = true }
+      if (m) { v.shown = m.m; v.cur = at(m.m.end); v.hl = true }
     } catch (e) { if (!(e instanceof Fail)) throw e }
     v.fixView()
   })
@@ -118,4 +117,3 @@ export function* searchLine(v: Vim, c: Cmd, type: '/' | '?'): Gen {
   v.search = { pat: pat || v.search!.pat, dir, off: off ?? (pat ? '' : v.search!.off), noScs: pat ? false : v.search!.noScs }
   doSearch(v, c, v.search, 1)
 }
-void advance; void basename; void dirname

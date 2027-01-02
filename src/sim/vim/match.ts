@@ -12,16 +12,17 @@ const OPEN = '([{<', CLOSE = ')]}>'
 /**
  * With `what` empty: the partner of the first bracket at or after `from` on its line (%).
  * With a bracket: the nearest one that is not closed (or opened) yet, seen from `from`.
- * `plain` ignores quotes, which is how text objects look for brackets.
+ * `plain` ignores quotes, which is how text objects and % look for brackets.
+ * `ahead` looks forward for the next `what` that is not inside another pair.
  */
-export function matchPair(b: Buf, from: Pos, what: string, plain = false): Pos | null {
+export function matchPair(b: Buf, from: Pos, what: string, plain = false, ahead = false): Pos | null {
   let line = b.lines[from.row], row = from.row, col = from.col
   let init: string, goal: string, back: boolean
   let escaped = 0
   const slashes = (l: string, c: number) => { let n = 0; while (c - n - 1 >= 0 && l[c - n - 1] === '\\') n++; return n }
   if (what) {
-    goal = what; back = OPEN.includes(what)
-    init = back ? CLOSE[OPEN.indexOf(what)] : OPEN[CLOSE.indexOf(what)]
+    goal = what; back = !ahead && OPEN.includes(what)
+    init = OPEN.includes(what) ? CLOSE[OPEN.indexOf(what)] : OPEN[CLOSE.indexOf(what)]
   } else {
     if (col >= line.length && col > 0) col--
     while (col < line.length && !'()[]{}'.includes(line[col])) col++
@@ -75,9 +76,19 @@ export function matchPair(b: Buf, from: Pos, what: string, plain = false): Pos |
         if (line[col + 2] === "'") { col += 2; continue }
       }
     }
-    if ((!inQ || startIn) && (c === init || c === goal) && (slashes(line, col) & 1) === escaped) {
+    if ((!inQ || startIn) && (c === init || c === goal) && (!what && plain || (slashes(line, col) & 1) === escaped)) {
       if (c === init) count++
       else if (count-- === 0) return { row, col }
     }
   }
+}
+/** Words that % also pairs up in some languages, through the matchit plugin. */
+const WORDS: Record<string, RegExp> = {
+  lua: /\b(?:do|function|if|return|else|elseif|end|repeat|until)\b/g, sh: /\b(?:if|then|elif|else|fi|for|while|until|do|done|case|esac)\b/g, html: /<\/?[a-zA-Z][^>]*>?/g, vim: /\b(?:if|else|endif|function|endfunction|for|endfor|while|endwhile)\b/g,
+}
+/** The word that % would jump from, when it comes before any bracket. */
+export function pairedWord(ft: string, l: string, col: number): string | null {
+  const bracket = l.slice(col).search(/[()[\]{}]/)
+  for (const m of l.matchAll(WORDS[ft] ?? /$^/g)) if (m.index + m[0].length > col) return bracket < 0 || m.index < col + bracket ? m[0] : null
+  return null
 }

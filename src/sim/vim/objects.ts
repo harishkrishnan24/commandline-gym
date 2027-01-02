@@ -59,8 +59,10 @@ const block = (open: string, close: string): Obj => (v, c, around) => {
   } else if (lt(v.visual!.start, v.cur)) { low = at(v.visual!.start); p = at(low) }
   else high = at(v.visual!.start)
   let s: Pos | null = null
+  // Without a pair around the cursor, the next pair further on is used
+  const ahead = !matchPair(b, p, open, true)
   for (let n = c.n; n > 0; n--) {
-    const m = matchPair(b, p, open, true)
+    const m = matchPair(b, p, open, true, ahead)
     if (!m) { s = null; break }
     s = p = m
   }
@@ -243,16 +245,16 @@ const tag: Obj = (v, c, around) => {
   let n = c.n
   for (const t of tagPairs(ls.join('\n'))) {
     if (t.s > a || t.e <= z) continue
-    const s = around ? t.s : t.is, e = around ? t.e : t.ie
-    if (!fresh && s >= a && e - 1 <= z) continue // already selected: take the next one out
+    let s = around ? t.s : t.is, e = around ? t.e : t.ie
+    if (v.visual && s === a && e - 1 === z && !around) { s = t.s; e = t.e } // the inside is selected already: take the tags too
+    if (!fresh && s >= a && e - 1 <= z) continue // already selected: take the next pair out
     if (--n) continue
     if (v.visual) {
       if (s === e) { v.visual.start = pos(t.s); v.cur = pos(t.e - 1) } else { v.visual.start = pos(s); v.cur = pos(e - 1) }
       charwise(v)
     } else {
-      c.start = pos(s)
-      c.incl = s !== e
-      v.cur = pos(s === e ? s : e - 1)
+      c.start = pos(s); v.cur = pos(e)
+      c.incl = false; c.noAdj = true
     }
     return
   }

@@ -1,5 +1,6 @@
 /** :s, its confirm prompt and the live preview while typing it. */
 import { at, firstNonBlank } from './buffer.ts'
+import { join } from './operators.ts'
 import { parseRange } from './range.ts'
 import { allMatches, compile, splitPat, type Match } from './search.ts'
 import { Fail, notYet, type Gen } from './types.ts'
@@ -74,9 +75,11 @@ function edits(lines: string[], from: number, to: number, re: RegExp, rep: strin
     if (m[0] || m.index !== prev) out.push({ s: m.index, e, text: expand(rep, m) })
     prev = e
     if (!m[0]) g.lastIndex++
-    if (!all) {
+    // After a match at the very end of a line there is nothing left to match on it
+    const done = !re.source.includes('\\n') && g.lastIndex >= starts[row] + lines[row].length
+    if (!all || done) {
       let r = row
-      while (r < lines.length && starts[r] < Math.max(e, m.index + 1)) r++
+      while (r < lines.length && starts[r] < (done ? starts[row] + 1 : Math.max(e, m.index + 1))) r++
       if (r >= lines.length) break
       g.lastIndex = starts[r]
     }
@@ -125,14 +128,26 @@ export function* substitute(v: Vim, from: number, to: number, arg: string, keepF
   let subs = es.length, rows: number
   if (s.flags.includes('n')) {
     rows = groups(L, es).length
+    v.cur.col = firstNonBlank(v.line)
     v.msg(`${subs} match${subs === 1 ? '' : 'es'} on ${rows} line${rows === 1 ? '' : 's'}`)
     return s.next
   }
   v.setJump()
-  const report = () => { if (subs > 2) v.msg(`${subs} substitution${subs === 1 ? '' : 's'} on ${rows} line${rows === 1 ? '' : 's'}`) }
+  const report = () => {
+    if (v.globalSubs) { v.globalSubs.subs += subs; v.globalSubs.rows += rows } else if (subs > 2) v.msg(`${subs} substitution${subs === 1 ? '' : 's'} on ${rows} line${rows === 1 ? '' : 's'}`)
+  }
   if (s.flags.includes('c')) {
     const r = yield* confirm(v, es, s.rep)
     subs = r.subs; rows = r.rows
+    report()
+    return s.next
+  }
+  if (s.pat === '\\n' && !s.rep) {
+    // Neovim turns this into a join
+    const n = Math.min(to + 2, L.length) - from
+    v.cur = { row: from, col: 0 }
+    join(v, from, n, false)
+    subs = n - 1; rows = 1
     report()
     return s.next
   }
@@ -153,13 +168,12 @@ export function* substitute(v: Vim, from: number, to: number, arg: string, keepF
 }
 /** The c flag: ask about every match. */
 function* confirm(v: Vim, es: Edit[], rep: string): Gen<{ subs: number; rows: number }> {
-  let shift = 0, subs = 0, all = false
+  let shift = 0, subs = 0, all = false, k = 'y'
   const rows = new Set<number>()
   for (const e of es) {
     const s = e.s + shift, t = e.e + shift, L = v.buf.lines
     const pos = (n: number) => { let row = 0; while (row < L.length - 1 && n > L[row].length) n -= L[row++].length + 1; return { row, col: n } }
     const a = pos(s), b = pos(t), m: Match = { ...a, end: b }
-    let k = 'y'
     if (!all) {
       v.cur = at(a); v.shown = m
       v.cmdl = { type: '', text: `replace with ${rep}? (y)es/(n)o/(a)ll/(q)uit/(l)ast/scroll up(^E)/down(^Y)`, pos: 0, prompt: true }
@@ -184,19 +198,19 @@ function* confirm(v: Vim, es: Edit[], rep: string): Gen<{ subs: number; rows: nu
     if (k === 'l') break
   }
   v.cur.row = Math.min(v.cur.row, v.buf.lines.length - 1)
-  if (subs) v.cur.col = firstNonBlank(v.line)
+  if (k === 'y' || k === 'a' || k === 'l') v.cur.col = firstNonBlank(v.line)
   v.clearMsg()
   return { subs, rows: rows.size }
 }
 
 /** What the text will look like once the command being typed is run ('inccommand'). */
-export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits: Match[] } | null {
+export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits: Match[]; changed: boolean } | null {
   try {
     const r = parseRange(v, text, v.cur.row), m = /^\s*(?:s|su|sub|subs|substitute)([^\w\s"|\\&].*)$/s.exec(r.rest)
     if (!m || m[1].length < 2) return null
     const s = parseSub(v, m[1].replace(/\|.*$/s, '')), L = v.buf.lines
     const re = compile(v, (s.flags.includes('i') ? '\\c' : s.flags.includes('I') ? '\\C' : '') + s.pat)
-    if (!s.full || s.flags.includes('n') || s.rep.startsWith('\\=')) return { lines: L, hits: allMatches(L, re).filter(h => h.row >= r.from && h.row <= r.to) }
+    if (!s.full || s.flags.includes('n') || s.rep.startsWith('\\=')) return { lines: L, hits: allMatches(L, re).filter(h => h.row >= r.from && h.row <= r.to), changed: false }
     const gs = groups(L, edits(L, r.from, r.to, re, s.rep, s.flags.includes('g'))), lines = [...L], hits: Match[] = []
     let delta = 0
     for (const g of gs) {
@@ -206,6 +220,6 @@ export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits
       for (const [a, b] of g.hits) hits.push({ ...pos(a), end: pos(b) })
       delta += g.out.length - g.rows
     }
-    return { lines, hits }
+    return { lines, hits, changed: hits.length > 0 }
   } catch { return null }
 }

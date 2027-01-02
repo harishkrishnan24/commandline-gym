@@ -19,6 +19,7 @@ import { cases, type Case } from './conformance-vim-cases.ts'
 const COLS = 80, ROWS = 24
 const LUA = `
 function _G.Reset(text, row, col, opts)
+  if vim.fn.reg_recording() ~= '' then vim.cmd('normal! q') end
   vim.cmd('silent! only | silent! enew! | silent! %bwipeout!')
   vim.cmd('set noignorecase nosmartcase hlsearch incsearch sw=2 ts=8 sts=0 et ai number norelativenumber nowrap nolist so=0 scroll=0 commentstring=')
   vim.bo.undolevels = -1
@@ -40,7 +41,7 @@ function _G.Reset(text, row, col, opts)
 end
 function _G.State()
   local mode = vim.api.nvim_get_mode().mode
-  if mode ~= 'r' and mode ~= 'c' and mode ~= 'rm' then vim.cmd('redraw') end
+  if not mode:match('^[rc]') then vim.cmd('redraw') end
   local rows = {}
   for r = 1, vim.o.lines do
     local s = {}
@@ -66,9 +67,11 @@ process.on('SIGTERM', () => process.exit(1))
 /** One running Neovim. Keys go in as typed input, so undo steps behave as they do for a person. */
 class Nvim {
   sock: string
-  constructor(i: number) { this.sock = join(dir, 's' + i) }
+  proc: ChildProcess | null = null
+  constructor(i: number | string) { this.sock = join(dir, 's' + i) }
+  stop() { this.proc?.kill('SIGKILL') }
   async start() {
-    servers.push(spawn('nvim', ['--headless', '--clean', '-n', '--listen', this.sock, '--cmd', `set lines=${ROWS} columns=${COLS}`, '-c', `luafile ${join(dir, 'h.lua')}`], { cwd: dir, stdio: 'ignore' }))
+    servers.push(this.proc = spawn('nvim', ['--headless', '--clean', '-n', '--listen', this.sock, '--cmd', `set lines=${ROWS} columns=${COLS}`, '-c', `luafile ${join(dir, 'h.lua')}`], { cwd: dir, stdio: 'ignore' }))
     for (let i = 0; i < 100 && !existsSync(this.sock); i++) await sleep(50)
   }
   remote(flag: string, arg: string): Promise<string> {
@@ -88,7 +91,8 @@ async function real(n: Nvim, c: Case): Promise<State> {
   await n.remote('--remote-send', '<C-\\><C-n><Esc>')
   const lit = '"' + s.text.replace(/[\\"]/g, '\\$&').replaceAll('\n', '\\n').replaceAll('\t', '\\t') + '"'
   await n.remote('--remote-expr', `v:lua.Reset(${lit}, ${s.row + 1}, ${s.col}, ${quote(c.set ? 'set ' + c.set : '')})`)
-  await n.remote('--remote-send', parseKeys(c.keys).map(k => (k === '<' ? '<lt>' : k)).join(''))
+  // One key at a time, as a person types: Neovim skips redraws and drops keys after Ctrl-C when it has more waiting
+  for (const k of parseKeys(c.keys)) await n.remote('--remote-send', k === '<' ? '<lt>' : k)
   return JSON.parse(await n.remote('--remote-expr', 'v:lua.State()'))
 }
 function sim(c: Case): State {
@@ -111,7 +115,7 @@ function sim(c: Case): State {
 /** Things on screen that depend on time. */
 const clean = (rows: string[]) => rows.map(r => r.replace(/\d+ seconds? ago/, 'N seconds ago').trimEnd())
 function differ(c: Case, a: State, b: State): string[] {
-  const out: string[] = [], j = JSON.stringify, mode = (m: string) => (m.startsWith('no') || m === 'r' || m === 'niI' ? 'n' : m.startsWith('c') || m === 'rm' ? 'c' : m)
+  const out: string[] = [], j = JSON.stringify, mode = (m: string) => (m.startsWith('no') || m === 'r' || m.startsWith('ni') ? 'n' : m.startsWith('c') || m === 'rm' || m === 'r?' ? 'c' : m)
   if (a.lines.join('\n') !== b.lines.join('\n')) out.push(`text   nvim ${j(a.lines)}\n       sim  ${j(b.lines)}`)
   if (a.row !== b.row || a.col !== b.col) out.push(`cursor nvim ${a.row},${a.col}  sim ${b.row},${b.col}`)
   if (mode(a.mode) !== mode(b.mode)) out.push(`mode   nvim ${j(a.mode)}  sim ${j(b.mode)}`)
@@ -129,9 +133,10 @@ const list = cases.filter(c => !only.length || only.some(o => c.keys.includes(o)
 const results: string[][] = []
 let next = 0
 await Promise.all(Array.from({ length: Math.min(list.length, Math.max(2, availableParallelism() - 2)) }, async (_, w) => {
-  const n = new Nvim(w)
+  let n = new Nvim(w)
   await n.start()
   for (let i = next++; i < list.length; i = next++) {
+    if (list[i].fresh) { n.stop(); n = new Nvim(`${w}-${i}`); await n.start() }
     try { results[i] = differ(list[i], await real(n, list[i]), sim(list[i])) } catch (e) { console.error('E', list[i].group, list[i].keys); results[i] = [`error  ${(e as Error).stack}`] }
   }
 }))

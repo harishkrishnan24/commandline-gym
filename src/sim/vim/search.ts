@@ -1,7 +1,6 @@
 /** Searching: patterns, offsets, match lists. */
-import { at, charAt, cls, decl, inc, isWhite, type Pos } from './buffer.ts'
+import { at, cls, decl, inc, isWhite, lt, type Pos } from './buffer.ts'
 import { vimRegex } from '../regex.ts'
-import { advance } from './motions.ts'
 import { Fail, type Cmd } from './types.ts'
 import type { Vim } from './vim.ts'
 
@@ -64,9 +63,7 @@ export function doSearch(v: Vim, c: Cmd, s: Search, flip: 1 | -1, from = at(v.cu
   const m = /^([esb]?)([+-]?\d*)/.exec(s.off)!, off = m[2] === '' ? 0 : m[2] === '+' ? 1 : m[2] === '-' ? -1 : Number(m[2])
   const byLine = !m[1] && m[2] !== ''
   let p = at(from), r: ReturnType<typeof nextMatch> = null, wrapped = false
-  if (byLine) p.col = dir === 1 ? Infinity : -1
-  else if (m[1] !== 'e' && off) p.col -= off
-  else if (m[1] === 'e' && off) p.col -= off
+  if (!byLine) p.col -= off
   v.hl = true
   for (let n = c.n; n > 0; n--) {
     r = nextMatch(v, re, p, dir, m[1] === 'e')
@@ -83,7 +80,8 @@ export function doSearch(v: Vim, c: Cmd, s: Search, flip: 1 | -1, from = at(v.cu
     for (let i = Math.abs(off); i > 0; i--) if ((off > 0 ? inc(v.buf, v.cur) : decl(v.buf, v.cur)) === -1) break
     if (m[1] === 'e') c.incl = true
   }
-  v.searchMsg(s, dir, r!.i + 1, r!.n, wrapped)
+  const here = allMatches(v.buf.lines, re).filter(x => !lt(v.cur, x)).length
+  v.searchMsg(s, dir, here, r!.n, wrapped)
 }
 /** n and N */
 export function repeatSearch(v: Vim, c: Cmd, flip: 1 | -1) {
@@ -127,10 +125,9 @@ export function starText(v: Vim, c: Cmd, text: string, from: Pos, dir: 1 | -1) {
 export function gn(v: Vim, c: Cmd, dir: 1 | -1) {
   if (!v.search) throw new Fail('Search for something first', 'E35: No previous regular expression')
   const re = compile(v, v.search.pat, v.search.noScs), ms = allMatches(v.buf.lines, re), p = v.cur
-  const before = (a: Pos, b: Pos) => a.row < b.row || (a.row === b.row && a.col < b.col)
-  let m = ms.find(x => !before(p, x) && before(p, x.end))
+  let m = ms.find(x => !lt(p, x) && lt(p, x.end))
   if (!m || v.visual && !(v.visual.start.row === p.row && v.visual.start.col === p.col)) {
-    const list = dir === 1 ? ms.filter(x => before(p, x)) : ms.filter(x => !before(p, x.end))
+    const list = dir === 1 ? ms.filter(x => lt(p, x)) : ms.filter(x => !lt(p, x.end))
     m = (dir === 1 ? list[0] : list.at(-1)) ?? (dir === 1 ? ms[0] : ms.at(-1))
   }
   if (!m) throw notFound(v.search.pat)
@@ -143,5 +140,5 @@ export function gn(v: Vim, c: Cmd, dir: 1 | -1) {
   else c.start = { row: m.row, col: m.col }
   v.cur = dir === 1 || c.op ? end : { row: m.row, col: m.col }
   c.incl = true
-  void advance; void charAt
+  v.clearMsg()
 }

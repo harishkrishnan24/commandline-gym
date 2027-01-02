@@ -1,5 +1,4 @@
 import type { Pos } from './buffer.ts'
-import type { Reg } from './registers.ts'
 
 /** Commands are generators: every `yield` asks the caller for the next key. */
 export type Gen<T = void> = Generator<undefined, T, string>
@@ -34,8 +33,8 @@ export interface Cmd {
   vis: VisMode | ''
   /** False when the command has looked after the remembered column itself. */
   want: boolean
-  /** Name of the motion that ran, for the 'move' event. */
-  moved: string
+  /** Remembered column before the command. */
+  old: number
   /** Character for r on a selection. */
   arg: string
 }
@@ -56,5 +55,5 @@ export interface Region {
   endAdj: boolean
   one: boolean
 }
-export interface Put { end?: boolean; line?: boolean; split?: boolean; fwd?: Pos; saved?: Reg }
+export interface Put { end?: boolean; line?: boolean; split?: boolean; fwd?: Pos; /** Height of the block that is being replaced. */ rows?: number }
 export const MAX = Infinity

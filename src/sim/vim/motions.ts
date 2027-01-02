@@ -1,8 +1,9 @@
 /** Cursor motions. Each moves `v.cur` and tells the command whether it was inclusive or linewise. */
 import { at, charAt, cls, dec, decl, eq, firstNonBlank, inc, incl, isWhite, lt, type Buf, type Pos } from './buffer.ts'
 import { charLen, colAt, prevLen, vstart } from './cols.ts'
-import { matchPair, startsPara } from './match.ts'
-import { Fail, MAX, type Cmd, type Gen } from './types.ts'
+import { matchPair, pairedWord, startsPara } from './match.ts'
+import { filetype } from './syntax.ts'
+import { Fail, MAX, notYet, type Cmd, type Gen } from './types.ts'
 import type { Vim } from './vim.ts'
 
 type Run = (v: Vim, c: Cmd) => void | Gen
@@ -319,12 +320,14 @@ const M: Record<string, Run> = {
   '%': (v, c) => {
     if (c.count) {
       if (c.count > 100) throw new Fail('A percentage can be at most 100')
-      lineTo(v, c, Math.floor((c.count * v.buf.lines.length + 99) / 100) - 1)
-      v.cur.col = firstNonBlank(v.line); c.want = true
-      return
+      return lineTo(v, c, Math.floor((c.count * v.buf.lines.length + 99) / 100) - 1)
     }
     c.incl = true; c.one = true
-    const p = matchPair(v.buf, v.cur, '')
+    const words = pairedWord(filetype(v.buf.path, v.buf.lines[0]), v.line, v.cur.col)
+    if (words) throw notYet(`% on ${words}`)
+    const p = matchPair(v.buf, v.cur, '', true)
+    // The matchit plugin, which Neovim loads, makes a failing d% take one character
+    if (!p && c.op) return
     if (!p) throw new Fail(/[()[\]{}]/.test(v.line.slice(v.cur.col)) ? 'This bracket has no partner' : 'There is no bracket here or further right on this line')
     v.setJump(); v.cur = p
   },

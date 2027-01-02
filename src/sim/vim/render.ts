@@ -1,7 +1,7 @@
 /** Drawing: line numbers, text, status line and the bottom line. */
 import { Screen } from '../screen.ts'
 import { showCtl } from '../keys.ts'
-import { charAt, eq, lt, type Pos } from './buffer.ts'
+import { lt, type Pos } from './buffer.ts'
 import { charLen, vend, vlen, vstart, width } from './cols.ts'
 import { previewSubstitute } from './substitute.ts'
 import { shortName } from './files.ts'
@@ -61,16 +61,21 @@ export function draw(v: Vim, cols: number, rows: number): Screen {
   }
   for (; y < h; y++) s.put(0, y, '~', 'tilde')
 
-  status(v, s, rows - 2)
+  status(v, s, rows - 2, sub?.changed ? sub.hits[0] : undefined, v.cmdl && !v.cmdl.prompt && v.shown ? v.shown : v.cur)
   bottom(v, s, rows - 1)
   if (v.more) return pager(v, s)
   if (!s.cursor) {
-    const l = v.line, past = v.ins !== '' || o.list, vc = past ? vstart(l, v.cur.col, ts) : vend(l, v.cur.col, ts)
+    const vc = cursorCol(v)
     let cy = v.cur.row - w.top
     if (o.wrap) { cy = Math.floor(vc / w.width); for (let r = w.top; r < v.cur.row; r++) cy += Math.max(1, Math.ceil(vlen(v.buf.lines[r], ts) / w.width)) }
     s.cursor = { x: Math.min(cols - 1, gutter + (o.wrap ? vc % w.width : vc - w.left)), y: Math.min(h - 1, cy), shape: v.cursorShape() }
   }
   return s
+}
+/** Screen column of the cursor: on the end of a tab in Normal mode, else on the first cell of a character. */
+function cursorCol(v: Vim) {
+  const l = v.line
+  return l[v.cur.col] === '\t' && !v.ins && !v.o.list ? vend(l, v.cur.col, v.o.tabstop) : vstart(l, v.cur.col, v.o.tabstop)
 }
 function matches(v: Vim, lines: string[]): Match[] {
   if (!v.o.hlsearch && !v.shown) return []
@@ -94,13 +99,14 @@ function selection(v: Vim): (row: number, col: number, vc: number) => boolean {
   const l = Math.min(vstart(L[a.row], a.col, ts), vstart(L[b.row], b.col, ts)), r1 = v.win.want === MAX ? MAX : Math.max(vend(L[a.row], a.col, ts), vend(L[b.row], b.col, ts))
   return (r, c, vc) => r >= a.row && r <= b.row && vc >= l && vc <= r1 && c < L[r].length
 }
-function status(v: Vim, s: Screen, y: number) {
-  const b = v.buf, w = v.win, l = v.line, n = b.lines.length
+/** `preview`: first change while a :s is being typed. */
+function status(v: Vim, s: Screen, y: number, preview: Pos | undefined, here: Pos) {
+  const b = v.buf, w = v.win, cur = preview ?? here, l = b.lines[cur.row] ?? '', n = b.lines.length
   s.fill(0, y, s.cols, 1, 'status')
-  const name = (b.path ? shortName(v, b.path) : '[No Name]') + (b.modified || b.readonly ? ' ' : '') + (b.modified ? '[+]' : '') + (b.readonly ? '[RO]' : '')
+  const name = (b.path ? shortName(v, b.path) : '[No Name]') + (b.modified || preview || b.readonly ? ' ' : '') + (b.modified || preview ? '[+]' : '') + (b.readonly ? '[RO]' : '')
   s.put(0, y, name, 'status')
-  const byte = l === '' ? 0 : new TextEncoder().encode(l.slice(0, v.cur.col)).length + 1, vc = (v.ins ? vstart(l, v.cur.col, v.o.tabstop) : vend(l, v.cur.col, v.o.tabstop)) + 1
-  const pos = `${b.empty ? 0 : v.cur.row + 1},${byte}${byte === vc ? '' : '-' + vc}`
+  const byte = l === '' && !v.ins ? 0 : new TextEncoder().encode(l.slice(0, cur.col)).length + 1, vc = (cur === v.cur ? cursorCol(v) : vstart(l, cur.col, v.o.tabstop)) + 1
+  const pos = `${b.empty ? 0 : cur.row + 1},${byte}${byte === vc ? '' : '-' + vc}`
   const all = w.top === 0 && w.bot >= n - 1
   const where = all ? 'All' : w.top === 0 ? 'Top' : w.bot >= n - 1 ? 'Bot' : `${Math.floor((w.top * 100) / (w.top + n - 1 - w.bot))}%`.padStart(3)
   const ruler = `${pos.padEnd(14)} ${where}`
@@ -133,7 +139,7 @@ function visualSize(v: Vim): string {
     return `${n}x${v.win.want === MAX ? vlen(v.line, ts) - l : r - l + 1}`
   }
   if (s.mode === 'V' || n > 1) return String(n)
-  return String(Math.abs(s.start.col - v.cur.col) + (charAt(v.buf, eq(s.start, v.cur) || lt(s.start, v.cur) ? v.cur : s.start) === '' && !eq(s.start, v.cur) ? 0 : 1))
+  return String(Math.abs(s.start.col - v.cur.col) + 1)
 }
 /** Messages that do not fit on one line push the text up, as in Neovim. */
 function pager(v: Vim, s: Screen): Screen {

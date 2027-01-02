@@ -47,6 +47,7 @@ export function blockNumbers(v: Vim, c: Cmd, r: Region, by: number, steps: boole
     return b.l
   })
   v.setDot(c, true)
+  if (k > 3) v.msg(`${k - 1} lines changed`)
   if (hit) v.buf.splice(r.start.row, out.length, out, v.cur)
   v.cur = at(r.start)
 }

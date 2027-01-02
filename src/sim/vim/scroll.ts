@@ -20,13 +20,13 @@ function topFor(v: Vim, row: number, height = v.win.height): number {
   while (r > 0 && used + tall(v, r - 1) <= height) used += tall(v, --r)
   return r
 }
-/** Put `row` in the middle. */
-function middle(v: Vim, row: number): number {
+/** Put `row` in the middle. With an even height there is a choice, and Neovim does not always make the same one. */
+function middle(v: Vim, row: number, lower = false): number {
   let top = row, above = 0, below = 0, r = row
   const h = v.win.height, n = v.buf.lines.length
   let used = tall(v, row)
   while (top > 0) {
-    if (above > below) {
+    if (lower ? above > below : above >= below) {
       const t = r + 1 < n ? tall(v, r + 1) : 1
       if (used + t > h) break
       used += t; below += t; r++
@@ -45,9 +45,10 @@ export function fixView(v: Vim) {
   if (low < w.top) {
     w.top = w.top - low >= Math.max(Math.floor(h / 2) - 1, 2) ? middle(v, row) : low
   } else if (high > bottom(v, w.top)) {
+    const near = Math.floor((h + 1) / 2)
     let n = 0
-    for (let r = bottom(v, w.top) + 1; r <= high && n <= h + 1; r++) n += tall(v, r)
-    w.top = n <= h + 1 ? Math.max(w.top, topFor(v, high)) : middle(v, row)
+    for (let r = bottom(v, w.top) + 1; r <= high && n <= near; r++) n += tall(v, r)
+    w.top = n <= near ? Math.max(w.top, topFor(v, high)) : Math.min(middle(v, row, high - bottom(v, w.top) <= h + 1), topFor(v, last))
   }
   w.bot = bottom(v, w.top)
   if (v.o.wrap) { w.left = 0; return }
@@ -72,14 +73,15 @@ export function halfPage(v: Vim, dir: 1 | -1, c: Cmd) {
   advance(v, w.want)
   fixView(v)
 }
-/** Ctrl-F and Ctrl-B keep two lines of the old page. */
+/** Ctrl-F and Ctrl-B keep two lines of the old page; the cursor goes to the edge it came from. */
 export function page(v: Vim, dir: 1 | -1, n: number) {
   const w = v.win, last = v.buf.lines.length - 1
-  if (dir === 1 ? w.top >= last : w.top === 0 && w.cur.row === 0) throw edge(dir)
+  if (dir === 1 ? w.top >= last : w.top === 0) throw edge(dir)
   for (let i = 0; i < n; i++) w.top = Math.max(0, Math.min(last, w.top + dir * Math.max(1, w.height - 2)))
   w.bot = bottom(v, w.top)
-  w.cur.row = Math.max(w.top, Math.min(w.bot, w.cur.row))
+  w.cur.row = dir === 1 ? w.top : w.bot
   advance(v, w.want)
+  v.keepWant = true
   fixView(v)
 }
 /** Ctrl-E and Ctrl-Y: the cursor stays on its line while it can. */

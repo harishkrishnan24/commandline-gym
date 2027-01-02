@@ -1,5 +1,4 @@
 /** Line ranges in front of Ex commands: 3 . $ % 'a /pat/ ?pat? +2 -1 and , or ; between them. */
-import { at } from './buffer.ts'
 import { compile, nextMatch, splitPat } from './search.ts'
 import { Fail } from './types.ts'
 import type { Vim } from './vim.ts'
@@ -55,4 +54,3 @@ export function checkRange(v: Vim, r: Range, zero = false) {
   if (r.from < (zero ? -1 : 0) && r.given) { if (r.from < -1) throw new Fail('That range is outside the file', 'E16: Invalid range'); r.from = 0; if (r.to < 0) r.to = 0 }
   if (r.to > last || r.from > last) throw new Fail(`The file has only ${last + 1} line${last ? 's' : ''}`, 'E16: Invalid range')
 }
-void at

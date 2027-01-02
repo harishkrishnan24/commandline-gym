@@ -22,7 +22,7 @@ export function leaderEnd(v: Vim, l: string, anywhere: boolean): number {
 }
 export function toggleComment(v: Vim, from: number, to: number) {
   const cs = commentString(v)
-  if (!cs) throw new Fail('This kind of file has no comment style', "Option 'commentstring' is empty.")
+  if (!cs) { v.buf.touch(from, v.cur); throw new Fail('This kind of file has no comment style', "Option 'commentstring' is empty.") }
   const [left, right] = cs.split('%s'), L = v.buf.lines.slice(from, to + 1)
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const check = new RegExp(`^\\s*${esc(left.trim())}.*${esc(right.trim())}\\s*$`)

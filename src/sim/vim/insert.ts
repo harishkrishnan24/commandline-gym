@@ -1,5 +1,5 @@
 /** Insert and Replace mode. */
-import { at, charAt, cls, inIndent, isWhite, type Pos } from './buffer.ts'
+import { at, cls, inIndent, type Pos } from './buffer.ts'
 import { charLen, colAt, indentLen, indentText, prevLen, vlen, vstart } from './cols.ts'
 import { advance, bckWord, downLines, fwdWord } from './motions.ts'
 import { command } from './normal.ts'
@@ -45,8 +45,12 @@ function backspace(v: Vim, st: Ins, mode: 'char' | 'word' | 'line') {
     // Replace mode puts the old text back
     if (col === 0) throw new Fail('There is nothing to go back over')
     if (!st.over.length) { v.cur.col -= prevLen(l, col); return }
-    const o = st.over.pop()!
-    if (o !== '\n') edit(v, l.slice(0, col - 1) + o + l.slice(col), col - 1)
+    for (let word = -1; st.over.length && st.over.at(-1) !== '\n' && v.cur.col > 0;) {
+      const now = v.line, c = v.cur.col, k = cls(now[c - 1])
+      if (mode === 'word') { if (word < 0) { if (k !== 0) word = k } else if (k !== word) break }
+      edit(v, now.slice(0, c - 1) + st.over.pop()! + now.slice(c), c - 1)
+      if (mode === 'char') break
+    }
     return
   }
   if (col === 0) {
@@ -168,10 +172,10 @@ const ARROWS: Record<string, (v: Vim) => void> = {
 /** Ctrl-O: one Normal command, then back to Insert mode. */
 function* oneCommand(v: Vim, st: Ins): Gen {
   const eol = v.cur.col >= v.line.length, row = v.cur.row, mode = v.ins
+  v.updateWant()
   if (eol && v.cur.col > 0) v.cur.col--
   if (!st.moved) { v.rec.pop(); v.rec.push('<Esc>') }
   v.ins = ''; v.ctrlO = mode
-  v.updateWant()
   do yield* command(v); while (v.visual && !v.done)
   v.ins = mode; v.ctrlO = ''
   const l = v.line
@@ -199,15 +203,17 @@ export function* insert(v: Vim, o: InsertOptions = {}): Gen<string> {
     v.fixView()
     end = yield* v.key()
     if (yield* guard(end)) break
+    if (!ARROWS[end] && end !== '<C-o>') v.updateWant()
   }
   const keys = v.rec.slice(st.from, -1)
   if (end === '<Esc>' && (o.count ?? 1) > 1 && !st.moved) {
     const rec = v.rec, stop = v.queue.length
+    v.rec = []
     for (let i = 1; i < o.count!; i++) v.queue.unshift(...(o.newline ? ['<CR>'] : []), ...keys)
     while (v.queue.length > stop) yield* guard(yield* v.key())
     v.rec = rec
   }
-  if (st.ai) { const l = v.line, a = l.slice(0, v.cur.col).replace(/[ \t]+$/, ''); edit(v, a + l.slice(v.cur.col).replace(/^[ \t]+/, ''), a.length) }
+  if (st.ai && v.cur.col >= v.line.length) { const l = v.line, a = l.slice(0, v.cur.col).replace(/[ \t]+$/, ''); edit(v, a + l.slice(v.cur.col).replace(/^[ \t]+/, ''), a.length) }
   v.buf.marks.set('^', at(v.cur)); v.buf.marks.set('.', { row: v.cur.row, col: Math.max(0, v.cur.col - 1) })
   v.buf.marks.set('[', first); v.buf.marks.set(']', at(v.cur))
   v.lastText = keys.filter(k => k.length === 1 || k === '<CR>' || k === '<Tab>').map(k => (k === '<CR>' ? '\n' : k === '<Tab>' ? '\t' : k)).join('')
@@ -224,4 +230,3 @@ export function* openLine(v: Vim, below: boolean, count: number): Gen {
   v.cur = { row, col: ind.length }
   yield* insert(v, { count, ai: ind !== '', newline: true })
 }
-void charAt; void isWhite
