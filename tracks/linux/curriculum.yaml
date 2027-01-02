@@ -4,7 +4,7 @@ stages:
   - id: linux/01-home
     level: zero
     title: "Finding your way"
-    quest: "The notes Wren left behind"
+    quest: "What Wren left behind"
     topics:
       - { name: "Know where you are and who you are", refs: ["lpi:103.1"], terms: ["pwd", "echo"], skills: [pwd, whoami, echo] }
       - { name: "Look around, including what is hidden", terms: ["ls"], skills: [ls, ls-a, ls-l, ls-h] }
@@ -15,7 +15,7 @@ stages:
   - id: linux/02-files
     level: zero
     title: "Working with files"
-    quest: "The workshop in /tmp"
+    quest: "The workshop"
     topics:
       - { name: "Make files and folders", refs: ["lpi:103.3"], terms: ["mkdir", "touch"], skills: [mkdir, mkdir-p, touch] }
       - { name: "Names with spaces, and what quotes do", refs: ["bash:3.1.2"], terms: ["Quoting"], skills: [quotes, backslash] }

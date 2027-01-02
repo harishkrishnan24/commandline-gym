@@ -4,7 +4,7 @@ stages:
   - id: neovim/01-modes
     level: zero
     title: "Modes"
-    quest: "The unfinished letter"
+    quest: "The half-finished config"
     topics:
       - { name: "Open a file, and get out again", refs: ["usr:02.1", "usr:02.7"], skills: [nvim, quit, quit-force] }
       - { name: "Move without arrow keys", refs: ["usr:02.3"], skills: [move-left, move-down, move-up, move-right] }
@@ -15,7 +15,7 @@ stages:
   - id: neovim/02-motions
     level: zero
     title: "Motions"
-    quest: "One line that should not be there"
+    quest: "The audit"
     topics:
       - { name: "Move by word", refs: ["usr:03.1"], skills: [word-forward, word-back, word-end, word-end-back, bigword-forward, bigword-back, bigword-end] }
       - { name: "Move within a line", refs: ["usr:03.2", "usr:03.3"], skills: [line-start, line-first-char, line-end, line-last-char, find-char, till-char, find-char-back, till-char-back, find-repeat, find-reverse] }
