@@ -12,7 +12,7 @@
   --accent: #3350a8; --on-accent: #ffffff; --hot: #c93a28; --on-hot: #ffffff; --ok: #1f6b3a; --bad: #b02a1a;
   --term-bg: #14161f; --term-ink: #e6f2df; --term-dim: #9aa1b8; --term-cursor: #f2c14b; --term-sel: #7a2a22; --term-match: #f2c14b; --term-status: #4b9ad6; --term-status-ink: #10131c;
   --syn-comment: #8fbf9a; --syn-string: #8fe0b0; --syn-kw: #ff8a78; --syn-num: #f2c14b; --syn-fn: #8cc9ee; --syn-key: #ffb36b; --syn-dir: #8cc9ee; --syn-exe: #8fe0b0; --syn-link: #e6a5ef;
-  --k-motion: #2b5fae; --k-operator: #b83222; --k-object: #855100; --k-action: #21693b; --k-mode: #7a3fa0; --k-count: #8c4a10; --k-char: #20222e; --k-ex: #4f4a9c; --k-search: #4c6410; --k-shell: #1f6468;
+  --k-motion: #2b5fae; --k-operator: #b83222; --k-object: #855100; --k-action: #21693b; --k-mode: #7a3fa0; --k-count: #8c4a10; --k-char: #20222e; --k-ex: #4f4a9c; --k-search: #4c6410; --k-shell: #1c5d60;
   --font-head: 'VT323 Tilde', VT323, 'Courier New', monospace; --font-ui: 'Figtree Variable', 'Segoe UI', sans-serif; --font-mono: 'VT323 Tilde', VT323, 'Courier New', monospace;
   --head-weight: 700; --radius: 0px; --radius-sm: 0px; --shadow: 0 9px 0 rgb(20 22 40 / .35); --border: 4px solid #20222e;
 }

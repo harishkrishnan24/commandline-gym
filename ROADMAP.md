@@ -4,13 +4,13 @@ This is the list of what is being built, what comes next, and ideas still waitin
 
 ## Now: first playable version
 
-- [ ] Simulated shell, filesystem and Neovim, tested against the real programs
-- [ ] Linux command line, stages 1 and 2: finding your way, working with files
-- [ ] Neovim, stages 1 and 2: modes, motions
-- [ ] One joint quest that needs both
-- [ ] Guided, Tips (with reveal answer) and Solo modes
-- [ ] Optional theory and history for each lesson
-- [ ] Animated world map, progress saved in the browser
+- [x] Simulated shell, filesystem and Neovim, tested against the real programs
+- [x] Linux command line, stages 1 and 2: finding your way, working with files
+- [x] Neovim, stages 1 and 2: modes, motions
+- [x] One joint quest that needs both
+- [x] Guided, Tips (with reveal answer) and Solo modes
+- [x] Optional theory and history for each lesson
+- [x] Animated world map, progress saved in the browser
 
 ## Next: both tracks, zero to hero
 
@@ -20,8 +20,8 @@ The full list of topics is in each track's `curriculum.yaml`: [Linux](tracks/lin
 
 **Zero**
 
-- [ ] Finding your way (quest: The notes Wren left behind)
-- [ ] Working with files (quest: The workshop in /tmp)
+- [x] Finding your way (quest: What Wren left behind)
+- [x] Working with files (quest: The workshop)
 
 **Confident**
 
@@ -53,8 +53,8 @@ The full list of topics is in each track's `curriculum.yaml`: [Linux](tracks/lin
 
 **Zero**
 
-- [ ] Modes (quest: The unfinished letter)
-- [ ] Motions (quest: One line that should not be there)
+- [x] Modes (quest: The half-finished config)
+- [x] Motions (quest: The audit)
 
 **Confident**
 
