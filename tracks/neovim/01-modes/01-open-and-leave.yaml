@@ -48,11 +48,17 @@ steps:
     why: >-
       You meant nothing by it, but the H is gone. In Normal mode nearly every key does something, which is why a stray key can change your text.
     goal: { open: handover.txt, buffer: '^andover$' }
-  - say: Try to leave with `:q`. Read what Neovim says. Then leave with `:q!` and lose the accident.
-    keys: ":q<CR>:q!<CR>"
-    hint: The second command is the first one with an exclamation mark at the end.
+  - say: Try to leave with `:q`, and read what Neovim says.
+    keys: ":q<CR>"
+    hint: The same command as before. This time it will not work, and that is the point.
     why: >-
-      `E37: No write since last change` is not a fault. It is Neovim protecting your work. If it also asks you to press Enter, you may, or you simply type the next command. The `!` is how you tell it that you know and want to go on.
+      `E37: No write since last change` is not a fault. It is Neovim protecting your work. If it also asks you to press Enter, you may, or you simply type the next command.
+    goal: { app: nvim, message: E37 }
+  - say: Now leave with `:q!` and lose the accident.
+    keys: ":q!<CR>"
+    hint: The command you just used, with an exclamation mark at the end.
+    why: >-
+      The `!` is how you tell Neovim that you know and want to go on.
     goal: { app: shell, files: { handover.txt: { matches: '^Handover$' } } }
   - say: Did the accident reach the disk? Open the letter once more and look at the first word.
     keys: nvim handover.txt<CR>
@@ -60,18 +66,12 @@ steps:
     why: >-
       The H is back. In truth it never left: you damaged the buffer, and `:q!` threw the buffer away. Only saving touches the file.
     goal: { open: handover.txt, buffer: '^Handover$' }
-  - say: Leave. Then open `questions.txt`, a file that does not exist.
-    keys: ":q<CR>nvim questions.txt<CR>"
-    hint: Nothing has changed, so the gentle way out is enough. Then open the new name from the shell.
+  - say: Leave. Then open `questions.txt`, a file that does not exist, look at the screen, and leave again.
+    keys: ":q<CR>nvim questions.txt<CR>:q<CR>"
+    hint: You have not changed anything, so the gentle way out is enough both times.
     why: >-
-      No error. Neovim gives you an empty buffer with that name on it. The tildes down the left side mark screen rows below the end of the text. They are not in the file.
-    goal: { app: nvim, open: questions.txt }
-  - say: Leave again without writing anything.
-    keys: ":q<CR>"
-    hint: You have not changed anything.
-    why: >-
-      There is still no `questions.txt` on the disk. Naming a file does not create it. Saving does. So you can open a mistyped name and walk away with nothing to clean up.
-    goal: { app: shell, files: { questions.txt: false } }
+      No error. Neovim gave you an empty buffer with that name on it. The tildes down the left side mark screen rows below the end of the text, and they are not in the file. There is still no `questions.txt` on the disk, because only saving creates a file. So you can open a mistyped name and walk away with nothing to clean up.
+    goal: { app: shell, ran: '^nvim\s+questions\.txt\s*$', files: { questions.txt: false } }
 more:
   - kind: theory
     title: File, buffer, window
