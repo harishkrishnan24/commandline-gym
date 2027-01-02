@@ -1,5 +1,5 @@
 /** Normal and Visual mode: reading one command and running it. */
-import { at, eq, firstNonBlank } from './buffer.ts'
+import { at, eq, firstNonBlank, lt } from './buffer.ts'
 import { charLen, indentLen, vstart } from './cols.ts'
 import { commentBlock } from './comment.ts'
 import { insert, openLine } from './insert.ts'
@@ -14,7 +14,7 @@ import { exec } from './ex.ts'
 import { gn, repeatSearch, star, starText } from './search.ts'
 import { keyLabel, keysToText, textToKeys } from '../keys.ts'
 import type { TokKind } from '../screen.ts'
-import { Fail, MAX, notYet, type Cmd, type Gen, type Put } from './types.ts'
+import { checkSize, Fail, MAX, MAXKEYS, notYet, type Cmd, type Gen, type Put, type Region } from './types.ts'
 import type { Vim } from './vim.ts'
 
 interface Def { kind: TokKind; run: (v: Vim, c: Cmd) => void | Gen }
@@ -41,28 +41,42 @@ function* commandName(v: Vim, k: string, kind: TokKind): Gen<string> {
   if (!/^[gzZ[\]]$/.test(k)) return k
   const k2 = yield* v.key()
   if (k2 === '<Esc>' || k2 === '<C-c>') throw cancel()
-  const name = k + (k2 === ' ' ? '<Space>' : k2)
+  let name = k + (k2 === ' ' ? '<Space>' : k2)
+  if (name === 'gr' || name === 'zu') name += yield* v.key() // such as grn to rename; not simulated, but all three keys belong to it
   v.retok(name, kind)
   return name
 }
 const isDigit = (k: string, n: number) => (n > 0 ? /^[0-9]$/ : /^[1-9]$/).test(k)
 
+const sameText = (a: string[], b: string[]) => a === b || (a.length === b.length && a.every((l, i) => l === b[i]))
+/** Commands that take the cursor's column as the one to remember even when they fail. */
+const RECOLUMN = /^([nN(){}'`%\/?uUJ]|gJ|<C-r>|object)$/
+/** Commands that leave it alone when they change nothing. */
+const STILL = new Set(['m', 'q', '@', '.', 'gv', 'v', 'V', '<C-v>', '<C-o>', '<Tab>', '<C-i>', '<C-g>', ':', '&', '<C-l>', '<C-e>', '<C-y>', 'p', 'P'])
 /** One whole command, including any text typed in Insert mode that belongs to it. */
 export function* command(v: Vim): Gen {
-  const c: Cmd = { reg: '', count: 0, n: 1, op: '', incl: false, line: false, one: false, noAdj: false, start: null, force: '', vis: v.visual?.mode ?? '', want: true, old: v.win.want, arg: '' }
+  const c: Cmd = { reg: '', count: 0, n: 1, op: '', incl: false, line: false, one: false, noAdj: false, start: null, force: '', vis: v.visual?.mode ?? '', want: true, old: v.win.want, arg: '', what: '' }
   v.beginCommand()
   let k = yield* v.key()
   v.started()
+  v.before = v.message
   c.old = v.win.want
   c.vis = v.visual?.mode ?? ''
+  const from = at(v.cur), { lines } = v.buf
+  let failed = false
   try {
     for (;;) {
       if (k === '"') {
         v.tok('"', 'register')
         const r = yield* v.key()
+        if (r === '=') { yield* skipLine(v); throw notYet('The expression register "=') }
         if (!isReg(r)) throw r === '<Esc>' ? cancel() : new Fail(`${keyLabel(r)} is not a register`)
         v.retok('"' + r, 'register')
         c.reg = r
+      } else if (k === '<Del>' && c.count) {
+        c.count = Math.floor(c.count / 10)
+        v.toks.pop()
+        if (c.count) v.tok(String(c.count), 'count')
       } else if (isDigit(k, c.count)) {
         c.count = Math.min(99999999, c.count * 10 + Number(k))
         v.countTok(k)
@@ -76,17 +90,20 @@ export function* command(v: Vim): Gen {
   } catch (e) {
     if (!(e instanceof Fail)) throw e
     v.queue.length = 0
+    failed = true
     if (!v.visual) clamp(v)
     v.failed(e)
   }
   if (v.done) return
   if (!v.visual) clamp(v)
-  if (c.want && !v.keepWant) v.updateWant()
+  else if (v.message === v.before) v.message = null // it was hiding "-- VISUAL --"
+  const still = eq(from, v.cur) && sameText(lines, v.buf.lines) && (failed ? !RECOLUMN.test(c.what) : STILL.has(c.what) || (c.what === '<Esc>' && !c.vis))
+  if (c.want && !v.keepWant && !still) v.updateWant()
   v.keepWant = false
   v.settle()
 }
 function* run(v: Vim, c: Cmd, k: string): Gen {
-  const name = yield* commandName(v, k, 'action')
+  const name = c.what = yield* commandName(v, k, 'action')
   const own = (v.visual ? VISUAL : NORMAL).get(name)
   if (own) { v.retok(name, own.kind); return yield* call(own.run(v, c)) }
   if (operators.has(name)) {
@@ -107,14 +124,18 @@ function* run(v: Vim, c: Cmd, k: string): Gen {
   throw notYet(name.startsWith('<') ? keyLabel(name) : name)
 }
 
+/** Read the rest of a command that is not simulated, so that its keys do not run as commands of their own. */
+export function* skipLine(v: Vim): Gen { for (let k = ''; !/^<(CR|Esc|C-c)>$/.test(k);) k = yield* v.key() }
+
 // ---- Operators in Normal mode
+const LATER = new Set(['=', '!', 'gq', 'gw', 'zf', 'g@'])
 function* operator(v: Vim, c: Cmd, op: string): Gen {
   c.op = op
-  if (op === '=' || op === '!' || op === 'gq' || op === 'gw' || op === 'zf' || op === 'g@') throw notYet(op)
   const from = at(v.cur)
   let n = 0, k = yield* v.key()
   for (;;) {
-    if (isDigit(k, n)) { n = n * 10 + Number(k); v.rec.pop(); v.countTok(k) }
+    if (k === '<Del>' && n) { n = Math.floor(n / 10); v.rec.pop(); v.toks.pop(); if (n) v.tok(String(n), 'count') }
+    else if (isDigit(k, n)) { n = n * 10 + Number(k); v.rec.pop(); v.countTok(k) }
     else if (k === 'v' || k === 'V' || k === '<C-v>') { c.force = k === '<C-v>' ? '^V' : k; v.tok(k, 'motion') }
     else break
     k = yield* v.key()
@@ -131,14 +152,15 @@ function* operator(v: Vim, c: Cmd, op: string): Gen {
     const obj = objects.get(o)
     if (!obj) throw notYet(k + o)
     v.retok(k + o, 'object')
+    c.what = 'object'
     obj(v, c, k === 'a')
   } else {
-    const name = yield* commandName(v, k, 'motion')
+    const name = c.what = yield* commandName(v, k, 'motion')
     if (name === 'gc') {
       v.retok('gc', 'object')
       const [a, z] = commentBlock(v)
       c.start = { row: a, col: 0 }; v.cur = { row: z, col: 0 }; c.line = true
-    } else if (name === op) { line = true; v.retok(name, 'operator') }
+    } else if (name === op || name === '_') { line = true; v.retok(name, name === op ? 'operator' : 'motion') }
     else if (name === 'gn' || name === 'gN') { v.retok(name, 'object'); gn(v, c, name === 'gn' ? 1 : -1) }
     else if (name === 'gv') throw notYet(op + name)
     else {
@@ -154,9 +176,14 @@ function* operator(v: Vim, c: Cmd, op: string): Gen {
     downLines(v, c.n - 1)
     if (op !== 'd' && op !== '<' && op !== '>' && op !== 'y') v.cur.col = firstNonBlank(v.line)
   }
+  // Only now: the motion belongs to the command, and must not run on its own
+  if (LATER.has(op)) { v.cur = from; throw notYet(op) }
   c.want = true
+  c.what = ''
   yield* applyOp(v, c, motionRegion(v, c, from))
 }
+/** Selected text, without the line break after it. */
+const selected = (v: Vim, r: Region) => { const t = regionReg(v, r).text; return (!r.incl && !r.block && r.end.col === 0 ? t.slice(0, -1) : t).join('\n') }
 /** An operator with a fixed motion: x is dl, D is d$. */
 const fixed = (op: string, name: string): Run => function* (v, c) {
   c.op = op
@@ -165,16 +192,17 @@ const fixed = (op: string, name: string): Run => function* (v, c) {
   c.want = true
   yield* applyOp(v, c, motionRegion(v, c, from))
 }
-function* visualOp(v: Vim, c: Cmd, op: string): Gen {
+function* visualOp(v: Vim, c: Cmd, op: string, mode = v.visual!.mode): Gen {
   c.op = op
-  if (op === '=' || op === '!' || op === 'gq' || op === 'gw' || op === 'zf' || op === 'g@') throw notYet(op)
-  yield* applyOp(v, c, visualRegion(v, c))
+  if (LATER.has(op)) throw notYet(op)
+  yield* applyOp(v, c, visualRegion(v, c, mode))
 }
 /** D, Y, C and friends work on whole lines, or to the line end in a block. */
-const upper = (op: string, toEnd = false): Run => (v, c) => {
-  if (v.visual!.mode !== '^V') v.visual!.mode = 'V'
+const upper = (op: string, toEnd = false, lines = false): Run => (v, c) => {
+  const mode = v.visual!.mode
+  if (mode !== '^V' || lines) v.visual!.mode = 'V'
   else if (toEnd) v.win.want = MAX
-  return visualOp(v, c, op)
+  return visualOp(v, c, op, mode)
 }
 
 // ---- Insert commands
@@ -200,11 +228,11 @@ const visual = (mode: 'v' | 'V' | '^V'): Run => (v, c) => {
     const size = { mode: s.mode, lines: s.mode !== 'v' || s.lines > 1 ? s.lines * c.n : 1, cols: s.lines <= 1 || s.mode === '^V' ? s.cols * c.n : s.cols }
     reselect(v, size)
     c.want = false
-  } else if (mode === 'V') v.cur.row = Math.min(v.buf.lines.length - 1, v.cur.row + c.n - 1)
+  } else if (mode === 'V') { v.cur.row = Math.min(v.buf.lines.length - 1, v.cur.row + c.n - 1); advance(v, v.win.want); c.want = false }
   else v.cur.col = Math.min(v.line.length, v.cur.col + c.n - 1)
 }
 const swapEnds = (v: Vim) => { const s = v.visual!.start; v.visual!.start = at(v.cur); v.cur = at(s) }
-const putCmd = (dir: 1 | -1, o: Put = {}): Run => (v, c) => { const r = needReg(v, c.reg); v.setDot(c, false); put(v, c, r, dir, o) }
+const putCmd = (dir: 1 | -1, o: Put = {}): Run => (v, c) => { v.buf.newStep(v.cur); v.setMark('[', v.cur); v.setMark(']', v.cur); v.setDot(c, false); const r = needReg(v, c.reg); put(v, c, r, dir, o) }
 const visualPut = (keep: boolean): Run => (v, c) => {
   const reg = v.regs.get(c.reg), mode = v.visual!.mode, name = c.reg
   c.op = 'd'
@@ -217,7 +245,8 @@ const visualPut = (keep: boolean): Run => (v, c) => {
   clamp(v)
   c.reg = name
   // Neovim deletes the selection even when there is nothing to put
-  if (!reg) needReg(v, name === '' ? '\0' : name)
+  if (!reg && v.buf.empty) { v.msg('--No lines in buffer--'); throw new Fail('There is nothing to put') }
+  if (!reg) { if (mode === 'V') v.cur.col = 0; needReg(v, name === '' ? '\0' : name) }
   const all = v.buf.empty
   const dir = (mode !== 'V' && v.cur.col < start.col) || (mode === 'V' && v.cur.row < start.row) ? 1 : -1
   put(v, c, reg!, dir, { rows: r.block ? r.end.row - r.start.row + 1 : undefined, line: mode === 'V', split: mode === 'v', fwd: mode === '^V' && !keep && reg!.type === 'V' ? end : undefined })
@@ -229,11 +258,14 @@ const visualPut = (keep: boolean): Run => (v, c) => {
 const blockEdit = (append: boolean): Run => function* (v, c) {
   const mode = v.visual!.mode
   if (mode !== '^V') {
-    // Outside a block these insert once, at the start or the end of the selection
-    const r = visualRegion(v, c)
+    // Outside a block these insert once: I in the first column, A after the end of the selection
+    const s = { row: v.visual!.start.row, col: 0 }, e = at(v.cur), end = v.win.want === MAX // v$A goes before the last character
+    v.visual!.mode = 'V'
+    visualRegion(v, c, mode)
     v.setDot(c, true)
-    v.cur = append ? at(r.end) : at(r.start)
-    if (append && (mode === 'v' || r.end.col)) v.cur.col = Math.min(v.line.length, v.cur.col + (r.incl ? charLen(v.line, v.cur.col) : 0))
+    const [first, last] = lt(e, s) ? [e, s] : [s, e]
+    v.cur = at(first)
+    if (append) { v.cur = last; if (end) clamp(v); else v.cur.col = Math.min(v.line.length, last.col && last.col + charLen(v.line, last.col)) }
     yield* insert(v, { count: c.n })
     return
   }
@@ -247,6 +279,7 @@ const object = (around: boolean): Run => function* (v, c) {
   const obj = objects.get(o)
   if (!obj) throw notYet(k + o)
   v.retok(k + o, 'object')
+  c.what = 'object'
   obj(v, c, around)
   v.modeMsg()
 }
@@ -254,7 +287,8 @@ const object = (around: boolean): Run => function* (v, c) {
 // ---- Macros, dot, undo
 export function playKeys(v: Vim, r: Reg, times: number) {
   const keys = textToKeys(regText(r))
-  if (keys.length * times > 200000) throw new Fail('That is too many keys to play')
+  if (!keys.length) return
+  times = Math.min(times, Math.ceil(MAXKEYS / keys.length) + 1) // enough for Vim.key() to stop it
   const all: string[] = []
   for (let i = 0; i < times; i++) for (const k of keys) all.push(k)
   v.queue = [...all, ...v.queue]
@@ -269,6 +303,7 @@ const record: Run = function* (v) {
     return
   }
   const k = yield* v.charArg('register')
+  if (/^[:\/?]$/.test(k)) throw notYet(`q${k} (the window with earlier commands)`)
   if (!/^[a-zA-Z0-9"]$/.test(k)) throw new Fail('Record into a register from a to z')
   v.recording = { reg: k, keys: [] }
   v.msg(`recording @${k}`)
@@ -277,12 +312,13 @@ const play: Run = function* (v, c) {
   const k = yield* v.charArg('register')
   if (k === ':') {
     if (!v.lastEx) throw new Fail('No command has been typed yet', 'E30: No previous command line')
-    for (let i = 0; i < c.n; i++) yield* exec(v, v.lastEx)
+    for (let i = 0; i < c.n; i++) { v.tick(); yield* exec(v, v.lastEx) }
     v.lastMacro = ':'
     return
   }
+  if (k === '=') { yield* skipLine(v); throw notYet('@=') }
   const name = k === '@' ? v.lastMacro : k
-  if (name === ':') { for (let i = 0; i < c.n; i++) yield* exec(v, v.lastEx); return }
+  if (name === ':') { for (let i = 0; i < c.n; i++) { v.tick(); yield* exec(v, v.lastEx) } return }
   if (!name) throw new Fail('Play a macro by name first', 'E748: No previously used register')
   const r = v.regs.get(name)
   v.lastMacro = name
@@ -317,6 +353,7 @@ const replaceChar: Run = function* (v, c) {
     const s = k.repeat(c.n)
     v.buf.splice(row, 1, [l.slice(0, col) + s + l.slice(e)], v.cur)
     v.cur.col = col + s.length - k.length
+    v.buf.marks.set('[', { row, col }); v.buf.marks.set(']', at(v.cur))
   }
 }
 const tilde: Run = (v, c) => {
@@ -324,29 +361,33 @@ const tilde: Run = (v, c) => {
   if (l === '') throw new Fail('There is no character here')
   v.setDot(c, false)
   const e = Math.min(l.length, col + c.n)
-  v.buf.splice(row, 1, [l.slice(0, col) + swapCase(l.slice(col, e)) + l.slice(e)], v.cur)
+  const now = l.slice(0, col) + swapCase(l.slice(col, e)) + l.slice(e)
+  if (now === l) v.buf.touch(row, v.cur); else v.buf.splice(row, 1, [now], v.cur)
+  v.buf.marks.set('[', { row, col }); v.buf.marks.set(']', { row, col: e - 1 })
   v.cur.col = Math.min(e, l.length - 1)
 }
 const joinCmd = (space: boolean): Run => (v, c) => {
   const n = Math.max(2, c.n), left = v.buf.lines.length - v.cur.row
-  if (left < 2 || (n > left && n === 2)) throw new Fail('There is no line below to join')
+  if (n > left && n === 2) throw new Fail('There is no line below to join')
   v.setDot(c, false)
   join(v, v.cur.row, Math.min(n, left), space)
 }
 const blankLine = (below: boolean): Run => (v, c) => {
   v.setDot(c, false)
   const row = v.cur.row
+  checkSize(c.n)
   v.buf.splice(below ? row + 1 : row, 0, Array(c.n).fill(''), v.cur)
   if (!below) v.cur.row = row + c.n
 }
 const scroll = (f: (v: Vim, c: Cmd) => void): Run => f
-const jump = (dir: 1 | -1): Run => (v, c) => v.jump(dir * c.n)
+const jump = (dir: 1 | -1): Run => (v, c) => { if (c.vis) throw new Fail('Jumping back and forth does not work while text is selected'); v.jump(dir * c.n) }
 const unsupported = (what: string): Run => () => { throw notYet(what) }
 const gv: Run = (v, c) => {
   const s = v.buf.visual
-  if (!s) throw new Fail('Nothing has been selected yet')
+  if (!s || s.start.row >= v.buf.lines.length) throw new Fail('There is no earlier selection to bring back')
   if (v.visual) v.saveVisual(true); else v.visual = { mode: s.mode, start: at(s.start) }
   v.visual = { mode: s.mode, start: at(s.start) }
+  v.cur = at(s.start); clamp(v); v.visual.start = v.cur
   v.cur = at(s.end)
   clamp(v)
   if (s.want === MAX) { v.win.want = MAX; c.want = false }
@@ -375,7 +416,11 @@ const SHARED = new Map<string, Def>(Object.entries({
   '<C-l>': d('action', v => { v.hl = false; v.clearMsg() }),
   '<C-g>': d('action', v => v.fileInfo()),
   '<Esc>': d('mode', () => {}), '<C-c>': d('mode', v => { if (!v.visual) v.msg('Type  :qa  and press <Enter> to exit Nvim') }),
-  '<C-w>': d('action', unsupported('Ctrl-W (windows)')), '<C-]>': d('action', unsupported('Jumping to tags')), K: d('action', unsupported('K')),
+  '<C-w>': d('action', function* (v) {
+    let k = yield* v.key()
+    while (/^([0-9]|g)$/.test(k)) k = yield* v.key()
+    throw /^<(Esc|C-c)>$/.test(k) ? cancel() : notYet('Ctrl-W (windows)')
+  }), '<C-]>': d('action', unsupported('Jumping to tags')), K: d('action', unsupported('K')),
   '<Nop>': d('action', () => {}),
 }))
 const NORMAL = new Map<string, Def>(Object.entries({
@@ -383,18 +428,18 @@ const NORMAL = new Map<string, Def>(Object.entries({
   a: d('mode', ins(v => { if (v.line) v.cur.col += charLen(v.line, v.cur.col) })),
   I: d('mode', ins(v => { v.cur.col = indentLen(v.line) })), gI: d('mode', ins(v => { v.cur.col = 0 })),
   A: d('mode', ins(v => { v.cur.col = v.line.length })),
-  gi: d('mode', ins(v => { const p = v.buf.marks.get('^'); if (p) { v.cur = { row: Math.min(p.row, v.buf.lines.length - 1), col: p.col }; v.cur.col = Math.min(v.cur.col, v.line.length) } })),
+  gi: d('mode', ins(v => { const p = v.buf.marks.get('^'); if (p) { v.cur = { row: Math.min(p.row, v.buf.lines.length - 1), col: p.col }; v.cur.col = Math.min(v.cur.col, v.line.length) } v.rec = ['i'] })),
   o: d('mode', open(true)), O: d('mode', open(false)), R: d('mode', ins(() => {}, true)),
   x: d('action', fixed('d', 'l')), '<Del>': d('action', fixed('d', 'l')), X: d('action', fixed('d', 'h')), D: d('action', fixed('d', '$')), C: d('action', fixed('c', '$')),
   s: d('action', fixed('c', 'l')), S: d('action', fixed('c', '_')), Y: d('action', fixed('y', '$')),
   r: d('action', replaceChar), '~': d('action', tilde), J: d('action', joinCmd(true)), gJ: d('action', joinCmd(false)),
   p: d('action', putCmd(1)), P: d('action', putCmd(-1)), gp: d('action', putCmd(1, { end: true })), gP: d('action', putCmd(-1, { end: true })),
   u: d('action', undo('undo')), '<C-r>': d('action', undo('redo')), U: d('action', v => v.undoLine()), '.': d('action', repeat),
-  '&': d('action', function* (v) { v.setDot(newDotCmd, false); v.msg(':&&'); yield* exec(v, '&&') }),
+  '&': d('action', function* (v, c) { v.msg(':&&'); yield* exec(v, (c.count > 1 ? `.,.+${c.count - 1}` : '') + '&&'); v.setDot(newDotCmd, false) }),
   'g&': d('action', function* (v) { yield* exec(v, '%s//~/&') }),
   '<C-a>': d('action', (v, c) => { addNumber(v, c.n); v.setDot(c, false) }), '<C-x>': d('action', (v, c) => { addNumber(v, -c.n); v.setDot(c, false) }),
   v: d('mode', visual('v')), V: d('mode', visual('V')), '<C-v>': d('mode', visual('^V')), gv: d('mode', gv),
-  Q: d('action', (v, c) => { const r = v.lastRecorded && v.regs.get(v.lastRecorded); if (!r) throw new Fail('No macro has been recorded yet'); playKeys(v, r, c.n) }),
+  Q: d('action', (v, c) => { const r = v.lastRecorded && v.regs.get(v.lastRecorded); if (!r) throw new Fail('No macro has been recorded yet', "E354: Invalid register name: '^@'"); playKeys(v, r, c.n) }),
   ZZ: d('ex', function* (v) { yield* exec(v, 'x') }), ZQ: d('ex', function* (v) { yield* exec(v, 'q!') }),
   '[<Space>': d('action', blankLine(false)), ']<Space>': d('action', blankLine(true)),
   '<C-^>': d('action', v => v.alternate()),
@@ -414,7 +459,7 @@ const VISUAL = new Map<string, Def>(Object.entries({
   }),
   x: d('operator', (v, c) => visualOp(v, c, 'd')), '<Del>': d('operator', (v, c) => visualOp(v, c, 'd')), '<BS>': d('motion', (v, c) => go('<BS>', v, c)),
   X: d('operator', upper('d')), D: d('operator', upper('d', true)), Y: d('operator', upper('y')),
-  s: d('operator', (v, c) => visualOp(v, c, 'c')), S: d('operator', upper('c')), R: d('operator', upper('c')), C: d('operator', upper('c', true)),
+  s: d('operator', (v, c) => visualOp(v, c, 'c')), S: d('operator', upper('c', false, true)), R: d('operator', upper('c', false, true)), C: d('operator', upper('c', true)),
   J: d('action', (v, c) => visualOp(v, c, 'J')), gJ: d('action', (v, c) => visualOp(v, c, 'gJ')),
   u: d('operator', (v, c) => visualOp(v, c, 'gu')), U: d('operator', (v, c) => visualOp(v, c, 'gU')), '~': d('operator', (v, c) => visualOp(v, c, 'g~')),
   r: d('action', function* (v, c) {
@@ -425,8 +470,8 @@ const VISUAL = new Map<string, Def>(Object.entries({
   p: d('action', visualPut(false)), P: d('action', visualPut(true)),
   I: d('mode', blockEdit(false)), A: d('mode', blockEdit(true)),
   i: d('object', object(false)), a: d('object', object(true)),
-  '*': d('search', (v, c) => { const r = visualRegion(v, c); starText(v, c, regText(regionReg(v, r)), at(r.start), 1) }),
-  '#': d('search', (v, c) => { const r = visualRegion(v, c); starText(v, c, regText(regionReg(v, r)), at(r.start), -1) }),
+  '*': d('search', (v, c) => { const r = visualRegion(v, c); starText(v, c, selected(v, r), at(r.start), 1) }),
+  '#': d('search', (v, c) => { const r = visualRegion(v, c); starText(v, c, selected(v, r), at(r.start), -1) }),
   '<C-a>': d('action', (v, c) => blockNumbers(v, c, visualRegion(v, c), c.n, false)), '<C-x>': d('action', (v, c) => blockNumbers(v, c, visualRegion(v, c), -c.n, false)),
   'g<C-a>': d('action', (v, c) => blockNumbers(v, c, visualRegion(v, c), c.n, true)), 'g<C-x>': d('action', (v, c) => blockNumbers(v, c, visualRegion(v, c), -c.n, true)),
   '@': d('action', function* (v) {

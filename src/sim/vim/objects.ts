@@ -166,9 +166,11 @@ const para: Obj = (v, c, around) => {
   if (v.visual && s !== v.visual.start.row) return extend()
   const front = white(s)
   while (s > 0 && (front ? white(s - 1) : !(white(s - 1) || startsPara(ls[s])))) s--
-  let e = s
+  let e = s, one = s
   while (e <= last && white(e)) e++
   e--
+  while (one < last && !front && !white(one + 1) && !startsPara(ls[one + 1])) one++
+  if (front) one = e
   let i = c.n
   if (!around && front) i--
   while (i-- > 0) {
@@ -180,14 +182,16 @@ const para: Obj = (v, c, around) => {
   }
   if (!front && !white(e) && around) while (s > 0 && white(s - 1)) s--
   if (v.visual) {
-    if (v.visual.mode === 'V' && s === v.visual.start.row && e === s) { s = v.cur.row; return extend() }
-    v.visual.start = { row: s, col: 0 }; v.visual.mode = 'V'
+    // V has already selected a paragraph of one line, so ip and ap take more
+    if (v.visual.mode === 'V' && s === v.visual.start.row && one === s) { s = v.cur.row; return extend() }
+    v.visual.start = { row: s, col: v.visual.start.col }; v.visual.mode = 'V'
   } else { c.start = { row: s, col: 0 }; c.line = true }
   v.cur = { row: e, col: 0 }
 }
 
 const sentence: Obj = (v, c, around) => {
-  const b = v.buf, go = (dir: 1 | -1) => { const p = findSent(b, v.cur, dir, 1); if (p) v.cur = p }
+  const many = Math.min(c.n, 10000 + (c.n % 2)) // a larger count ends in the same place
+  const b = v.buf, go = (dir: 1 | -1) => { const p = findSent(b, v.cur, dir, 1); if (p) { v.setJump(); v.cur = p } }
   const firstBlank = (p: Pos) => { while (decl(b, p) !== -1) if (!isWhite(charAt(b, p))) { incl(b, p); break } }
   const forward = (n: number, atStart: boolean) => {
     while (n--) { go(1); if (atStart) firstBlank(v.cur); if (n === 0 || atStart) decl(b, v.cur); atStart = !atStart }
@@ -204,13 +208,13 @@ const sentence: Obj = (v, c, around) => {
       while (lt(p, v.cur)) { if (!isWhite(charAt(b, p))) { s = true; break } incl(b, p) }
       if (s) go(-1); else v.cur = at(start)
     }
-    forward(around ? c.n * 2 : c.n, s)
+    forward(around ? many * 2 : many, s)
   }
   if (v.visual && !eq(start, v.visual.start)) return extend()
   while (isWhite(charAt(b, p))) incl(b, p)
   const blank = eq(p, v.cur)
   if (blank) firstBlank(start); else { go(-1); start = at(v.cur) }
-  const n = around ? c.n * 2 : c.n - (blank ? 1 : 0)
+  const n = around ? many * 2 : many - (blank ? 1 : 0)
   if (n > 0) forward(n, true); else decl(b, v.cur)
   if (around) {
     if (blank) { firstBlank(v.cur); if (isWhite(v.ch)) decl(b, v.cur) }

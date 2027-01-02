@@ -1,11 +1,22 @@
 /** Searching: patterns, offsets, match lists. */
-import { at, cls, decl, inc, isWhite, lt, type Pos } from './buffer.ts'
+import { at, cls, decl, eq, inc, isWhite, lt, type Pos } from './buffer.ts'
 import { vimRegex } from '../regex.ts'
 import { Fail, type Cmd } from './types.ts'
 import type { Vim } from './vim.ts'
 
 export interface Match { row: number; col: number; end: Pos }
 export interface Search { pat: string; dir: 1 | -1; off: string; noScs: boolean }
+
+/** Split an offset such as e+1 into its parts. `byLine` is for plain numbers. */
+export function parseOffset(off: string) {
+  const m = /^([esb]?)([+-]?\d*)/.exec(off)!
+  return { end: m[1] === 'e', n: m[2] === '' ? 0 : m[2] === '+' ? 1 : m[2] === '-' ? -1 : Number(m[2]), byLine: !m[1] && m[2] !== '' }
+}
+/** An offset the way Neovim repeats it on the bottom line. */
+export function showOffset(s: string) {
+  const { end, n, byLine } = parseOffset(s)
+  return !end && !n && !byLine ? '' : (end ? 'e' : byLine ? '' : 's') + (n > 0 || (byLine && !n) ? '+' : '') + (n || byLine ? n : '')
+}
 
 /** All matches in a list of lines, in order. Cached, because lines never change in place. */
 const cache = new WeakMap<string[], Map<string, Match[]>>()
@@ -60,17 +71,17 @@ export function nextMatch(v: Vim, re: RegExp, from: Pos, dir: 1 | -1, atEnd = fa
 /** Run the stored search. `flip` = -1 for N. */
 export function doSearch(v: Vim, c: Cmd, s: Search, flip: 1 | -1, from = at(v.cur)) {
   const re = compile(v, s.pat, s.noScs), dir = (s.dir * flip) as 1 | -1
-  const m = /^([esb]?)([+-]?\d*)/.exec(s.off)!, off = m[2] === '' ? 0 : m[2] === '+' ? 1 : m[2] === '-' ? -1 : Number(m[2])
-  const byLine = !m[1] && m[2] !== ''
+  const { end, n: off, byLine } = parseOffset(s.off), before = at(v.cur)
   let p = at(from), r: ReturnType<typeof nextMatch> = null, wrapped = false
   if (!byLine) p.col -= off
   v.hl = true
   for (let n = c.n; n > 0; n--) {
-    r = nextMatch(v, re, p, dir, m[1] === 'e')
+    v.tick()
+    r = nextMatch(v, re, p, dir, end)
     if (!r) throw notFound(s.pat)
     wrapped ||= r.wrapped
     p = { row: r.m.row, col: r.m.col }
-    if (m[1] === 'e') { p = at(r.m.end); decl(v.buf, p) }
+    if (end) { p = at(r.m.end); decl(v.buf, p) }
   }
   v.setJump()
   c.one = true
@@ -78,9 +89,12 @@ export function doSearch(v: Vim, c: Cmd, s: Search, flip: 1 | -1, from = at(v.cu
   else {
     v.cur = p
     for (let i = Math.abs(off); i > 0; i--) if ((off > 0 ? inc(v.buf, v.cur) : decl(v.buf, v.cur)) === -1) break
-    if (m[1] === 'e') c.incl = true
+    if (end) c.incl = true
   }
-  const here = allMatches(v.buf.lines, re).filter(x => !lt(v.cur, x)).length
+  // From one match to the next Neovim only adds 1 to the number it showed last
+  const k = v.counted, next = k && k.lines === v.buf.lines && k.pat === s.pat && eq(k.pos, before) && !wrapped && c.n === 1 && (dir === 1 ? k.i < r!.n : k.i > 1)
+  const here = next ? k.i + dir : allMatches(v.buf.lines, re).filter(x => !lt(v.cur, x)).length
+  v.counted = byLine || off ? null : { lines: v.buf.lines, pat: s.pat, pos: at(v.cur), i: here }
   v.searchMsg(s, dir, here, r!.n, wrapped)
 }
 /** n and N */
@@ -108,7 +122,7 @@ export function wordUnder(v: Vim): { text: string; col: number; word: boolean } 
   return { text: l.slice(i, e), col: i, word: false }
 }
 export function star(v: Vim, c: Cmd, dir: 1 | -1, whole: boolean) {
-  const w = wordUnder(v), q = w.text.replace(/[\\/.*$^~[\]]/g, '\\$&')
+  const w = wordUnder(v), q = w.text.replace(dir === 1 ? /[\\/.*$^~[]/g : /[\\?.*$^~[]/g, '\\$&')
   v.search = { pat: whole && w.word ? `\\<${q}\\>` : q, dir, off: '', noScs: true }
   v.addHistory('/', v.search.pat)
   const from = { row: v.cur.row, col: w.col }
@@ -117,7 +131,8 @@ export function star(v: Vim, c: Cmd, dir: 1 | -1, whole: boolean) {
 }
 /** Selected text with * or # in Visual mode. */
 export function starText(v: Vim, c: Cmd, text: string, from: Pos, dir: 1 | -1) {
-  v.search = { pat: '\\V' + text.replace(/\\/g, '\\\\').replace(/\//g, '\\/').replace(/\n/g, '\\n'), dir, off: '', noScs: true }
+  if (!text) throw new Fail('There is no text selected', 'E348: No string under cursor')
+  v.search = { pat: '\\V' + text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n'), dir, off: '', noScs: true }
   v.addHistory('/', v.search.pat)
   doSearch(v, c, v.search, 1, from)
 }

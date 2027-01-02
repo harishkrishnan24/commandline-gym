@@ -31,8 +31,10 @@ function bump(l: string, col: number, by: number, from = 0, end = l.length, visu
 }
 export function addNumber(v: Vim, by: number) {
   const r = bump(v.line, v.cur.col, by)
+  if (!r) v.buf.touch(v.cur.row, v.cur)
   if (!r) throw new Fail('There is no number here or further right on this line')
   v.buf.splice(v.cur.row, 1, [r.l], v.cur)
+  v.buf.marks.set('.', { row: v.cur.row, col: 0 })
   v.cur.col = r.last
 }
 /** On a selection: the first number of every line. `steps` adds one more each time (g Ctrl-A). */

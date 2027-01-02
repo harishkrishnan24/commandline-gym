@@ -35,8 +35,12 @@ export interface Cmd {
   want: boolean
   /** Remembered column before the command. */
   old: number
+  /** Treat the text as if it had been selected. */
+  sel?: boolean
   /** Character for r on a selection. */
   arg: string
+  /** The command, or the motion of an operator, for deciding whether j and k remember a new column. */
+  what: string
 }
 /** What `.` repeats: keys without count and register, plus the size of the Visual area if there was one. */
 export interface Dot { reg: string; count: number; keys: string[]; vis: { mode: VisMode; lines: number; cols: number } | null }
@@ -56,4 +60,11 @@ export interface Region {
   one: boolean
 }
 export interface Put { end?: boolean; line?: boolean; split?: boolean; fwd?: Pos; /** Height of the block that is being replaced. */ rows?: number }
+/** A command that goes on and on. Neovim would wait for Ctrl-C, which a busy browser page cannot receive. */
+export class TooLong extends Error {}
+const MAXTEXT = 1e6
+/** Refuse an edit that would add so much text that the page stops responding. */
+export const checkSize = (chars: number) => { if (chars > MAXTEXT) throw new Fail('That would add far too much text', 'gym: that is too much text for this simulated machine') }
+/** How many keys one typed key may play, through macros and counts. */
+export const MAXKEYS = 50000
 export const MAX = Infinity

@@ -1,7 +1,10 @@
 /** The bottom line while typing a command or a search. */
+import { literal } from './insert.ts'
+import { skipLine } from './normal.ts'
 import { at, lt } from './buffer.ts'
 import { exec } from './ex.ts'
 import { regText } from './registers.ts'
+import { parseRange } from './range.ts'
 import { compile, doSearch, nextMatch, splitPat, wordUnder } from './search.ts'
 import { Fail, notYet, type Cmd, type Gen } from './types.ts'
 import type { Vim } from './vim.ts'
@@ -47,16 +50,19 @@ export function* readLine(v: Vim, type: ':' | '/' | '?', init = '', changed: (te
           break
         }
         case '<C-r>': {
+          v.waiting = { mark: '"', keys: '' }
           const r = yield* v.key()
+          v.waiting = null
           try {
-            if (r === '<C-w>') insert(wordUnder(v).text)
+            if (r === '=') yield* skipLine(v) // expressions are not simulated
+            else if (r === '<C-w>') insert(wordUnder(v).text)
             else if (r === '<C-a>') insert(/\S*$/.exec(v.line.slice(0, v.cur.col))![0] + /^\S*/.exec(v.line.slice(v.cur.col))![0])
             else if (r === '<C-l>') insert(v.line)
             else { const reg = v.regs.get(r); if (reg) insert(regText(reg).replace(/\n$/, '').replace(/\n/g, '\r')) }
           } catch (e) { if (!(e instanceof Fail)) throw e }
           break
         }
-        case '<C-v>': { const n = yield* v.key(); insert(n === '<Tab>' ? '\t' : n === '<CR>' ? '\r' : n === '<Esc>' ? '\x1b' : n); break }
+        case '<C-v>': insert(yield* literal(v)); break
         case '<Tab>': if (type === ':') complete(v, c, insert); break
         default: if (!k.startsWith('<') || k.length === 1) insert(k)
       }
@@ -81,11 +87,28 @@ export function* commandLine(v: Vim, c: Cmd): Gen {
   const init = v.visual ? "'<,'>" : c.count ? (c.count === 1 ? '.' : `.,.+${c.count - 1}`) : ''
   const wasVisual = !!v.visual
   if (v.visual) { const s = at(v.visual.start); if (v.visual.mode === 'V') s.col = 0; v.saveVisual(); if (lt(s, v.cur)) v.cur = s }
-  const text = yield* readLine(v, ':', init)
+  const from = at(v.cur), { top } = v.win, hl = v.hl
+  const text = yield* readLine(v, ':', init, t => {
+    // :g and :v show their first match while the pattern is being typed
+    v.shown = null; v.hl = hl; v.cur = at(from); v.win.top = top
+    const m = /^(.*?)(?<![A-Za-z])(?:g|global|v|vglobal)!?\s*([^\w\s"|\\])(.+)$/s.exec(t)
+    if (!m || !v.o.incsearch) return
+    const { search } = v
+    try {
+      const r = parseRange(v, m[1], from.row), [pat, rest] = splitPat(m[3], m[2])
+      if (r.rest.trim() || !pat) return
+      const hit = nextMatch(v, compile(v, pat), r.given ? { row: r.from, col: -1 } : from, 1)
+      if (!hit || (r.given && hit.m.row > r.to)) return
+      v.shown = hit.m; v.hl = true
+      if (rest === null) { v.cur = at(hit.m.end); v.fixView() }
+    } catch (e) { if (!(e instanceof Fail)) throw e } finally { v.search = search }
+  })
+  v.cur = from; v.win.top = top; v.hl = hl
   if (wasVisual) v.visual = null
   if (text === null) { v.toks = []; v.clearMsg(); return }
   v.retok(':' + text, 'ex')
-  v.msg(':' + text)
+  v.typedEx = ':' + text
+  if (!v.recording) v.msg(v.typedEx)
   if (!text.trim()) return
   v.addHistory(':', text)
   c.want = true
@@ -111,7 +134,10 @@ export function* searchLine(v: Vim, c: Cmd, type: '/' | '?'): Gen {
   if (text === null) { v.clearMsg(); throw new Fail('') }
   v.retok(type + text, 'search')
   const [pat, off] = splitPat(text, type)
-  if (!pat && !v.search) throw new Fail('Search for something first', 'E35: No previous regular expression')
+  if (!pat && !v.search) {
+    v.more = [{ text: type + text, kind: '' }, { text: 'E35: No previous regular expression', kind: 'err' }]
+    throw new Fail('Search for something first', 'E35: No previous regular expression')
+  }
   v.addHistory('/', text)
   if (off?.includes(';')) throw notYet('Two searches in one line')
   v.search = { pat: pat || v.search!.pat, dir, off: off ?? (pat ? '' : v.search!.off), noScs: pat ? false : v.search!.noScs }

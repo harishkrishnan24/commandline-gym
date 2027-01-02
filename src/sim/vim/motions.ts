@@ -20,7 +20,7 @@ export function fwdWord(b: Buf, p: Pos, count: number, big: boolean, eol: boolea
     while (k() === 0) {
       if (p.col === 0 && b.lines[p.row] === '') break
       i = inc(b, p)
-      if (i === -1 || (i >= 1 && lastLine)) return true
+      if (i === -1 || (i >= 1 && (lastLine || (eol && count === 0)))) return true
     }
   }
   return true
@@ -289,10 +289,11 @@ const mark = (line: boolean, jump = true): Run => function* (v, c) {
   const k = yield* v.charArg()
   const p = v.getMark(k)
   if (!p) throw new Fail(`Mark ${k} is not set`, 'E20: Mark not set')
+  if (p.row >= v.buf.lines.length) throw new Fail(`The line of mark ${k} is gone`, 'E19: Mark has invalid line number')
   if (jump && !/['`[\]<>]/.test(k) || k === "'" || k === '`') v.setJump()
   c.line = line; c.one = !line
   v.cur = { row: Math.min(p.row, v.buf.lines.length - 1), col: p.col }
-  v.cur.col = line ? firstNonBlank(v.line) : Math.min(v.cur.col, Math.max(0, v.line.length - (c.vis || c.op ? 0 : 1)))
+  v.cur.col = line ? firstNonBlank(v.line) : Math.min(v.cur.col, Math.max(0, v.line.length - (c.vis ? 0 : 1)))
 }
 
 const M: Record<string, Run> = {
@@ -300,7 +301,7 @@ const M: Record<string, Run> = {
   l: (v, c) => right(v, c, false), '<Right>': (v, c) => right(v, c, false), ' ': (v, c) => right(v, c, true),
   j: (v, c) => down(v, c, c.n, false), '<Down>': (v, c) => down(v, c, c.n, false), '<C-n>': (v, c) => down(v, c, c.n, false), '<C-j>': (v, c) => down(v, c, c.n, false),
   k: (v, c) => down(v, c, -c.n, false), '<Up>': (v, c) => down(v, c, -c.n, false), '<C-p>': (v, c) => down(v, c, -c.n, false),
-  gj: (v, c) => { down(v, c, c.n, false); c.line = false }, gk: (v, c) => { down(v, c, -c.n, false); c.line = false },
+  gj: (v, c) => { down(v, c, c.n, false); c.line = !v.o.wrap }, gk: (v, c) => { down(v, c, -c.n, false); c.line = !v.o.wrap },
   '+': (v, c) => down(v, c, c.n, true), '<CR>': (v, c) => down(v, c, c.n, true), '-': (v, c) => down(v, c, -c.n, true), _: (v, c) => down(v, c, c.n - 1, true),
   w: word(false), W: word(true), b: back(false), B: back(true), e: end(false), E: end(true), ge: backEnd(false), gE: backEnd(true),
   '<C-Right>': word(true), '<C-Left>': back(true),
@@ -308,8 +309,16 @@ const M: Record<string, Run> = {
   '^': v => { v.cur.col = firstNonBlank(v.line) }, 'g^': v => { v.cur.col = firstNonBlank(v.line) },
   $: (v, c) => { c.incl = true; c.want = false; v.win.want = MAX; downLines(v, c.n - 1) },
   '<End>': (v, c) => { c.incl = true; c.want = false; v.win.want = MAX; downLines(v, c.n - 1) },
-  g_: (v, c) => { c.incl = true; downLines(v, c.n - 1); v.cur.col = Math.max(0, v.line.trimEnd().length - 1) },
+  g_: (v, c) => { c.incl = true; v.win.want = MAX; downLines(v, c.n - 1); v.cur.col = Math.max(0, v.line.trimEnd().length - 1) },
   '|': (v, c) => { advance(v, c.n - 1); v.win.want = c.n - 1; c.want = false },
+  go: (v, c) => {
+    let n = c.n - 1, row = 0
+    const size = (s: string) => new TextEncoder().encode(s).length, L = v.buf.lines
+    while (row < L.length - 1 && n > size(L[row])) n -= size(L[row++]) + 1
+    let col = 0
+    while (col < L[row].length && size(L[row].slice(0, col + charLen(L[row], col))) <= n) col += charLen(L[row], col)
+    v.setJump(); v.cur = { row, col: Math.min(col, Math.max(0, L[row].length - (c.vis ? 0 : 1))) }
+  },
   gm: (v, c) => { c.want = true; advance(v, Math.floor(v.win.width / 2)) },
   gg: (v, c) => lineTo(v, c, c.n - 1), G: (v, c) => lineTo(v, c, c.count ? c.count - 1 : MAX),
   '<C-Home>': (v, c) => lineTo(v, c, c.n - 1), '<C-End>': (v, c) => { lineTo(v, c, c.count ? c.count - 1 : MAX); c.line = false; c.incl = true; c.want = true; advance(v, MAX) },
@@ -320,14 +329,20 @@ const M: Record<string, Run> = {
   '%': (v, c) => {
     if (c.count) {
       if (c.count > 100) throw new Fail('A percentage can be at most 100')
-      return lineTo(v, c, Math.floor((c.count * v.buf.lines.length + 99) / 100) - 1)
+      lineTo(v, c, Math.floor((c.count * v.buf.lines.length + 99) / 100) - 1)
+      if (c.op) c.line = false
+      return
     }
     c.incl = true; c.one = true
     const words = pairedWord(filetype(v.buf.path, v.buf.lines[0]), v.line, v.cur.col)
     if (words) throw notYet(`% on ${words}`)
     const p = matchPair(v.buf, v.cur, '', true)
     // The matchit plugin, which Neovim loads, makes a failing d% take one character
-    if (!p && c.op) return
+    if (!p && c.op) {
+      if (v.line === '' && v.cur.row < v.buf.lines.length - 1) { v.cur = { row: v.cur.row + 1, col: 0 }; c.incl = false; c.noAdj = c.sel = true }
+      return
+    }
+    if (!p && c.vis && (v.win.pc?.col ?? 0) === v.line.length && v.buf.lines[v.win.pc?.row ?? 0] !== undefined) { v.cur = at(v.win.pc ?? { row: 0, col: 0 }); return } // matchit again: back to the previous place
     if (!p) throw new Fail(/[()[\]{}]/.test(v.line.slice(v.cur.col)) ? 'This bracket has no partner' : 'There is no bracket here or further right on this line')
     v.setJump(); v.cur = p
   },
@@ -336,8 +351,10 @@ const M: Record<string, Run> = {
   "'": mark(true), '`': mark(false), "g'": mark(true, false), 'g`': mark(false, false),
 }
 export const motions = new Map(Object.entries(M))
+/** In Normal mode the cursor sits at the end of a tab, but not when a selection was extended backwards. */
+export const onTab = (v: Vim) => v.ch === '\t' && v.mode !== 'i' && v.mode !== 'R' && !(v.visual && !lt(v.visual.start, v.cur))
 /** Remembered column after a horizontal motion: tabs count with their last column, as in Neovim. */
 export const wantCol = (v: Vim) => {
   const l = v.line, s = vstart(l, v.cur.col, v.o.tabstop)
-  return l[v.cur.col] === '\t' && v.mode !== 'i' && v.mode !== 'R' ? s + v.o.tabstop - (s % v.o.tabstop) - 1 : s
+  return onTab(v) ? s + v.o.tabstop - (s % v.o.tabstop) - 1 : s
 }

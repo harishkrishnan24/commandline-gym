@@ -1,5 +1,5 @@
 /** :s, its confirm prompt and the live preview while typing it. */
-import { at, firstNonBlank } from './buffer.ts'
+import { at, firstNonBlank, type Pos } from './buffer.ts'
 import { join } from './operators.ts'
 import { parseRange } from './range.ts'
 import { allMatches, compile, splitPat, type Match } from './search.ts'
@@ -9,6 +9,12 @@ import type { Vim } from './vim.ts'
 interface Edit { s: number; e: number; text: string }
 interface Sub { pat: string; rep: string; flags: string; count: number; next: string; /** The second delimiter has been typed. */ full: boolean }
 
+/** An empty pattern stands for the last one. Without one, Neovim prints two errors. */
+export function noPattern(v: Vim) {
+  const msg = 'E476: Invalid command'
+  if (!v.cmdl) v.more = [{ text: 'E35: No previous regular expression', kind: 'err' }, { text: msg, kind: 'err' }]
+  return new Fail('There is no earlier pattern to reuse', msg)
+}
 /** Parse what follows :s. Without a pattern the last substitution is repeated. */
 export function parseSub(v: Vim, arg: string, keepFlags = false): Sub {
   const d = arg[0]
@@ -20,11 +26,11 @@ export function parseSub(v: Vim, arg: string, keepFlags = false): Sub {
     const s = r ?? ''
     while (i < s.length && s[i] !== d) i += s[i] === '\\' ? 2 : 1
     rep = s.slice(0, i); rest = s.slice(i + 1); full = r !== null
-    if (pat === '') { if (!v.search) throw new Fail('There is no earlier pattern to reuse', 'E35: No previous regular expression'); pat = v.search.pat }
+    if (pat === '') { if (!v.search) throw noPattern(v); pat = v.search.pat }
     const old = v.lastSub?.rep ?? ''
     rep = rep === '%' && false ? old : rep.replace(/\\[\s\S]|~/g, m => (m === '~' ? old : m === '\\~' ? '~' : m))
   } else {
-    if (!v.lastSub) throw new Fail('There is no earlier substitution to repeat', 'E35: No previous regular expression')
+    if (!v.lastSub) throw new Fail('There is no earlier substitution to repeat', 'E33: No previous substitute regular expression')
     pat = v.lastSub.pat; rep = v.lastSub.rep; rest = arg
     if (keepFlags) rest = '&' + rest
   }
@@ -111,6 +117,12 @@ function groups(lines: string[], es: Edit[]): { row: number; rows: number; out: 
   return res
 }
 
+/** Where the last match starts. `''` goes there when :s leaves the cursor where it was. */
+function lastPlace(L: string[], es: Edit[]): Pos {
+  let row = 0, col = es.at(-1)!.s
+  while (row < L.length - 1 && col > L[row].length) col -= L[row++].length + 1
+  return { row, col }
+}
 export function* substitute(v: Vim, from: number, to: number, arg: string, keepFlags = false): Gen<string> {
   const s = parseSub(v, arg, keepFlags), L = v.buf.lines
   if (s.rep.startsWith('\\=')) throw notYet('\\= in :s')
@@ -132,7 +144,7 @@ export function* substitute(v: Vim, from: number, to: number, arg: string, keepF
     v.msg(`${subs} match${subs === 1 ? '' : 'es'} on ${rows} line${rows === 1 ? '' : 's'}`)
     return s.next
   }
-  v.setJump()
+  if (!v.quiet) { v.setJump(); v.win.prevPc = lastPlace(L, es) }
   const report = () => {
     if (v.globalSubs) { v.globalSubs.subs += subs; v.globalSubs.rows += rows } else if (subs > 2) v.msg(`${subs} substitution${subs === 1 ? '' : 's'} on ${rows} line${rows === 1 ? '' : 's'}`)
   }
@@ -153,14 +165,17 @@ export function* substitute(v: Vim, from: number, to: number, arg: string, keepF
   }
   const gs = groups(L, es)
   rows = gs.length
-  let delta = 0
+  let delta = 0, uline: typeof v.buf.uline | undefined
   for (const g of gs) {
     const row = g.row + delta
     v.cur = { row, col: 0 }
     v.buf.splice(row, g.rows, g.out, v.cur)
+    uline === undefined ? uline = v.buf.uline : v.buf.uline = uline // U restores the first line only
     delta += g.out.length - g.rows
     v.cur.row = row + g.out.length - 1
   }
+  const b = v.buf, change = b.lines.length - L.length
+  b.marks.set('[', { row: from, col: 0 }); b.marks.set(']', { row: Math.max(from, Math.min(b.lines.length - 1, to + change)), col: 0 }); b.marks.set('.', { row: gs[0].row, col: 0 })
   v.cur.col = firstNonBlank(v.line)
   if (v.buf.lines.length !== L.length) v.moreLines(v.buf.lines.length - L.length)
   report()
@@ -169,13 +184,14 @@ export function* substitute(v: Vim, from: number, to: number, arg: string, keepF
 /** The c flag: ask about every match. */
 function* confirm(v: Vim, es: Edit[], rep: string): Gen<{ subs: number; rows: number }> {
   let shift = 0, subs = 0, all = false, k = 'y'
-  const rows = new Set<number>()
+  const rows = new Set<number>(), clean = !v.buf.modified
   for (const e of es) {
     const s = e.s + shift, t = e.e + shift, L = v.buf.lines
     const pos = (n: number) => { let row = 0; while (row < L.length - 1 && n > L[row].length) n -= L[row++].length + 1; return { row, col: n } }
     const a = pos(s), b = pos(t), m: Match = { ...a, end: b }
     if (!all) {
       v.cur = at(a); v.shown = m
+      v.showModified = !clean || [...rows].some(r => r !== a.row)
       v.cmdl = { type: '', text: `replace with ${rep}? (y)es/(n)o/(a)ll/(q)uit/(l)ast/scroll up(^E)/down(^Y)`, pos: 0, prompt: true }
       v.cmdl.pos = v.cmdl.text.length
       for (;;) {
@@ -185,7 +201,7 @@ function* confirm(v: Vim, es: Edit[], rep: string): Gen<{ subs: number; rows: nu
         if (k === '<C-y>') { v.win.top = Math.max(0, v.win.top - 1); continue }
         if (['y', 'n', 'a', 'q', 'l', '<Esc>', '<C-c>'].includes(k)) break
       }
-      v.cmdl = null; v.shown = null
+      v.cmdl = null; v.shown = null; v.showModified = true
     }
     if (k === 'q' || k === '<Esc>' || k === '<C-c>') break
     if (k === 'n') continue
@@ -204,13 +220,16 @@ function* confirm(v: Vim, es: Edit[], rep: string): Gen<{ subs: number; rows: nu
 }
 
 /** What the text will look like once the command being typed is run ('inccommand'). */
-export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits: Match[]; changed: boolean } | null {
+export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits: Match[]; changed: boolean; /** Where the status line says the cursor is. */ at?: Pos } | null {
   try {
     const r = parseRange(v, text, v.cur.row), m = /^\s*(?:s|su|sub|subs|substitute)([^\w\s"|\\&].*)$/s.exec(r.rest)
     if (!m || m[1].length < 2) return null
     const s = parseSub(v, m[1].replace(/\|.*$/s, '')), L = v.buf.lines
     const re = compile(v, (s.flags.includes('i') ? '\\c' : s.flags.includes('I') ? '\\C' : '') + s.pat)
-    if (!s.full || s.flags.includes('n') || s.rep.startsWith('\\=')) return { lines: L, hits: allMatches(L, re).filter(h => h.row >= r.from && h.row <= r.to), changed: false }
+    if (!s.full || s.flags.includes('n') || s.rep.startsWith('\\=')) {
+      const hits = allMatches(L, re).filter(h => h.row >= r.from && h.row <= r.to), row = hits.at(-1)?.row
+      return { lines: L, hits, changed: false, at: hits.find(h => h.row >= v.cur.row) ?? hits.find(h => h.row === row) }
+    }
     const gs = groups(L, edits(L, r.from, r.to, re, s.rep, s.flags.includes('g'))), lines = [...L], hits: Match[] = []
     let delta = 0
     for (const g of gs) {
@@ -220,6 +239,7 @@ export function previewSubstitute(v: Vim, text: string): { lines: string[]; hits
       for (const [a, b] of g.hits) hits.push({ ...pos(a), end: pos(b) })
       delta += g.out.length - g.rows
     }
-    return { lines, hits, changed: hits.length > 0 }
+    const last = hits.at(-1)
+    return { lines, hits, changed: hits.length > 0, at: hits.find(h => h.row >= v.cur.row) ?? (last && { row: last.end.row, col: 0 }) }
   } catch { return null }
 }

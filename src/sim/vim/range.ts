@@ -10,6 +10,15 @@ export function parseRange(v: Vim, s: string, row: number): Range {
   const last = v.buf.lines.length - 1
   let from = row, to = row, given = 0, here = row
   s = s.replace(/^[\s:]+/, '')
+  const find = (c: string, from = here): number => {
+    const [pat, rest] = splitPat(s.slice(1), c), p = pat || v.search?.pat
+    if (!p) throw new Fail('There is no earlier pattern to reuse', 'E35: No previous regular expression')
+    const m = nextMatch(v, compile(v, p), { row: from, col: c === '/' ? Infinity : -1 }, c === '/' ? 1 : -1)
+    if (!m) throw new Fail(`There is no match for ${p}`, `E486: Pattern not found: ${p}`)
+    s = rest ?? ''
+    if (pat) v.search = { pat, dir: 1, off: '', noScs: false }
+    return m.m.row
+  }
   const address = (): number | null => {
     s = s.trimStart()
     let n: number | null = null
@@ -21,14 +30,9 @@ export function parseRange(v: Vim, s: string, row: number): Range {
       const p = s[1] ? v.getMark(s[1]) : null
       if (!p) throw new Fail(`Mark ${s[1] ?? ''} is not set`, 'E20: Mark not set')
       n = p.row; s = s.slice(2)
-    } else if (c === '/' || c === '?') {
-      const [pat, rest] = splitPat(s.slice(1), c), p = pat || v.search?.pat
-      if (!p) throw new Fail('There is no earlier pattern to reuse', 'E35: No previous regular expression')
-      const m = nextMatch(v, compile(v, p), { row: here, col: c === '/' ? Infinity : -1 }, c === '/' ? 1 : -1)
-      if (!m) throw new Fail(`There is no match for ${p}`, `E486: Pattern not found: ${p}`)
-      n = m.m.row; s = rest ?? ''
-      if (pat) v.search = { pat, dir: 1, off: '', noScs: false }
-    }
+    } else if (c === '/' || c === '?') n = find(c)
+    // Another pattern after an address is looked for from there
+    while (n !== null && (s[0] === '/' || s[0] === '?')) n = find(s[0], n)
     for (let m; (m = /^\s*([+-])\s*(\d*)|^\s*(\d+)/.exec(s)) && (m[1] || n !== null);) {
       n = (n ?? here) + (m[3] ? Number(m[3]) : (m[1] === '-' ? -1 : 1) * Number(m[2] || 1))
       s = s.slice(m[0].length)

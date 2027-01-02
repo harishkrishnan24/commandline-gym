@@ -9,7 +9,7 @@ import { needReg, put } from './put.ts'
 import { checkRange, parseRange, type Range } from './range.ts'
 import { regText } from './registers.ts'
 import { compile, allMatches, splitPat } from './search.ts'
-import { substitute } from './substitute.ts'
+import { noPattern, substitute } from './substitute.ts'
 import { Fail, MAX, notYet, type Cmd, type Gen, type Region } from './types.ts'
 import type { Vim } from './vim.ts'
 
@@ -17,7 +17,7 @@ interface Ex { name: string; bang: boolean; arg: string; r: Range }
 type Run = (v: Vim, x: Ex) => void | string | Gen<string | void>
 interface Def { name: string; min: number; run: Run; /** What may come before and after the name. */ range?: boolean; zero?: boolean; /** Takes the rest of the line, bars included. */ raw?: boolean; bang?: boolean; noArg?: boolean }
 
-const bare = (over: Partial<Cmd> = {}): Cmd => ({ reg: '', count: 0, n: 1, op: '', incl: false, line: true, one: false, noAdj: false, start: null, force: '', vis: '', want: true, old: 0, arg: '', ...over })
+const bare = (over: Partial<Cmd> = {}): Cmd => ({ reg: '', count: 0, n: 1, op: '', incl: false, line: true, one: false, noAdj: false, start: null, force: '', vis: '', want: true, old: 0, arg: '', what: '', ...over })
 const region = (from: number, to: number): Region => ({ start: { row: from, col: 0 }, end: { row: to, col: 0 }, incl: true, line: true, block: null, vis: false, force: false, empty: false, endAdj: false, one: false })
 const unsaved = (b: { path: string }, v: Vim) => `E162: No write since last change for buffer "${b.path ? shortName(v, b.path) : '[No Name]'}"`
 
@@ -49,11 +49,13 @@ function regCount(v: Vim, x: Ex): string {
 }
 const show = (v: Vim, lines: string[]) => {
   if (v.quiet && v.printed) v.printed.push(...lines)
-  else if (lines.length === 1) v.msg(lines[0])
+  else if (lines.length === 1) v.info(lines[0])
   else v.more = lines.map(text => ({ text, kind: '' as const }))
 }
 const numbered = (v: Vim, from: number, to: number, force = v.o.number) => v.buf.lines.slice(from, to + 1).map((l, i) => (force ? `${String(from + i + 1).padStart(3)} ${l}` : l))
 const lineAt = (v: Vim, row: number) => { v.cur.row = Math.max(0, Math.min(row, v.buf.lines.length - 1)); advance(v, v.win.want); v.keepWant = true }
+/** Set the marks '[ and '] to whole lines. */
+const changedLines = (v: Vim, from: number, to: number) => { v.buf.marks.set('[', { row: from, col: 0 }); v.buf.marks.set(']', { row: to, col: 0 }) }
 const target = (v: Vim, x: Ex): number => {
   const t = parseRange(v, x.arg, v.cur.row)
   if (!t.given) throw new Fail(`:${x.name} needs a line to go to`, 'E16: Invalid range')
@@ -63,9 +65,9 @@ const target = (v: Vim, x: Ex): number => {
 
 function* global(v: Vim, x: Ex, invert: boolean): Gen {
   const d = x.arg[0]
-  if (!d || /[\w\s]/.test(d)) throw new Fail(':g needs a pattern, like :g/word/d', 'E148: Regular expression missing from :global')
+  if (!d || /[\w\s]/.test(d)) throw new Fail(':g needs a pattern, like :g/word/d', 'E148: Regular expression missing from global')
   const [pat0, rest] = splitPat(x.arg.slice(1), d), pat = pat0 || v.search?.pat
-  if (!pat) throw new Fail('There is no earlier pattern to reuse', 'E35: No previous regular expression')
+  if (!pat) throw noPattern(v)
   if (v.quiet) throw new Fail(':g cannot run inside another :g', 'E147: Cannot do :global recursive with a range')
   const re = compile(v, pat), hit = new Set(allMatches(v.buf.lines, re).map(m => m.row)), { from, to } = x.r.given ? x.r : { from: 0, to: v.buf.lines.length - 1 }
   v.search = { pat, dir: 1, off: '', noScs: false }; v.hl = true
@@ -73,7 +75,7 @@ function* global(v: Vim, x: Ex, invert: boolean): Gen {
   // Marks follow their lines while commands add and remove others
   const names: string[] = []
   for (let r = from; r <= to; r++) if (hit.has(r) !== invert) { const k = `g#${r}`; v.buf.marks.set(k, { row: r, col: 0 }); names.push(k) }
-  if (!names.length) throw new Fail(invert ? `Every line matches ${pat}` : `There is no match for ${pat}`, `Pattern not found: ${pat}`)
+  if (!names.length) { v.info(`Pattern ${invert ? 'found in every line' : 'not found'}: ${pat}`); throw new Fail(invert ? `Every line matches ${pat}` : `There is no match for ${pat}`) }
   v.setJump()
   const before = v.buf.lines.length
   const subs = { subs: 0, rows: 0 }
@@ -92,7 +94,7 @@ function* global(v: Vim, x: Ex, invert: boolean): Gen {
     v.quiet--
     const out = v.printed
     v.printed = null; v.globalSubs = null
-    if (out.length) show(v, out)
+    if (out.length) v.more = [v.typedEx, ...out].map(text => ({ text, kind: '' as const }))
   }
   v.lessLines(before - (v.buf.empty ? 0 : v.buf.lines.length))
   if (subs.subs > 2) v.msg(`${subs.subs} substitutions on ${subs.rows} line${subs.rows === 1 ? '' : 's'}`)
@@ -165,15 +167,19 @@ const COMMANDS: Def[] = [
 
   { name: 'delete', min: 1, range: true, run: function* (v, x) {
     const reg = regCount(v, x), dot = v.dot, want = v.win.want
+    v.setJump()
     v.cur.row = x.r.from
     advance(v, want)
     yield* applyOp(v, bare({ op: 'd', reg }), region(x.r.from, x.r.to))
     v.dot = dot; v.win.want = want; v.cur.col = firstNonBlank(v.line)
   } },
-  { name: 'yank', min: 1, range: true, run: function* (v, x) { const reg = regCount(v, x); yield* applyOp(v, bare({ op: 'y', reg }), region(x.r.from, x.r.to)) } },
+  { name: 'yank', min: 1, range: true, run: function* (v, x) { const reg = regCount(v, x); yield* applyOp(v, bare({ op: 'y', reg }), region(x.r.from, x.r.to))} },
   { name: 'put', min: 2, range: true, zero: true, bang: true, run: (v, x) => {
-    const row = x.r.given ? x.r.to : v.cur.row, reg = needReg(v, x.arg)
-    v.cur = { row: Math.max(0, row), col: 0 }
+    const row = x.r.given ? x.r.to : v.cur.row
+    v.cur.row = Math.max(0, row)
+    v.buf.newStep(v.cur)
+    const reg = needReg(v, x.arg)
+    v.cur.col = 0
     put(v, bare({ reg: x.arg }), reg, x.bang || row < 0 ? -1 : 1, { line: true })
     v.cur.row = v.buf.marks.get(']')!.row
     v.cur.col = firstNonBlank(v.line)
@@ -183,16 +189,18 @@ const COMMANDS: Def[] = [
     if (t >= from && t < to) throw new Fail('Lines cannot be moved into themselves', 'E134: Cannot move a range of lines into itself')
     if (t === to || t === from - 1) { lineAt(v, t === to ? to : to); return }
     const cut = v.buf.lines.slice(from, to + 1), cur = at(v.cur)
-    if (t > to) { v.buf.splice(t + 1, 0, cut, cur); v.buf.splice(from, n, [], cur); lineAt(v, t) }
-    else { v.buf.splice(from, n, [], cur); v.buf.splice(t + 1, 0, cut, cur); lineAt(v, t + n) }
+    if (t > to) { v.buf.splice(t + 1, 0, cut, cur); v.buf.splice(from, n, [], cur); changedLines(v, t - n + 1, t); lineAt(v, t) }
+    else { v.buf.splice(from, n, [], cur); v.buf.splice(t + 1, 0, cut, cur); changedLines(v, t + 1, t + n); lineAt(v, t + n) }
     if (n > 2) v.msg(`${n} lines moved`)
   } },
   { name: 'copy', min: 2, range: true, run: (v, x) => copy(v, x) }, { name: 't', min: 1, range: true, run: (v, x) => copy(v, x) },
   { name: 'join', min: 1, range: true, bang: true, run: (v, x) => {
     let { from, to } = x.r
     const n = /^\d+$/.test(x.arg) ? Number(x.arg) : 0
-    if (n) { from = to; to = from + n - 1 } else if (from === to) { if (to >= v.buf.lines.length - 1) return; to++ }
-    v.cur = { row: from, col: 0 }
+    if (n) { from = to; to = from + n - 1 } else if (from === to) {
+      if (x.r.given > 1) return
+      if (to >= v.buf.lines.length - 1) return; to++ }
+    if (from !== v.cur.row) v.cur = { row: from, col: -1 } // undo goes to the remembered column
     join(v, from, Math.min(to, v.buf.lines.length - 1) - from + 1, !x.bang)
     v.cur.col = firstNonBlank(v.line)
   } },
@@ -211,7 +219,7 @@ const COMMANDS: Def[] = [
   { name: 'silent', min: 3, raw: true, bang: true, run: function* (v, x) { v.quiet++; try { yield* exec(v, x.arg) } catch (e) { if (!x.bang) throw e } finally { v.quiet-- } } },
 ]
 /** Real commands that are still to come, so that the message can say so. */
-const LATER = new Set(('split sp vsplit vs vsp new vnew tabnew tabe tabedit tabnext tabn tabclose tabc close clo only on cd lcd tcd pwd pw lua luafile luaf source so runtime map nmap vmap imap noremap nnoremap vnoremap '
+const LATER = new Set(('open split sp vsplit vs vsp new vnew tabnew tabe tabedit tabnext tabn tabclose tabc close clo only on cd lcd tcd pwd pw lua luafile luaf source so runtime map nmap vmap imap noremap nnoremap vnoremap '
   + 'inoremap unmap nunmap let unlet echo ec echom if for while function command com autocmd au augroup syntax sy highlight hi colorscheme colo filetype terminal te term make mak grep gr vimgrep vim lgrep copen cope '
   + 'cclose ccl cnext cn cprevious cp cc lopen changes jumps ju undolist undol earlier ea later lat retab ret center ce left le right ri bdelete bd badd bad wincmd winc windo bufdo argdo args ar argument next n previous prev '
   + 'diffthis diffsplit checkhealth che messages mes Man Tutor Explore Ex execute exe call cal startinsert star stopinsert stopi redraw redir digraphs dig fold fo mksession mks source spellgood wshada rshada abbreviate ab iabbrev ia '
@@ -225,16 +233,18 @@ function setting(v: Vim, x: Ex) {
   if (!args.length || args[0] === 'all') args.splice(0, 1, ...(['number', 'relativenumber', 'hlsearch', 'incsearch', 'ignorecase', 'smartcase', 'expandtab', 'shiftwidth', 'tabstop', 'wrap', 'list'].map(o => o + '?')))
   for (const a of args) { const r = setOption(v.o, a); if (r) out.push(r) }
   if (args.some(a => /^(no|inv)?(hls|hlsearch)!?$/.test(a))) v.hl = true
-  if (out.length) show(v, out)
+  if (out.length) show(v, out); else v.updateWant()
 }
 function copy(v: Vim, x: Ex) {
   const t = target(v, x), L = v.buf.lines.slice(x.r.from, x.r.to + 1)
   v.buf.splice(t + 1, 0, L, v.cur)
+  changedLines(v, t + 1, t + L.length)
   lineAt(v, t + L.length)
   v.moreLines(L.length)
 }
 function shift(v: Vim, x: Ex, dir: 1 | -1) {
   const extra = /^[<>]*/.exec(x.arg)![0].length, { from, to } = x.r, L = v.buf.lines
+  v.setJump()
   v.buf.splice(from, to - from + 1, L.slice(from, to + 1).map(l => (l === '' ? l : shiftLine(v, l, dir, 1 + extra))), v.cur)
   const was = L[to]
   lineAt(v, to)
@@ -258,8 +268,10 @@ function sort(v: Vim, x: Ex) {
   const num = (l: string) => { const m = /-?\d+/.exec(key(l)); return m ? Number(m[0]) : -Infinity }
   const low = (l: string) => (flags.includes('i') ? key(l).toLowerCase() : key(l))
   const cmp = (a: string, b: string) => (flags.includes('n') ? (num(a) < num(b) ? -1 : num(a) > num(b) ? 1 : 0) : low(a) < low(b) ? -1 : low(a) > low(b) ? 1 : 0)
+  if (from === to) return
   const old = v.buf.lines.slice(from, to + 1)
-  let out = old.map((l, i) => ({ l, i })).sort((a, b) => (x.bang ? -cmp(a.l, b.l) : cmp(a.l, b.l)) || a.i - b.i).map(y => y.l)
+  let out = old.map((l, i) => ({ l, i })).sort((a, b) => cmp(a.l, b.l) || a.i - b.i).map(y => y.l)
+  if (x.bang) out.reverse()
   if (flags.includes('u')) out = out.filter((l, i) => i === 0 || (flags.includes('n') ? cmp(l, out[i - 1]) !== 0 : low(l) !== low(out[i - 1])))
   if (out.some((l, i) => l !== old[i]) || out.length !== old.length) v.buf.splice(from, old.length, out, v.cur)
   v.cur = { row: from, col: 0 }; v.cur.col = firstNonBlank(v.line)
@@ -287,8 +299,7 @@ export function* exec(v: Vim, line: string): Gen {
     if (!rest || rest[0] === '|' || rest[0] === '"') {
       if (r.given) {
         // Just a line number: go there
-        if (r.to > v.buf.lines.length - 1 && /^\D/.test(text)) checkRange(v, r)
-        v.setJump()
+        if (r.to < -1) throw new Fail('That line is outside the file', 'E16: Invalid range')
         v.cur.row = Math.max(0, Math.min(v.buf.lines.length - 1, r.to))
         advance(v, v.win.want)
         v.keepWant = true
@@ -313,15 +324,18 @@ export function* exec(v: Vim, line: string): Gen {
     if (r.given && !def.range && def.name === 'quit') throw new Fail('There is only one window', 'E16: Invalid range')
     if (r.given && !def.range) throw new Fail(`:${name} does not take a range`, `E481: No range allowed: ${text}`)
     if (def.noArg && arg) throw new Fail(`${arg} does not belong after :${name}`, `E488: Trailing characters: ${arg}`)
+    let asked: Vim['message'] = null
     if (r.given > 1 && r.from > r.to) {
-      v.cmdl = { type: '', text: 'Backwards range given, OK to swap (y/n)?', pos: 40, prompt: true }
+      const ask = 'Backwards range given, OK to swap (y/n)?'
+      v.cmdl = { type: '', text: ask, pos: 40, prompt: true }
       const k = yield* v.key()
-      v.cmdl = null; v.clearMsg()
+      v.cmdl = null; v.msg(ask + k); asked = v.message
       if (k !== 'y') throw new Fail('The range runs backwards')
       ;[r.from, r.to] = [r.to, r.from]
     }
     if (def.range) checkRange(v, r, def.zero)
     const out = def.run(v, { name, bang: !!bang, arg, r })
     if (out && typeof out === 'object') { const s = yield* out; if (s) next = s }
+    if (asked && v.message && v.message !== asked) v.more = [asked, v.message]
   }
 }

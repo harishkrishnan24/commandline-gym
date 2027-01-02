@@ -40,7 +40,6 @@ function middle(v: Vim, row: number, lower = false): number {
 }
 export function fixView(v: Vim) {
   const w = v.win, h = w.height, so = Math.min(v.o.scrolloff, Math.floor((h - 1) / 2)), last = v.buf.lines.length - 1, row = w.cur.row
-  w.top = Math.max(0, Math.min(w.top, last))
   const low = Math.max(0, row - so), high = Math.min(last, row + so)
   if (low < w.top) {
     w.top = w.top - low >= Math.max(Math.floor(h / 2) - 1, 2) ? middle(v, row) : low
@@ -92,6 +91,7 @@ export function scrollBy(v: Vim, n: number) {
   w.bot = bottom(v, w.top)
   const row = Math.max(w.top, Math.min(w.bot, w.cur.row))
   if (row !== w.cur.row) { w.cur.row = row; advance(v, w.want) }
+  v.keepWant = true
 }
 /** zt, zz and zb, and the versions that also go to the first non-blank. */
 export function viewTo(v: Vim, where: 't' | 'z' | 'b', c: Cmd, nonBlank: boolean) {

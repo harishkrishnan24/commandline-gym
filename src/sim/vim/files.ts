@@ -1,6 +1,6 @@
 /** Opening and writing files. */
 import { firstNonBlank, type Buf } from './buffer.ts'
-import { FsError } from '../fs.ts'
+import { dirname, FsError } from '../fs.ts'
 import { Fail, notYet } from './types.ts'
 import type { Vim } from './vim.ts'
 
@@ -10,6 +10,8 @@ export function shortName(v: Vim, path: string): string {
   const under = (d: string) => path.startsWith(d === '/' ? '/' : d + '/')
   return under(v.cwd) ? path.slice(v.cwd === '/' ? 1 : v.cwd.length + 1) : under(v.fs.home) ? '~' + path.slice(v.fs.home.length) : path
 }
+/** Can the learner get to this path at all? Every folder on the way has to let them in. */
+const reachable = (v: Vim, path: string): boolean => { const d = dirname(path); return !v.fs.isDir(d) || (v.fs.allows(d, 1) && (d === '/' || reachable(v, d))) }
 const sizes = (lines: number, text: string) => `${lines}L, ${bytes(text)}B`
 
 /** :e, and the file named on the command line. */
@@ -33,16 +35,29 @@ function load(v: Vim, b: Buf) {
   const name = shortName(v, b.path), node = v.fs.get(b.path)
   b.exists = !!node
   b.warned = false
-  b.readonly = !!node && !(node.mode & 0o200)
-  try { b.load(node ? v.fs.read(b.path) : '') } catch (e) {
-    if (!(e instanceof FsError)) throw e
-    b.load(''); b.readonly = true
-    v.msg(`"${name}" [Permission Denied]`, 'err')
-    return
-  }
-  if (!node) v.msg(`"${name}" [New]`)
+  b.readonly = !!node && !v.fs.allows(b.path, 2)
+  const denied = !reachable(v, b.path) || (node && !v.fs.allows(b.path, 4))
+  b.load(node && !denied ? node.text : '')
+  if (!denied) return // a file that was read, or a new one, opens without a message
+  b.readonly = true
+  v.msg(`"${name}" [Permission Denied]`)
 }
-const REASONS: [RegExp, string][] = [[/Permission/, 'permission denied'], [/No such/, 'no such file or directory'], [/directory/, 'illegal operation on a directory']]
+/** What keeps a path from being written, as the system says it; '' when nothing does. `force` is the ! of :w!. */
+function obstacle(v: Vim, path: string, force: boolean): string {
+  const { fs } = v, dir = dirname(path), node = fs.get(path)
+  if (!fs.isDir(dir)) return 'no such file or directory'
+  if (!reachable(v, path)) return 'permission denied'
+  if (!node) return fs.allows(dir, 2) ? '' : 'permission denied'
+  if (fs.allows(path, 2)) return ''
+  if (!force) return 'read-only'
+  // With ! Neovim lifts the write protection of your own file for a moment, and otherwise tries to put a
+  // new file in place of the old one. In a shared folder such as /tmp only the owner may take a file away.
+  if (fs.owner(path) === fs.user) return ''
+  const shared = !!(fs.get(dir)!.mode & 0o1000) && fs.owner(dir) !== fs.user
+  if (!fs.allows(dir, 2) || shared) return 'permission denied'
+  node.owner = fs.user
+  return ''
+}
 
 /** :w. Throws a Fail when nothing was written. */
 export function writeFile(v: Vim, o: { name?: string; force?: boolean; from?: number; to?: number; append?: boolean } = {}) {
@@ -56,17 +71,20 @@ export function writeFile(v: Vim, o: { name?: string; force?: boolean; from?: nu
   if (own && !whole && !o.force && !o.append) throw new Fail('That would write only part of the file', 'E140: Use ! to write partial buffer')
   if (!own && node && !o.force && !o.append) throw new Fail(`${name} already exists`, 'E13: File exists (add ! to override)')
   const text = b.empty ? '' : b.lines.slice(from, to + 1).join('\n') + '\n', count = b.empty ? 0 : to - from + 1
-  // With ! Neovim lifts the write protection of your own files for a moment
-  const mode = node?.mode, mine = path.startsWith(v.fs.home + '/') || path.startsWith('/tmp/')
-  if (node && o.force && mine) node.mode |= 0o200
-  try { v.fs.write(path, text, o.append) } catch (e) {
-    if (!(e instanceof FsError)) throw e
-    const why = REASONS.find(r => r[0].test(e.message))?.[1] ?? e.message
-    v.more = [{ text: `"${name}"`, kind: '' }, { text: `E212: Can't open file for writing: ${why}`, kind: 'err' }]
-    throw new Fail(why === 'permission denied' ? `You are not allowed to write ${name}` : `${name} cannot be written: ${why}`, `E212: Can't open file for writing: ${why}`)
-  } finally { if (node && mode !== undefined) node.mode = mode }
+  if (own && o.force) b.readonly = false // even when the write then fails
+  const why = obstacle(v, path, !!o.force)
+  if (why === 'read-only') throw new Fail(`${name} is write-protected`, `E505: "${name}" is read-only (add ! to override)`)
+  if (why) {
+    const msg = `E212: Can't open file for writing: ${why}`
+    v.more = [{ text: `"${name}"`, kind: '' }, { text: msg, kind: 'err' }]
+    throw new Fail(why === 'permission denied' ? `You are not allowed to write ${name}` : `There is no folder ${shortName(v, dirname(path))}`, msg)
+  }
+  const mode = node?.mode
+  if (node) node.mode |= 0o200
+  v.fs.write(path, text, o.append)
+  if (node) node.mode = mode!
   if (!b.path && whole) { b.path = path; b.saved = b.node; b.exists = true }
-  else if (own && whole) { b.saved = b.node; b.exists = true; b.eol = true; if (o.force) b.readonly = false }
+  else if (own && whole) { b.saved = b.node; b.exists = true; b.eol = true }
   b.sync()
   v.msg(`"${name}"${node ? '' : ' [New]'} ${sizes(count, text)} ${o.append ? 'appended' : 'written'}`)
   v.emit({ t: 'write', name })
@@ -75,7 +93,7 @@ export function writeFile(v: Vim, o: { name?: string; force?: boolean; from?: nu
 export function readFile(v: Vim, row: number, name: string) {
   const path = v.fs.resolve(v.cwd, name), short = shortName(v, path)
   let text: string
-  try { text = v.fs.read(path) } catch { throw new Fail(`${short} cannot be read`, `E484: Can't open file ${short}`) }
+  try { if (!reachable(v, path) || !v.fs.allows(path, 4)) throw new FsError('Permission denied'); text = v.fs.read(path) } catch { throw new Fail(`${short} cannot be read`, `E484: Can't open file ${short}`) }
   const lines = text === '' ? [] : text.replace(/\n$/, '').split('\n')
   if (lines.length) { v.buf.splice(row, 0, lines, v.cur); v.cur = { row, col: 0 }; v.cur.col = firstNonBlank(v.line) }
   v.msg(`"${short}" ${sizes(lines.length, text)}`)

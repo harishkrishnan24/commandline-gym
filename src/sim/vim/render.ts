@@ -5,6 +5,7 @@ import { lt, type Pos } from './buffer.ts'
 import { charLen, vend, vlen, vstart, width } from './cols.ts'
 import { previewSubstitute } from './substitute.ts'
 import { shortName } from './files.ts'
+import { onTab } from './motions.ts'
 import { allMatches, compile, type Match } from './search.ts'
 import { filetype, highlight } from './syntax.ts'
 import { MAX } from './types.ts'
@@ -61,7 +62,7 @@ export function draw(v: Vim, cols: number, rows: number): Screen {
   }
   for (; y < h; y++) s.put(0, y, '~', 'tilde')
 
-  status(v, s, rows - 2, sub?.changed ? sub.hits[0] : undefined, v.cmdl && !v.cmdl.prompt && v.shown ? v.shown : v.cur)
+  status(v, s, rows - 2, lines, !!sub?.changed, sub?.at ?? (v.cmdl && !v.cmdl.prompt && v.shown ? v.shown : v.cur))
   bottom(v, s, rows - 1)
   if (v.more) return pager(v, s)
   if (!s.cursor) {
@@ -69,13 +70,14 @@ export function draw(v: Vim, cols: number, rows: number): Screen {
     let cy = v.cur.row - w.top
     if (o.wrap) { cy = Math.floor(vc / w.width); for (let r = w.top; r < v.cur.row; r++) cy += Math.max(1, Math.ceil(vlen(v.buf.lines[r], ts) / w.width)) }
     s.cursor = { x: Math.min(cols - 1, gutter + (o.wrap ? vc % w.width : vc - w.left)), y: Math.min(h - 1, cy), shape: v.cursorShape() }
+    if (v.waiting) s.cells[s.cursor.y][s.cursor.x] = { c: v.waiting.mark, s: 'dim' }
   }
   return s
 }
 /** Screen column of the cursor: on the end of a tab in Normal mode, else on the first cell of a character. */
 function cursorCol(v: Vim) {
   const l = v.line
-  return l[v.cur.col] === '\t' && !v.ins && !v.o.list ? vend(l, v.cur.col, v.o.tabstop) : vstart(l, v.cur.col, v.o.tabstop)
+  return onTab(v) && !v.o.list ? vend(l, v.cur.col, v.o.tabstop) : vstart(l, v.cur.col, v.o.tabstop)
 }
 function matches(v: Vim, lines: string[]): Match[] {
   if (!v.o.hlsearch && !v.shown) return []
@@ -99,11 +101,11 @@ function selection(v: Vim): (row: number, col: number, vc: number) => boolean {
   const l = Math.min(vstart(L[a.row], a.col, ts), vstart(L[b.row], b.col, ts)), r1 = v.win.want === MAX ? MAX : Math.max(vend(L[a.row], a.col, ts), vend(L[b.row], b.col, ts))
   return (r, c, vc) => r >= a.row && r <= b.row && vc >= l && vc <= r1 && c < L[r].length
 }
-/** `preview`: first change while a :s is being typed. */
-function status(v: Vim, s: Screen, y: number, preview: Pos | undefined, here: Pos) {
-  const b = v.buf, w = v.win, cur = preview ?? here, l = b.lines[cur.row] ?? '', n = b.lines.length
+/** `lines` and `changed` come from the preview while a :s is being typed. */
+function status(v: Vim, s: Screen, y: number, lines: string[], changed: boolean, cur: Pos) {
+  const b = v.buf, w = v.win, l = lines[cur.row] ?? '', n = b.lines.length, mod = changed || (b.modified && v.showModified)
   s.fill(0, y, s.cols, 1, 'status')
-  const name = (b.path ? shortName(v, b.path) : '[No Name]') + (b.modified || preview || b.readonly ? ' ' : '') + (b.modified || preview ? '[+]' : '') + (b.readonly ? '[RO]' : '')
+  const name = (b.path ? shortName(v, b.path) : '[No Name]') + (mod || b.readonly ? ' ' : '') + (mod ? '[+]' : '') + (b.readonly ? '[RO]' : '')
   s.put(0, y, name, 'status')
   const byte = l === '' && !v.ins ? 0 : new TextEncoder().encode(l.slice(0, cur.col)).length + 1, vc = (cur === v.cur ? cursorCol(v) : vstart(l, cur.col, v.o.tabstop)) + 1
   const pos = `${b.empty ? 0 : cur.row + 1},${byte}${byte === vc ? '' : '-' + vc}`
@@ -116,7 +118,7 @@ function status(v: Vim, s: Screen, y: number, preview: Pos | undefined, here: Po
 function bottom(v: Vim, s: Screen, y: number) {
   const c = v.cmdl
   if (c) {
-    const text = showCtl(c.text), x = c.type.length + showCtl(c.text.slice(0, c.pos)).length, off = Math.max(0, x - s.cols + 1)
+    const mark = v.waiting?.mark ?? '', text = showCtl(c.text.slice(0, c.pos)) + mark + showCtl(c.text.slice(c.pos)), x = c.type.length + showCtl(c.text.slice(0, c.pos)).length, off = Math.max(0, x - s.cols + 1)
     s.put(-off, y, c.type + text, 'msg')
     s.cursor = { x: x - off, y, shape: 'bar' }
     return
@@ -124,11 +126,9 @@ function bottom(v: Vim, s: Screen, y: number) {
   const rec = v.recording ? `recording @${v.recording.reg}` : ''
   const mode = v.ins ? (v.ins === 'R' ? '-- REPLACE --' : '-- INSERT --') : v.visual ? (v.ctrlO ? `-- (insert) ${VIS[v.visual.mode]} --` : `-- ${VIS[v.visual.mode]} --`) : v.ctrlO ? `-- (${v.ctrlO === 'R' ? 'replace' : 'insert'}) --` : ''
   const m = v.message
-  let x = 0
-  if (mode) { s.put(0, y, mode + (m ? '' : rec), 'msg bold'); x = mode.length + 1 }
-  if (m) s.put(x, y, m.text, m.kind ? `msg ${m.kind}` : 'msg')
-  else if (!mode) s.put(0, y, rec, 'msg bold')
-  const show = v.visual && !v.toks.length ? visualSize(v) : v.toks.map(t => t.k).join('')
+  if (m) s.put(0, y, m.text, m.kind ? `msg ${m.kind}` : 'msg')
+  else s.put(0, y, mode + rec, 'msg bold')
+  const show = v.waiting ? v.waiting.keys : v.visual && !v.toks.length ? (m ? '' : visualSize(v)) : v.toks.map(t => t.k).join('').replace(/<C-(.)>/g, (_, k) => '^' + k.toUpperCase())
   if (show) s.put(s.cols - 11, y, showCtl(show).slice(-10).padEnd(11), 'msg')
 }
 const VIS = { v: 'VISUAL', V: 'VISUAL LINE', '^V': 'VISUAL BLOCK' }
@@ -136,7 +136,7 @@ function visualSize(v: Vim): string {
   const s = v.visual!, n = Math.abs(s.start.row - v.cur.row) + 1, ts = v.o.tabstop, a = v.buf.lines[s.start.row]
   if (s.mode === '^V') {
     const l = Math.min(vstart(a, s.start.col, ts), vstart(v.line, v.cur.col, ts)), r = Math.max(vend(a, s.start.col, ts), vend(v.line, v.cur.col, ts))
-    return `${n}x${v.win.want === MAX ? vlen(v.line, ts) - l : r - l + 1}`
+    return `${n}x${v.win.want === MAX ? vlen(v.line, ts) - l + 1 : r - l + 1}`
   }
   if (s.mode === 'V' || n > 1) return String(n)
   return String(Math.abs(s.start.col - v.cur.col) + 1)

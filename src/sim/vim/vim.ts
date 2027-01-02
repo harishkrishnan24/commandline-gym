@@ -5,19 +5,19 @@
  */
 import type { VimApi, VimMode, VimOptions } from '../api.ts'
 import { Fs } from '../fs.ts'
-import { normKey } from '../keys.ts'
+import { normKey, showCtl } from '../keys.ts'
 import type { Cursor, Emit, Ev, Screen, Tok, TokKind } from '../screen.ts'
 import { at, Buf, eq, lt, type Pos } from './buffer.ts'
-import { leaderEnd } from './comment.ts'
 import type { CmdLine } from './cmdline.ts'
 import { defaults, type Options } from './options.ts'
 import { command } from './normal.ts'
-import { wantCol } from './motions.ts'
+import { advance, wantCol } from './motions.ts'
+import { clamp } from './operators.ts'
 import { Registers } from './registers.ts'
 import { draw } from './render.ts'
 import { halfPage, fixView, page, scrollBy, viewTo } from './scroll.ts'
-import type { Match, Search } from './search.ts'
-import { Fail, MAX, type Cmd, type Dot, type Gen, type VisMode } from './types.ts'
+import { showOffset, type Match, type Search } from './search.ts'
+import { Fail, MAX, MAXKEYS, notYet, TooLong, type Cmd, type Dot, type Gen, type VisMode } from './types.ts'
 import { Win } from './window.ts'
 import { openFile, shortName } from './files.ts'
 
@@ -44,6 +44,8 @@ export class Vim implements VimApi {
   dot: Dot | null = null
   find: { ch: string; dir: 1 | -1; till: boolean } | null = null
   search: Search | null = null
+  /** The count shown after the last search, such as [2/5]. */
+  counted: { lines: string[]; pat: string; pos: Pos; i: number } | null = null
   /** Highlight matches; :noh switches it off until the next search. */
   hl = false
   lastSub: { pat: string; rep: string; flags: string } | null = null
@@ -65,12 +67,23 @@ export class Vim implements VimApi {
   globalSubs: { subs: number; rows: number } | null = null
   /** Match shown while a search or a confirmed :s is being typed. */
   shown: Match | null = null
+  /** What the bottom line said when the current command started. */
+  before: Vim['message'] = null
+  /** The command line that is being carried out. */
+  typedEx = ''
+  /** Insert mode waits for the rest of Ctrl-V or Ctrl-R: the mark shown at the cursor and the keys so far. */
+  waiting: { mark: string; keys: string } | null = null
+  /** What c said before typing started, such as "3 fewer lines"; it comes back after Esc. */
+  told: Vim['message'] = null
   /** The command moved by lines and keeps the remembered column. */
   keepWant = false
 
   // ---- Keys
   /** Keys waiting to be read: macros, dot and counts on inserts. */
   queue: string[] = []
+  /** How much the last typed key has set going: keys from macros, repeats. */
+  #steps = 0
+  #since = 0
   /** Keys of the current command, without count and register. */
   rec: string[] = []
   toks: Tok[] = []
@@ -115,6 +128,8 @@ export class Vim implements VimApi {
   get cursor() { return at(this.cur) }
   get path() { return this.buf.path }
   get modified() { return this.buf.modified }
+  /** False while :s with the c flag is still busy on the first line it changes. */
+  showModified = true
   get mode(): VimMode { return this.cmdl ? 'c' : this.ins || (this.visual?.mode ?? 'n') }
   get busy() { return !this.#idle || this.mode !== 'n' || this.ctrlO !== '' }
   get pending(): Tok[] {
@@ -131,15 +146,22 @@ export class Vim implements VimApi {
     if (this.done) return
     if (key.length > 1) { const k = /^<(.+)>$/s.exec(key); if (k) key = normKey(k[1]) || key }
     if (this.more) {
-      this.more = null
+      if (/^([kgbu]|<Up>|<PageUp>|<C-u>|<C-b>)$/.test(key)) return // these scroll back through the messages
+      this.more = this.message = null
       if (key === '<CR>' || key === ' ' || key === '<Esc>' || key === '<C-c>') return
     }
     this.recording?.keys.push(key)
+    this.#steps = 0; this.#since = performance.now()
+    if (this.ins) this.message = null // it was hiding "-- INSERT --"
     try { this.#gen.next(key) } catch (e) {
-      // A bug in the simulator: drop the command, keep the text, and say so.
-      this.crash = e
-      this.ins = this.ctrlO = ''; this.visual = this.cmdl = null; this.queue = []; this.toks = []; this.#redoing = false; this.#nested = 0; this.quiet = 0; this.printed = null
-      this.error(`gym: the simulator tripped over that command (${(e as Error).message})`)
+      // It never ended, or it hit a bug in the simulator: drop the command, keep the text, and say so.
+      const long = e instanceof TooLong
+      if (!long) this.crash = e
+      this.waiting = null; this.ins = this.ctrlO = ''; this.visual = this.cmdl = null; this.queue = []; this.toks = []; this.#redoing = false; this.#nested = 0; this.quiet = 0; this.printed = null
+      this.failed(long ? new Fail('This went on for too long, so it was stopped. A macro that plays itself ends when one of its commands fails', 'gym: stopped, because it would not end')
+        : new Fail('', `gym: the simulator tripped over that command (${(e as Error).message})`))
+      if (!this.buf.lines[this.cur.row]) this.cur = { row: Math.min(this.cur.row, this.buf.lines.length - 1), col: 0 }
+      clamp(this)
       this.#gen = this.#main(); this.#gen.next()
     }
     const m = this.mode
@@ -148,8 +170,13 @@ export class Vim implements VimApi {
   render(cols: number, rows: number): Screen { return draw(this, cols, rows) }
   emit(e: Ev) { this.#emit(e) }
 
+  /** Called by everything that may repeat without end. */
+  tick() {
+    if (++this.#steps > MAXKEYS || (this.#steps % 50 === 0 && performance.now() > this.#since + 2000)) throw new TooLong()
+  }
   // ---- Reading keys
   *key(): Gen<string> {
+    if (this.queue.length) this.tick()
     const k = this.queue.length ? this.queue.shift()! : yield
     this.rec.push(k)
     return k
@@ -158,6 +185,7 @@ export class Vim implements VimApi {
   *charArg(kind: TokKind = 'char', newline = false): Gen<string> {
     let k = yield* this.key()
     if (k === '<C-v>') k = yield* this.key()
+    if (k === '<C-k>') { yield* this.key(); yield* this.key(); throw notYet('Typing digraphs with Ctrl-K') }
     if (k === '<Esc>' || k === '<C-c>') throw new Fail('')
     if (k === '<Tab>') k = '\t'
     if (k === '<CR>' && newline) k = '\n'
@@ -170,6 +198,7 @@ export class Vim implements VimApi {
   countTok(k: string) { const t = this.toks.at(-1); if (t?.kind === 'count') this.retok(t.k + k, 'count'); else this.tok(k, 'count') }
   beginCommand() {
     this.toks = []
+    this.waiting = null
     this.rec = [] // the old list may be what dot repeats
     this.#typed = !this.queue.length && !this.#redoing && !this.#nested
     this.#open = true
@@ -213,27 +242,34 @@ export class Vim implements VimApi {
   updateWant() { this.win.want = wantCol(this) }
   settle() {
     const w = this.win
-    if (w.prevPc && w.pc && eq(w.pc, w.cur)) w.pc = w.prevPc
+    if (w.prevPc && w.prevPc.row >= 0 && w.pc && (w.pc.row < 0 || eq(w.pc, w.cur))) w.pc = w.prevPc
     w.prevPc = null
     this.fixView()
   }
 
   // ---- Messages
   msg(text: string, kind: '' | 'err' | 'warn' = '') { if (!this.quiet) this.message = { text, kind } }
+  /** Passing information. While a macro is recorded, "recording @a" comes back over it at once. */
+  info(text: string) { if (this.recording) this.clearMsg(); else this.msg(text) }
   error(text: string) { this.message = { text, kind: 'err' } }
   clearMsg() { this.message = null }
   modeMsg() { this.message = null }
   lessLines(n: number) {
+    // The line of a search that was part of this command stays
+    if (this.message !== this.before && /^[\/?]/.test(this.message?.text ?? '')) return
     if (this.buf.empty && n > 0) this.msg('--No lines in buffer--')
     else if (n > 2) this.msg(`${n} fewer lines`)
     else if (n < -2) this.msg(`${-n} more lines`)
   }
   moreLines(n: number) { this.lessLines(-n) }
   searchMsg(s: Search, dir: 1 | -1, i: number, n: number, wrapped: boolean) {
-    const c = dir === 1 ? '/' : '?', off = /^(?:[+-]\d*|\d+)$/.test(s.off) ? s.off.replace(/^(?=\d)/, '+').replace(/^([+-])$/, '$11') : s.off.replace(/^b/, 's'), text = c + s.pat + (off ? c + off : '')
+    const c = dir === 1 ? '/' : '?', off = showOffset(s.off), text = showCtl(c + s.pat + (off ? c + off : '')).replace(/\t/g, '^I')
     if (!i) return this.msg(text)
     const count = `${wrapped ? 'W ' : ''}[${i}/${n > 99 ? '>99' : n}]`
-    this.msg(text + ' '.repeat(Math.max(1, this.win.cols - 13 - text.length - count.length)) + count)
+    // Neovim keeps room for the count, and shortens a long pattern in the middle
+    const room = this.win.cols - 12, all = text.padEnd(Math.max(room - 1, s.pat.length + off.length + 18) + text.length - 1 - s.pat.length - (off ? 1 + off.length : 0)), a = Math.floor((room - 3) / 2)
+    const line = all.length <= room ? all : all.slice(0, a) + '...' + all.slice(all.length - (room - 3 - a))
+    this.msg(line.slice(0, line.length - count.length) + count)
   }
   fileInfo() {
     const b = this.buf, n = b.lines.length, name = b.path ? shortName(this, b.path) : '[No Name]'
@@ -243,14 +279,14 @@ export class Vim implements VimApi {
   addHistory(k: ':' | '/', s: string) { if (s) this.history[k] = [...this.history[k].filter(x => x !== s), s] }
 
   // ---- Visual mode
-  saveVisual(swap = false) {
+  saveVisual(swap = false, mode = this.visual?.mode ?? 'v') {
     const v = this.visual
     if (!v) return
     const old = this.buf.visual
-    this.buf.visual = { mode: v.mode, start: at(v.start), end: at(this.cur), want: this.win.want }
+    this.buf.visual = { mode, start: at(v.start), end: at(this.cur), want: this.win.want }
     if (swap && old) { this.visual = { mode: old.mode, start: at(old.start) } }
   }
-  endVisual() { this.saveVisual(); this.visual = null; this.clearMsg() }
+  endVisual() { this.saveVisual(); this.visual = null; if (this.message?.kind) this.clearMsg() }
 
   // ---- Marks and jumps
   setMark(k: string, p: Pos) {
@@ -259,7 +295,7 @@ export class Vim implements VimApi {
     else this.buf.marks.set(k, at(p))
   }
   getMark(k: string): Pos | null {
-    if (k === "'" || k === '`') return this.win.pc ?? { row: 0, col: 0 }
+    if (k === "'" || k === '`') { const p = this.win.pc ?? { row: 0, col: 0 }; return p.row < 0 ? null : p }
     if (k === '<' || k === '>') {
       const s = this.buf.visual
       if (!s) return null
@@ -271,6 +307,7 @@ export class Vim implements VimApi {
       if (m && m.buf !== this.buf) this.switchTo(m.buf)
       return m ? at(m.pos) : null
     }
+    if (/^[(){}]$/.test(k)) throw notYet(`The mark ${k}`)
     if (!/^[a-z.^[\]"]$/.test(k)) throw new Fail(`${k} is not a mark`, 'E78: Unknown mark')
     return this.buf.marks.get(k) ?? null
   }
@@ -307,16 +344,18 @@ export class Vim implements VimApi {
   undo(dir: 'undo' | 'redo', times = 1) {
     let r: ReturnType<Buf['undo']> = null, d = 0, changed = 0
     for (let i = 0; i < times; i++) {
+      if (dir === 'undo' ? this.buf.node.parent : this.buf.node.redo) this.setJump()
       const s = this.buf[dir]()
       if (!s) break
       r = s; d += s.delta; changed += s.changed
     }
     if (!r) {
-      this.msg(dir === 'undo' ? 'Already at oldest change' : 'Already at newest change')
+      this.info(dir === 'undo' ? 'Already at oldest change' : 'Already at newest change')
       this.emit({ t: 'fail', why: dir === 'undo' ? 'There is nothing more to undo' : 'There is nothing more to redo' })
       return
     }
     this.cur = r.pos
+    if (r.pos.col < 0) { r.pos.col = 0; advance(this, this.win.want) }
     const s = Math.floor((Date.now() - r.node.time) / 1000)
     const what = d === 1 ? '1 more line' : d > 1 ? `${d} more lines` : d === -1 ? '1 line less' : d < -1 ? `${-d} fewer lines` : `${changed} change${changed === 1 ? '' : 's'}`
     this.msg(`${what}; ${dir === 'undo' ? 'before' : 'after'} #${r.node.seq}  ${s < 100 ? `${s} second${s === 1 ? '' : 's'} ago` : new Date(r.node.time).toTimeString().slice(0, 8)}`)
@@ -325,13 +364,25 @@ export class Vim implements VimApi {
   undoLine() {
     const u = this.buf.uline
     if (!u || u.row >= this.buf.lines.length) throw new Fail('There is no changed line to restore')
-    this.cur.row = u.row
+    const now = { text: this.buf.lines[u.row], col: this.cur.row === u.row ? this.cur.col : u.col }
+    this.cur = { row: u.row, col: u.col }
     this.buf.splice(u.row, 1, [u.text], this.cur)
+    Object.assign(u, now) // a second U brings the changes back
     this.emit({ t: 'undo' })
   }
 
   // ---- Buffers
-  newBuf(path: string) { const b = new Buf(this.#nextBuf++, path); this.bufs.push(b); return b }
+  newBuf(path: string) {
+    const b = new Buf(this.#nextBuf++, path)
+    b.followers = () => {
+      const w = this.win, stay: Pos[] = w.jumps.filter(j => j.buf === b).map(j => j.pos), go: Pos[] = []
+      if (w.buf === b) { go.push(w.pc ??= { row: 0, col: 0 }); if (w.prevPc) go.push(w.prevPc) }
+      for (const m of this.globalMarks.values()) if (m.buf === b) stay.push(m.pos)
+      return { stay, go }
+    }
+    this.bufs.push(b)
+    return b
+  }
   switchTo(b: Buf) {
     const w = this.win
     if (b === w.buf) return
@@ -354,6 +405,5 @@ export class Vim implements VimApi {
   /** Where a buffer position is drawn, for effects on top of the terminal. */
   screenRow(row: number) { return row - this.win.top }
   screenPos(p: Pos) { return { row: this.screenRow(p.row), col: this.win.gutter + p.col - this.win.left } }
-  commentStart(l: string, anywhere: boolean) { return leaderEnd(this, l, anywhere) }
   cursorShape(): Cursor['shape'] { return this.cmdl || this.ins === 'i' ? 'bar' : this.ins === 'R' || (this.toks.length && !this.visual && /^(operator)$/.test(this.toks.at(-1)!.kind)) ? 'under' : 'block' }
 }
