@@ -5,7 +5,7 @@ skills: [nvim, goto-line, find-char, paragraph-forward, search-forward, count, f
 start: { app: shell, cwd: "~" }
 files:
   gym.conf: |
-    # gym.conf: everything this server runs
+    # gym.conf: the sites and jobs of this server
     # checked by Wren, line by line, up to 11 March
 
     site "garden" {
@@ -28,19 +28,19 @@ files:
     # jobs, started by the scheduler, all times in UTC
 
     job "logs" {
-      at      = 00:30
+      at      = every 2 hours from 00:30
       run     = logrotate /etc/logrotate.conf
       contact = wren@gym
     }
 
-    job "report" {
+    job "weekly" {
       at      = monday monday 06:00
       run     = report --sites garden,library,kitchen
       contact = wren@gym
     }
 
     job "mirror" {
-      at      = 05:00
+      at      = 04:00
       run     = rsync -a --delete /srv/ egret:/mnt/mirror/
       contact = wren@gym
     }

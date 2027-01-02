@@ -6,12 +6,12 @@ start: { app: nvim, open: jobs.conf, cursor: [1, 1] }
 files:
   jobs.conf: |
     [jobs]
-    logs    = hourly at 00:30
-    mail    = hourly at 00:28
+    logs    = every 2 hours from 00:30
+    weekly  = monday at 06:00
     report  = daily at 01:00
     backup  = nightly at 02:00
-    certs   = monthly monthly at 03:00
-    prune   = sunday at 04:00
+    certs   = nightly nightly at 03:00
+    mirror  = nightly at 04:00
 
     zone    = UTC
 teach: |
@@ -47,18 +47,18 @@ steps:
     why: >-
       A count does not belong to one key. Everything you already know has just become stronger.
     goal: { cursor: "|backup  =" }
-  - say: The next line says `monthly` twice. Put the cursor on the first letter of the second one.
+  - say: The next line says `nightly` twice. Put the cursor on the first letter of the second one.
     keys: j3w
     hint: One line down. Then count the words, and do not forget the equals sign.
     why: >-
       You saw the target, estimated, and went there. That look ahead is the real skill.
-    goal: { cursor: "monthly |monthly at" }
-  - say: Delete the second `monthly` and the space after it, in one command.
+    goal: { cursor: "nightly |nightly at" }
+  - say: Delete the second `nightly` and the space after it, in one command.
     keys: 8x
     hint: Seven letters and a space. The key for deleting a character takes a count as well.
     why: >-
       You had to count letters, and that is a little clumsy. Soon you will simply say "delete a word". But this works with what you know today.
-    goal: { buffer: '^certs   = monthly at 03:00$' }
+    goal: { buffer: '^certs   = nightly at 03:00$' }
   - say: 'Draw a line under the list: on a new line below `zone`, put 20 dashes. First make the line and return to Normal mode. Then type `20i-` and `Esc`.'
     keys: 3jo<Esc>20i-<Esc>
     hint: Three lines down. Open a line below, press Esc, and then give the count with the insert command.

@@ -7,11 +7,11 @@ files:
   night.log: |
     Mar 11 23:10:04 gym sshd[802]: session opened for wren
     Mar 11 23:12:40 gym sudo[815]: wren ran /usr/bin/less cron.log
-    Mar 11 23:30:00 gym cron[412]: logs started
-    Mar 11 23:30:02 gym cron[412]: logs finished, exit 0
+    Mar 11 23:28:30 gym mail[530]: queue checked, 0 waiting
+    Mar 11 23:36:14 gym web[377]: GET /library 200
     Mar 11 23:41:19 gym sshd[802]: session closed for wren
-    Mar 12 00:00:01 gym cron[412]: certs started
-    Mar 12 00:00:09 gym cron[412]: certs finished, exit 0
+    Mar 11 23:58:30 gym mail[530]: queue checked, 0 waiting
+    Mar 12 00:09:27 gym web[377]: GET /garden 200
     Mar 12 00:14:55 gym web[377]: GET /garden 200
     Mar 12 00:15:02 gym web[377]: GET /garden/map 200
     Mar 12 00:21:40 gym web[377]: GET /library 200
@@ -29,8 +29,8 @@ files:
     Mar 12 01:18:26 gym web[377]: GET /library 200
     Mar 12 01:22:03 gym web[377]: GET /library/new 200
     Mar 12 01:28:30 gym mail[530]: queue checked, 0 waiting
-    Mar 12 01:30:00 gym cron[412]: logs started
-    Mar 12 01:30:02 gym cron[412]: logs finished, exit 0
+    Mar 12 01:31:44 gym web[377]: GET /garden/map 200
+    Mar 12 01:36:20 gym web[377]: GET /library 200
     Mar 12 01:41:08 gym web[377]: GET /garden 200
     Mar 12 01:55:12 gym sshd[911]: session closed for wren
     Mar 12 01:58:30 gym mail[530]: queue checked, 0 waiting
@@ -47,11 +47,11 @@ files:
     Mar 12 03:00:00 gym cron[412]: certs started
     Mar 12 03:00:08 gym cron[412]: certs finished, exit 0
     Mar 12 03:28:30 gym mail[530]: cannot send: no such user wrenn
-    Mar 12 03:30:00 gym cron[412]: logs started
-    Mar 12 03:30:02 gym cron[412]: logs finished, exit 0
+    Mar 12 03:34:08 gym web[377]: GET /library 200
     Mar 12 03:52:10 gym web[377]: GET /garden 200
-    Mar 12 04:00:00 gym cron[412]: prune started
-    Mar 12 04:00:01 gym cron[412]: prune finished, exit 0
+    Mar 12 03:58:30 gym mail[530]: queue checked, 1 waiting
+    Mar 12 04:00:00 gym cron[412]: mirror started
+    Mar 12 04:00:04 gym cron[412]: mirror finished, exit 0
     Mar 12 04:28:30 gym mail[530]: queue checked, 1 waiting
     Mar 12 04:30:00 gym cron[412]: logs started
     Mar 12 04:30:02 gym cron[412]: logs finished, exit 0
