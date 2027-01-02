@@ -88,7 +88,8 @@
 .t-bar { display: none; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .t-bar[data-always] { display: grid; }
 @media (pointer: coarse) { .t-bar { display: grid; } }
-@container (max-width: 520px) { .t-bar { grid-template-columns: repeat(5, 1fr); } }
+@container (max-width: 520px) { .t-bar { gap: 4px; } .t-bar button { font-size: 13px; } }
+@container (max-width: 300px) { .t-bar { grid-template-columns: repeat(5, 1fr); } }
 .t-bar button {
   min-height: 44px; padding: 0; border: var(--border); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink);
   font: 700 16px/1 var(--font-ui); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
